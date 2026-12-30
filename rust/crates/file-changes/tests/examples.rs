@@ -214,3 +214,28 @@ fn follows_a_place() {
     assert_eq!(changes.place_after(14), None);
     assert_eq!(changes.place_before(13), None);
 }
+
+#[test]
+fn says_the_length_after_a_step_that_fits() {
+    assert_eq!(step(1, 1, 2, "xyz", 1).length_after(3), Ok(4));
+    let outside = Err(StepError::Outside {
+        at: 2,
+        went: 2,
+        length: 3,
+    });
+    assert_eq!(step(1, 2, 2, "", 1).length_after(3), outside);
+    assert_eq!(
+        step(1, 0, 0, "x", 1).length_after(u64::MAX),
+        Err(StepError::TooLarge)
+    );
+}
+
+#[test]
+fn shows_no_text_when_it_is_printed() {
+    let changes = changes("original", &[(0, 0, "typed", 1)]);
+    let printed = format!("{changes:?} {:?}", changes.steps());
+    assert_eq!(printed.matches("bytes").count(), 2, "{printed}");
+    for part in ["original", "typed", "111", "116"] {
+        assert!(!printed.contains(part), "{printed}");
+    }
+}

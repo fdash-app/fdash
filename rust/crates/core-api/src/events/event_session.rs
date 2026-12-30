@@ -6,12 +6,13 @@ use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use fdash_application::CoreEvent;
+use fdash_application::changed_files::ShownChangedFiles;
 use fdash_contracts::{
-    API_VERSION, Contract as _, VfsPathDto, Wire as _, WsClientMessage, WsServerMessage,
+    API_VERSION, Contract as _, Id, VfsPathDto, Wire as _, WsClientMessage, WsServerMessage,
     WsServerMessageResync, WsServerMessageResyncPayload, WsServerMessageWelcome,
     WsServerMessageWelcomePayload,
 };
-use fdash_domain::{RootKey, UserId, VfsPath};
+use fdash_domain::{ChangedFileId, RootKey, UserId, VfsPath};
 use fdash_json::Json;
 
 use super::event_routing::route_event;
@@ -43,7 +44,7 @@ pub trait EventSink: fmt::Debug + Send + Sync {
 /// (there is no replay buffer in v1). Then core events follow, each only to the sessions allowed to see it
 /// (`route_event`), numbered per session, so a client never sees a gap caused by another user's events.
 /// Timers, keep-alive and back pressure stay with the transport. Dropping the session releases its mounts
-/// and ends its events.
+/// and changed files and ends its events.
 #[derive(Debug)]
 pub struct EventSession {
     shared: Arc<Shared>,
@@ -63,6 +64,8 @@ struct State {
     seq: u64,
     /// The mounts this connection's tabs show.
     mounts_in_use: HashSet<RootKey>,
+    /// The kept changed files this connection shows.
+    changed_files: Option<ShownChangedFiles>,
     subscription: Option<EventSubscription>,
     closed: bool,
 }
@@ -103,6 +106,9 @@ impl EventSession {
             (WsClientMessage::Hello(hello), false) => self.welcome(hello.last_seq.is_some()),
             (_, false) => self.shared.close("Expected hello"),
             (WsClientMessage::MountsInUse(message), true) => self.shared.use_mounts(&message.paths),
+            (WsClientMessage::ChangedFilesInUse(message), true) => {
+                self.shared.show_changed_files(&message.ids);
+            }
         }
     }
 
@@ -199,10 +205,22 @@ impl Shared {
         }
     }
 
+    /// The changed files the client shows: none of them expires while this connection lasts.
+    fn show_changed_files(&self, ids: &[Id]) {
+        let ids = ids.iter().filter_map(|id| ChangedFileId::parse(id).ok());
+        let ids = ids.collect();
+        let mut state = self.lock();
+        if !state.closed {
+            let shown = self.api.changed_files.show(self.viewer.clone(), ids);
+            state.changed_files = Some(shown);
+        }
+    }
+
     /// The connection ended: its mounts are released and its events stop.
     fn dispose(&self) {
         let mut state = self.lock();
         state.closed = true;
+        state.changed_files = None;
         if !state.mounts_in_use.is_empty() {
             state.mounts_in_use.clear();
             self.api.mounts.set_client_mounts(&self.client_id, &[]);

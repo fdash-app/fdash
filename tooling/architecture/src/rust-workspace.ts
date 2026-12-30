@@ -33,13 +33,13 @@ export const RUST_CRATES: readonly CrateRule[] = [
   crate("file-changes", { thirdParty: ["sha2", "thiserror"], development: ["proptest"] }),
   crate("contracts", { workspace: ["json"], thirdParty: ["regress", "url"] }),
   crate("application", {
-    workspace: ["domain", "encodings", "json"],
+    workspace: ["domain", "encodings", "file-changes", "json"],
     thirdParty: ["async-trait", "bytes", "futures-util", "tokio"],
     // Itself: its integration tests use the fakes of its feature `testing`.
     development: ["fdash-application", "proptest"],
   }),
   crate("core-api", {
-    workspace: ["application", "contracts", "domain", "encodings", "json"],
+    workspace: ["application", "contracts", "domain", "encodings", "file-changes", "json"],
     thirdParty: ["base64", "bytes", "futures-util", "serde_json", "sha2", "tokio"],
   }),
   crate("os", {
@@ -47,7 +47,7 @@ export const RUST_CRATES: readonly CrateRule[] = [
     development: ["tempfile"],
   }),
   crate("adapters", {
-    workspace: ["application", "contracts", "core-api", "domain", "encodings", "json", "os"],
+    workspace: ["application", "contracts", "core-api", "domain", "encodings", "file-changes", "json", "os"],
     thirdParty: [
       "async-trait",
       "base64",

@@ -2,10 +2,11 @@
 
 use fdash_domain::{DomainError, Entry, EntryKind, StepEnding, StepIntent, StepRef, VfsPath};
 
-use super::execution_state::{ExecutionState, StepPaths};
+use super::execution_state::ExecutionState;
 use super::into_itself::TransferMode;
 use super::resumed_step::Remaining;
 use super::same_contents::{Comparison, compare_contents};
+use super::started_step::StepPaths;
 use super::step_window::{PlacedTarget, PreparedStep, StepAction};
 use super::transfer_item::{Item, Transfer};
 

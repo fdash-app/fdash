@@ -1,6 +1,7 @@
 //! One function per JSON route. It reads the parts of the checked request, calls the use case and maps the
 //! result.
 
+mod changed_files;
 mod core;
 mod file_encoding;
 mod files;
@@ -58,6 +59,14 @@ handlers! {
     FileEncoding => file_encoding::file_encoding,
     ParsePath => files::parse_path,
     FileHints => renditions::file_hints,
+
+    ListChangedFiles => changed_files::list,
+    KeepChangedFile => changed_files::keep,
+    GetChangedFile => changed_files::get,
+    ClaimChangedFile => changed_files::claim,
+    AddChangedSteps => changed_files::add_steps,
+    SaveChangedFile => changed_files::save,
+    DiscardChangedFile => changed_files::discard,
 
     GetSettings => settings::get,
     UpdateSettings => settings::update,

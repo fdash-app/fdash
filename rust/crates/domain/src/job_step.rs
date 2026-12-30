@@ -105,6 +105,7 @@ pub struct JobStep {
     pub target: Option<VfsPath>,
     pub status: JobStepStatus,
     pub bytes: u64,
+    /// Why it failed, or why an edit was left out.
     pub error_code: Option<DomainErrorCode>,
     /// Only of a done copy, move or rename, and only when it is certain.
     pub ending: Option<StepEnding>,

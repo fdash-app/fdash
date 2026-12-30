@@ -5,11 +5,11 @@ use std::slice;
 use fdash_domain::{DomainError, DomainErrorCode, Entry, StepEnding, VfsPath};
 
 use super::conflict_resolver::{Decision, Destination};
-use super::execution_state::StepPaths;
 use super::folder_markers::MarkedTarget;
 use super::into_itself::{TransferMode, into_itself, is_one_of, target_folders_of};
 use super::item_steps::rename_to;
 use super::scanner::TreeScan;
+use super::started_step::StepPaths;
 use super::step_window::Tally;
 use super::transfer_item::{Item, Transfer};
 

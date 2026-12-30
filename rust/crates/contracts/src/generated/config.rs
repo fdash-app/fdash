@@ -21,6 +21,7 @@ pub struct FdashConfig {
     pub roots: Vec<RootConfig>,
     pub jobs: FdashConfigJobs,
     pub plans: FdashConfigPlans,
+    pub changes: FdashConfigChanges,
     pub uploads: FdashConfigUploads,
     pub plugins: FdashConfigPlugins,
     pub renditions: FdashConfigRenditions,
@@ -32,6 +33,7 @@ wire_object!(FdashConfig = FDASH_CONFIG_SCHEMA, ["version" = Literal::Number(1.0
     required roots "roots",
     or_default jobs "jobs" (r#"{"maxConcurrent":4,"maxConcurrentPerRoot":2,"fastLaneSlots":2,"retentionDays":30,"draftExpiryHours":24,"cancelGraceSeconds":5,"heartbeatTimeoutSeconds":15,"verifyCrossDeviceMoveWithChecksum":false,"synchronousFileCalls":true}"#),
     or_default plans "plans" (r#"{"ttlMinutes":30,"maxPerUser":50,"maxTotalMegabytes":50,"maxWriteFileKilobytes":1024}"#),
+    or_default changes "changes" (r#"{"keepDays":30}"#),
     or_default uploads "uploads" (r#"{"maxFileMegabytes":4096}"#),
     or_default plugins "plugins" (r#"{"idleShutdownMinutes":5,"callTimeoutSeconds":5,"maxHeapMegabytes":256,"maxWasmMegabytes":512,"recycleAboveMegabytes":600}"#),
     or_default renditions "renditions" (r#"{"cacheMegabytes":1024,"renderTimeoutSeconds":15}"#),
@@ -44,6 +46,7 @@ pub static FDASH_CONFIG_SCHEMA: Schema = Schema::Object { others: OtherFields::R
     Field { name: "roots", required: true, schema: &Schema::List { item: &ROOT_CONFIG_SCHEMA, checks: &[LengthCheck { bound: Bound::Min, limit: 1, message: Some("At least one root is required") }] } },
     Field { name: "jobs", required: false, schema: &FDASH_CONFIG_JOBS_SCHEMA },
     Field { name: "plans", required: false, schema: &FDASH_CONFIG_PLANS_SCHEMA },
+    Field { name: "changes", required: false, schema: &FDASH_CONFIG_CHANGES_SCHEMA },
     Field { name: "uploads", required: false, schema: &FDASH_CONFIG_UPLOADS_SCHEMA },
     Field { name: "plugins", required: false, schema: &FDASH_CONFIG_PLUGINS_SCHEMA },
     Field { name: "renditions", required: false, schema: &FDASH_CONFIG_RENDITIONS_SCHEMA },
@@ -141,6 +144,19 @@ pub static FDASH_CONFIG_PLANS_SCHEMA: Schema = Schema::Object { others: OtherFie
     Field { name: "maxPerUser", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
     Field { name: "maxTotalMegabytes", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
     Field { name: "maxWriteFileKilobytes", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }, NumberCheck { bound: Bound::Max, limit: 1_024.0, inclusive: true }] } },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FdashConfigChanges {
+    pub keep_days: u64,
+}
+
+wire_object!(FdashConfigChanges = FDASH_CONFIG_CHANGES_SCHEMA, [], {
+    or_default keep_days "keepDays" ("30"),
+});
+
+pub static FDASH_CONFIG_CHANGES_SCHEMA: Schema = Schema::Object { others: OtherFields::Refused, fields: &[
+    Field { name: "keepDays", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

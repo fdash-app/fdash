@@ -94,6 +94,14 @@
       "GET /fs/lines": "a question, answers JSON lines",
       "GET /fs/encoding": "a question, answers JSON",
       "GET /fs/matches": "a question, answers JSON lines",
+      "GET /changed-files": "a question, answers JSON",
+      "POST /changed-files": "a change, answers JSON",
+      "GET /changed-files/:id": "a question, answers JSON",
+      "GET /changed-files/:id/original": "a question, answers bytes",
+      "POST /changed-files/:id/claim": "a change, answers JSON",
+      "POST /changed-files/:id/steps": "a change, answers JSON",
+      "POST /changed-files/:id/save": "a change, answers JSON",
+      "DELETE /changed-files/:id": "a change, answers nothing",
       "GET /system/restart": "a question, answers JSON",
       "POST /system/restart": "a change, answers JSON",
       "DELETE /system/restart": "a change, answers JSON",
@@ -737,6 +745,45 @@
         },
         "required": ["path", "plugin", "encoding", "query", "limit"]
       },
+      "POST /changed-files, body": {
+        "$ref": "#/types/KeepChangedFileRequest"
+      },
+      "POST /changed-files, body in bytes": {
+        "maximum": 2097152
+      },
+      "GET /changed-files/:id, params": {
+        "$ref": "#/types/IdParams"
+      },
+      "GET /changed-files/:id/original, params": {
+        "$ref": "#/types/IdParams"
+      },
+      "POST /changed-files/:id/claim, params": {
+        "$ref": "#/types/IdParams"
+      },
+      "POST /changed-files/:id/claim, body": {
+        "$ref": "#/types/ClaimChangedFileRequest"
+      },
+      "POST /changed-files/:id/steps, params": {
+        "$ref": "#/types/IdParams"
+      },
+      "POST /changed-files/:id/steps, body": {
+        "$ref": "#/types/AddChangedStepsRequest"
+      },
+      "POST /changed-files/:id/steps, body in bytes": {
+        "maximum": 2097152
+      },
+      "POST /changed-files/:id/save, params": {
+        "$ref": "#/types/IdParams"
+      },
+      "POST /changed-files/:id/save, body": {
+        "$ref": "#/types/SaveChangedFileRequest"
+      },
+      "DELETE /changed-files/:id, params": {
+        "$ref": "#/types/IdParams"
+      },
+      "DELETE /changed-files/:id, query": {
+        "$ref": "#/types/DiscardChangedFileQuery"
+      },
       "POST /system/restart, body": {
         "$ref": "#/types/RestartRequest"
       },
@@ -1051,6 +1098,24 @@
       "GET /fs/matches, each line of the answer": {
         "$ref": "#/types/TextMatchesItem"
       },
+      "GET /changed-files, answer": {
+        "$ref": "#/types/ChangedFiles"
+      },
+      "POST /changed-files, answer": {
+        "$ref": "#/types/ChangedFile"
+      },
+      "GET /changed-files/:id, answer": {
+        "$ref": "#/types/ChangedFileContent"
+      },
+      "POST /changed-files/:id/claim, answer": {
+        "$ref": "#/types/ChangedFile"
+      },
+      "POST /changed-files/:id/steps, answer": {
+        "$ref": "#/types/ChangedStepsAdded"
+      },
+      "POST /changed-files/:id/save, answer": {
+        "$ref": "#/types/SaveChangedFileResponse"
+      },
       "GET /system/restart, answer": {
         "$ref": "#/types/RestartState"
       },
@@ -1267,6 +1332,12 @@
             }
           },
           "required": ["session"]
+        }
+      },
+      "changedFile.changed": {
+        "version": 1,
+        "payload": {
+          "$ref": "#/types/ChangedFileEvent"
         }
       },
       "mounts.closed": {
@@ -6697,6 +6768,316 @@
         },
         "required": ["encoding"]
       },
+      "ChangedFiles": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/types/ChangedFile"
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "ChangedFile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/types/Id"
+          },
+          "path": {
+            "$ref": "#/types/VfsPath"
+          },
+          "plugin": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "encoding": {
+            "$ref": "#/types/TextEncoding"
+          },
+          "original": {
+            "type": "object",
+            "properties": {
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "step": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": ["sha256", "size", "step"]
+          },
+          "lastStep": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "startedAt": {
+            "$ref": "#/types/Timestamp"
+          },
+          "changedAt": {
+            "$ref": "#/types/Timestamp"
+          },
+          "claim": {
+            "$ref": "#/types/ChangedFileClaim"
+          },
+          "saving": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/types/Id"
+              },
+              "upTo": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": ["id", "upTo"]
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "plugin",
+          "encoding",
+          "original",
+          "lastStep",
+          "size",
+          "startedAt",
+          "changedAt",
+          "claim"
+        ]
+      },
+      "ChangedFileClaim": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/types/Id"
+          },
+          "view": {
+            "$ref": "#/types/Id"
+          }
+        },
+        "required": ["id", "view"]
+      },
+      "KeepChangedFileRequest": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "$ref": "#/types/VfsPath"
+          },
+          "plugin": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "view": {
+            "$ref": "#/types/Id"
+          },
+          "original": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "encoding": {
+            "$ref": "#/types/TextEncoding"
+          },
+          "steps": {
+            "minItems": 1,
+            "maxItems": 5000,
+            "type": "array",
+            "items": {
+              "$ref": "#/types/ChangedStep"
+            }
+          },
+          "replaces": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/types/Id"
+              },
+              "claim": {
+                "$ref": "#/types/Id"
+              }
+            },
+            "required": ["id", "claim"]
+          }
+        },
+        "required": ["path", "plugin", "view", "original", "encoding", "steps"]
+      },
+      "ChangedStep": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "at": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "went": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "came": {
+            "type": "string",
+            "format": "base64",
+            "contentEncoding": "base64",
+            "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["typed", "undo", "redo"]
+          },
+          "group": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "encoding": {
+            "$ref": "#/types/TextEncoding"
+          }
+        },
+        "required": ["number", "at", "went", "came", "kind", "group"]
+      },
+      "ChangedFileContent": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "$ref": "#/types/ChangedFile"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/types/ChangedStep"
+            }
+          }
+        },
+        "required": ["file", "steps"]
+      },
+      "ClaimChangedFileRequest": {
+        "type": "object",
+        "properties": {
+          "view": {
+            "$ref": "#/types/Id"
+          }
+        },
+        "required": ["view"]
+      },
+      "AddChangedStepsRequest": {
+        "type": "object",
+        "properties": {
+          "claim": {
+            "$ref": "#/types/Id"
+          },
+          "steps": {
+            "minItems": 1,
+            "maxItems": 5000,
+            "type": "array",
+            "items": {
+              "$ref": "#/types/ChangedStep"
+            }
+          }
+        },
+        "required": ["claim", "steps"]
+      },
+      "ChangedStepsAdded": {
+        "type": "object",
+        "properties": {
+          "lastStep": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["lastStep"]
+      },
+      "SaveChangedFileRequest": {
+        "type": "object",
+        "properties": {
+          "claim": {
+            "$ref": "#/types/Id"
+          },
+          "lastStep": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "plugin": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "directly": {
+            "type": "boolean"
+          }
+        },
+        "required": ["claim", "lastStep", "plugin", "directly"]
+      },
+      "SaveChangedFileResponse": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "job"
+              },
+              "job": {
+                "$ref": "#/types/Job"
+              }
+            },
+            "required": ["type", "job"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "plan"
+              },
+              "plan": {
+                "$ref": "#/types/Plan"
+              }
+            },
+            "required": ["type", "plan"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "saved"
+              }
+            },
+            "required": ["type"]
+          }
+        ]
+      },
+      "DiscardChangedFileQuery": {
+        "type": "object",
+        "properties": {
+          "claim": {
+            "$ref": "#/types/Id"
+          }
+        }
+      },
       "RestartState": {
         "oneOf": [
           {
@@ -6882,6 +7263,23 @@
               }
             },
             "required": ["type", "paths"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "changedFiles.inUse"
+              },
+              "ids": {
+                "maxItems": 200,
+                "type": "array",
+                "items": {
+                  "$ref": "#/types/Id"
+                }
+              }
+            },
+            "required": ["type", "ids"]
           }
         ]
       },
@@ -6908,6 +7306,45 @@
         },
         "required": ["type", "apiVersion"],
         "additionalProperties": false
+      },
+      "ChangedFileEvent": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "$ref": "#/types/ChangedFile"
+          },
+          "savedUpTo": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "notSaved": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/types/Id"
+              },
+              "upTo": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "reason": {
+                "$ref": "#/types/NotSavedReason"
+              }
+            },
+            "required": ["id", "upTo", "reason"]
+          },
+          "ended": {
+            "type": "string",
+            "enum": ["saved", "discarded", "replaced", "expired"]
+          }
+        },
+        "required": ["file"]
+      },
+      "NotSavedReason": {
+        "type": "string",
+        "enum": ["changed", "gone", "readOnly", "inUse", "noSpace", "cancelled", "interrupted", "failed"]
       }
     }
   }

@@ -11,9 +11,10 @@ use fdash_domain::{
 
 use super::conflict_resolver::{Decision, Destination, Taking};
 use super::earlier_attempts::Ended;
-use super::execution_state::{ExecutionState, SkipReason, StepPaths, error_at, provider_of};
+use super::execution_state::{ExecutionState, error_at, provider_of};
 use super::plugin_output::{NewOutput, begin_output};
 use super::simple_operations::new_file;
+use super::started_step::{SkipReason, StepPaths};
 use super::types::{ExecutionInput, InputTotals, OperationIo, OutputSink};
 
 /// A plugin operation step (brief 8.1, ADR-0003): the plugin's code runs in a sandbox of the

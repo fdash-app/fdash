@@ -439,7 +439,7 @@ Browser (UI) ── HTTP + WebSocket ──► [server process]
 ### 7.2 Scheduling
 
 - Global limit of concurrently running jobs (default 4) and a per-root limit (default 2), both configurable.
-- A separate fast lane (default 2 slots) for small plans (single rename, mkdir, small delete) so they never wait behind a 50 GB copy.
+- A separate fast lane (default 2 slots) for small plans (single rename, mkdir, small delete, the edit of a small file) so they never wait behind a 50 GB copy.
 - FIFO within each lane.
 
 ### 7.3 Worker IPC protocol (`contracts/ipc`)

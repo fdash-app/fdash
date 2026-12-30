@@ -2,6 +2,7 @@
 
 use std::sync::{Arc, OnceLock};
 
+use fdash_application::changed_files::ChangedFiles;
 use fdash_application::jobs::{
     JobCoordinator, JobCoordinatorDeps, JobCoordinatorLimits, Maintenance,
 };
@@ -14,9 +15,9 @@ use fdash_application::plugins::{
     PluginShutdownDeps, PluginStoreSettings, PluginTasks, PluginTasksDeps, StoppingPluginDirectory,
 };
 use fdash_application::ports::{
-    AccessPolicy, ApplicationLifecycle, Clock, EventPublisher, IdGenerator, JobRepository, Logger,
-    PlanStore, RenditionCache, RootRegistry, TaskSpawner, TextScanner, UserDataKey, UserDataShape,
-    UserDataStore, UserSettingsRepository, WorkerPool,
+    AccessPolicy, ApplicationLifecycle, ChangedFileStore, Clock, EventPublisher, IdGenerator,
+    JobRepository, Logger, PlanStore, RenditionCache, RootRegistry, TaskSpawner, TextScanner,
+    UserDataKey, UserDataShape, UserDataStore, UserSettingsRepository, WorkerPool,
 };
 use fdash_application::screens::{PluginScreens, PluginScreensDeps};
 use fdash_application::use_cases::{UseCaseDeps, UseCaseLimits, UseCases};
@@ -27,17 +28,19 @@ use fdash_contracts::{USER_DATA_DEFINITIONS, UserDataDefinition};
 use fdash_core_api::wire::default_settings;
 use fdash_domain::{DomainError, RenditionLimits, UserIdentity};
 
+use super::changed_files::changed_files;
 use super::plugin_adapters::PluginAdapters;
 
 /// How long a mounted archive nobody uses stays open (brief 5.3).
 const MOUNT_IDLE_GRACE_MS: i64 = 60_000;
-const DAY_MS: i64 = 24 * HOUR_MS;
+pub(super) const DAY_MS: i64 = 24 * HOUR_MS;
 const HOUR_MS: i64 = 60 * 60 * 1000;
 
 /// Everything the core needs from the outside world, as ports.
 #[derive(Debug, Clone)]
 pub(super) struct CoreDeps {
     pub(super) access: Arc<dyn AccessPolicy>,
+    pub(super) changed_files: Arc<dyn ChangedFileStore>,
     pub(super) clock: Arc<dyn Clock>,
     pub(super) events: Arc<dyn EventPublisher>,
     pub(super) ids: Arc<dyn IdGenerator>,
@@ -62,6 +65,7 @@ pub(super) struct Core {
     pub(super) use_cases: UseCases,
     /// For the modules, which have use cases of their own.
     pub(super) use_case_deps: Arc<UseCaseDeps>,
+    pub(super) changed_files: ChangedFiles,
     pub(super) coordinator: Arc<JobCoordinator>,
     pub(super) maintenance: Maintenance,
     pub(super) plugins: Arc<PluginManager>,
@@ -123,22 +127,20 @@ impl Core {
             events: Arc::clone(&deps.events),
             downloads: coordinator.clone(),
         });
+        let changed_files = changed_files(&deps, config, &mounts, &coordinator);
         let maintenance = maintenance(&deps, config, &coordinator);
         let restart = restart(&deps, &coordinator, &plugins);
         let screens = screens(&deps, &plugin_hosts);
         let use_case_deps = UseCaseDeps {
             screens: screens.clone(),
+            changed_files: changed_files.clone(),
             access: deps.access,
             clock: deps.clock,
             ids: deps.ids,
             events: deps.events,
             logger: deps.logger,
             tasks: deps.tasks,
-            limits: UseCaseLimits {
-                max_write_file_bytes: config.jobs.max_write_file_bytes,
-                max_upload_bytes: max_upload_bytes(config),
-                renditions: RenditionLimits::default(),
-            },
+            limits: use_case_limits(config),
             roots: deps.roots,
             resolver: mounts.clone(),
             settings: deps.settings,
@@ -146,6 +148,7 @@ impl Core {
             user_data: deps.user_data,
             user_data_keys: user_data_keys(),
             plans: deps.plans,
+            plan_locks: Arc::default(),
             jobs: deps.jobs,
             scheduler: coordinator.clone(),
             uploads: coordinator.clone(),
@@ -166,6 +169,7 @@ impl Core {
         Self {
             use_cases: UseCases::new(use_case_deps.clone()),
             use_case_deps: Arc::new(use_case_deps),
+            changed_files,
             coordinator,
             maintenance,
             plugins,
@@ -180,7 +184,9 @@ impl Core {
     /// plugin code runs before its first use.
     pub(super) async fn start(&self) -> Result<(), DomainError> {
         self.plugins.load().await?;
-        self.coordinator.start().await
+        self.coordinator.start().await?;
+        self.changed_files.end_lost_saves().await;
+        Ok(())
     }
 }
 
@@ -231,6 +237,14 @@ fn maintenance(
         logger: Arc::clone(&deps.logger),
         job_retention_ms: i64::from(config.jobs.retention_days) * DAY_MS,
         draft_expiry_ms: i64::from(config.jobs.draft_expiry_hours) * HOUR_MS,
+    }
+}
+
+fn use_case_limits(config: &InstanceConfig) -> UseCaseLimits {
+    UseCaseLimits {
+        max_write_file_bytes: config.jobs.max_write_file_bytes,
+        max_upload_bytes: max_upload_bytes(config),
+        renditions: RenditionLimits::default(),
     }
 }
 

@@ -15,13 +15,16 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - "New" in the menu of a folder's files, and on the action bar of a phone, offers "Folder" and "Text file". "Text file" asks for a name and makes an empty file with exactly that name; it says at once when the name is taken or cannot be used. It comes with the built-in plugin "Text editor". After either of the two the cursor is on what was made.
 - A plugin can ask to change files without showing you the list of changes first. The question before the install names it ("Change your files without asking first"), an update that adds it marks it as new, and a switch on the page of the plugin in the settings takes it back at any time: then every change is shown before it runs, as before. Deleting, overwriting without a question and changing a file with several names (hard links) are always shown first.
 - A file can be edited with "Edit" (F4) once a plugin that brings an editor is installed. The editor takes the viewer's place at the same line, and "Open with" lists viewers and editors apart.
+- For programs that use the API of fdash: its version is 7.1. fdash can keep the unsaved changes of a file and save them by a job (`/changed-files`), as the coming editors will. They survive a restart; `keepDays` under `[changes]` in `fdash.toml` says for how many days fdash keeps those that nobody goes on with (30).
 
 ### Changed
 
 - In the menu of a tab, "Open with another viewer" is now "Open with…", as it offers editors too.
+- On Linux only the user that runs fdash can read its database `fdash.db`.
 
 ### Fixed
 
+- A new file that a plugin writes is on the disk before its job ends, so a power cut right after it does not lose the file.
 - A plugin that crashed for the third time could be started once more while fdash was still switching it off.
 
 ## 0.15.0 - 2026-12-29

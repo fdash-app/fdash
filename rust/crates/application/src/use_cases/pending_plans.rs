@@ -48,6 +48,7 @@ impl DiscardPlan {
     pub async fn execute(&self, identity: &UserIdentity, id: &PlanId) -> Result<(), DomainError> {
         let deps = &self.deps;
         deps.check_plan(identity, AccessAction::Control, id).await?;
+        let _lock = deps.plan_locks.lock(id).await;
         deps.plans.delete(id, &identity.id).await;
         Ok(())
     }

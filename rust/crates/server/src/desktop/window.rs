@@ -388,6 +388,7 @@ mod tests {
                 tasks: Arc::new(core.tasks.clone()),
                 events: Arc::new(NoEvents),
                 mounts: deps.resolver.clone(),
+                changed_files: deps.changed_files.clone(),
                 user_data: &[],
                 modules: Vec::new(),
                 max_upload_bytes: 1024,

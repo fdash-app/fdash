@@ -4,10 +4,11 @@ use fdash_domain::{DomainError, Entry, EntryKind, VfsPath};
 
 use super::conflict_resolver::{Decision, Destination, Taking};
 use super::earlier_attempts::{Begun, Ended};
-use super::execution_state::{ExecutionState, SkipReason};
+use super::execution_state::ExecutionState;
 use super::into_itself::{TargetFolders, TransferMode};
 use super::item_steps::{can_copy, may_hold_items};
 use super::resumed_step::{Remaining, remaining_of};
+use super::started_step::SkipReason;
 use super::step_window::{PlacedTarget, PreparedStep, StepAction, Tally};
 use super::transfer_item::{Item, Transfer};
 

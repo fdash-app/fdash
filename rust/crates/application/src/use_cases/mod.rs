@@ -19,7 +19,9 @@ macro_rules! use_case {
     };
 }
 
+mod add_changed_steps;
 mod catalog;
+mod changed_files;
 mod create_upload_job;
 mod deps;
 mod download_jobs;
@@ -32,6 +34,7 @@ mod get_root;
 mod get_settings;
 mod job_control;
 mod job_queries;
+mod keep_changed_file;
 mod list_directory;
 mod list_directory_parts;
 mod list_roots;
@@ -56,6 +59,7 @@ mod read_rendition;
 mod remembered;
 mod restart;
 mod retry_job;
+mod save_changed_file;
 mod send_upload_file;
 mod start_draft;
 mod stat_entry;
@@ -67,7 +71,12 @@ mod upload_file;
 mod upload_target;
 mod user_data_store;
 
+pub use add_changed_steps::{AddChangedSteps, MoreSteps};
 pub use catalog::UseCases;
+pub use changed_files::{
+    ChangedFileContent, ClaimChangedFile, DiscardChangedFile, GetChangedFile, ListChangedFiles,
+    ReadChangedOriginal,
+};
 pub use create_upload_job::{CreateUploadJob, CreateUploadOutcome};
 pub use deps::{UseCaseDeps, UseCaseLimits};
 pub use download_jobs::{CreateDownloadJob, DownloadRequest, OpenDownload};
@@ -83,6 +92,7 @@ pub use get_root::GetRoot;
 pub use get_settings::GetSettings;
 pub use job_control::{AnswerJob, CancelJob, ClearFinishedJobs, DiscardJob, ResumeJob};
 pub use job_queries::{GetJob, ListJobs};
+pub use keep_changed_file::{KeepChangedFile, NewChanges};
 pub use list_directory::{ListDirectory, ListDirectoryOptions};
 pub use list_directory_parts::ListDirectoryParts;
 pub use list_roots::ListRoots;
@@ -111,6 +121,7 @@ pub use remembered::{
 };
 pub use restart::{CancelRestart, GetRestartState, RequestRestart};
 pub use retry_job::RetryJob;
+pub use save_changed_file::{SaveChangedFile, SaveOutcome, SaveRequest};
 pub use send_upload_file::SendUploadFile;
 pub use start_draft::StartDraft;
 pub use stat_entry::StatEntry;

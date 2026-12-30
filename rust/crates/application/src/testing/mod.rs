@@ -2,6 +2,7 @@
 //! `InstanceConfig::default()` is the configuration of tests.
 
 mod archive_factory;
+mod changed_files;
 mod clock;
 mod core;
 mod finished_jobs;
@@ -34,6 +35,7 @@ use fdash_domain::VfsPath;
 
 pub use self::core::TestCore;
 pub use archive_factory::FakeArchiveFactory;
+pub use changed_files::InMemoryChangedFileStore;
 pub use clock::{FakeClock, SequentialIds};
 pub use identity::{FakeIdentityProvider, FixedAccessPolicy, HeldIdentityProvider};
 pub use job_repository::InMemoryJobRepository;
@@ -55,7 +57,7 @@ pub use restart::FakeRestartControl;
 pub use root_registry::InMemoryRootRegistry;
 pub use screen_files::FakeScreenFiles;
 pub use settings::InMemoryUserSettingsRepository;
-pub use tasks::{TestTasks, run};
+pub use tasks::{TestTasks, others_go_on, run};
 pub use text_scanner::FakeTextScanner;
 pub use transport::{InMemoryTransport, transport_pair};
 pub use tree::CreationTimes;

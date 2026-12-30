@@ -27,13 +27,18 @@ pub(crate) struct PlanChecks<'a> {
 }
 
 impl UseCaseDeps {
-    /// A plan checked like a submitted one: access, validation with the roots and plugins, paths.
+    /// A plan checked like a submitted one: access, validation with the roots and plugins, paths. How much content it may bring
+    /// was checked when that came in, by the limit of who brought it.
     pub async fn checked_plan(
         &self,
         identity: &UserIdentity,
         plan: Plan,
     ) -> Result<Arc<Plan>, DomainError> {
-        check_plan(self.plan_checks(), identity, plan).await
+        let checks = PlanChecks {
+            max_write_file_bytes: u64::MAX,
+            ..self.plan_checks()
+        };
+        check_plan(checks, identity, plan).await
     }
 
     pub(crate) fn plan_checks(&self) -> PlanChecks<'_> {

@@ -20,7 +20,11 @@ pub(super) struct Coordination {
     /// Fair: whoever asked first gets the next turn.
     turns: Arc<tokio::sync::Mutex<()>>,
     listeners: Mutex<Listeners>,
+    end_listeners: Mutex<Vec<JobEndListener>>,
 }
+
+/// Told of every job that has ended or was interrupted, in a turn: it must not wait, nor ask for jobs.
+pub type JobEndListener = Arc<dyn Fn(&Job) + Send + Sync>;
 
 #[derive(Default)]
 struct Listeners {
@@ -48,6 +52,7 @@ impl Coordination {
             state: Mutex::default(),
             turns: Arc::default(),
             listeners: Mutex::default(),
+            end_listeners: Mutex::default(),
         }
     }
 
@@ -82,8 +87,15 @@ impl Coordination {
         self.deps.events.publish(event);
     }
 
+    /// Every new status goes through here, so those who wait for the end of a job hear of it.
+    ///
     /// A queued job's update carries the hold while it lasts ("Waiting for application restart").
     pub(super) fn publish_job(&self, job: &Job) {
+        if job.status.has_ended() {
+            for listener in self.end_listeners().iter() {
+                listener(job);
+            }
+        }
         let held_for_restart = self.state().holds(job);
         let job = Arc::new(job.clone());
         self.publish(CoreEvent::JobUpdated {
@@ -109,6 +121,16 @@ impl Coordination {
 
     pub(super) fn add_listener(&self, listener: RunningJobsListener) {
         self.listeners().all.push(listener);
+    }
+
+    pub(super) fn add_end_listener(&self, listener: JobEndListener) {
+        self.end_listeners().push(listener);
+    }
+
+    fn end_listeners(&self) -> MutexGuard<'_, Vec<JobEndListener>> {
+        self.end_listeners
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
     fn listeners(&self) -> MutexGuard<'_, Listeners> {

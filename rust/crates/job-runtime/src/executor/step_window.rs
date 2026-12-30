@@ -10,8 +10,9 @@ use fdash_domain::{
     loose_name_key,
 };
 
-use super::execution_state::{ExecutionState, SkipReason, StartedStep, StepPaths, not_recorded};
+use super::execution_state::{ExecutionState, not_recorded};
 use super::item_steps::run_action;
+use super::started_step::{SkipReason, StartedStep, StepPaths};
 use super::types::WhenCancelled;
 use super::undo::Left;
 

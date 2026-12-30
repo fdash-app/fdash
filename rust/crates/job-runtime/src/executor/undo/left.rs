@@ -3,7 +3,8 @@
 use fdash_domain::{DomainError, DomainErrorCode, VfsPath};
 use fdash_json::Json;
 
-use crate::executor::execution_state::{ExecutionState, SkipReason, StartedStep, StepPaths};
+use crate::executor::execution_state::ExecutionState;
+use crate::executor::started_step::{SkipReason, StartedStep, StepPaths};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in crate::executor) enum Left {

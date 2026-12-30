@@ -20,6 +20,7 @@ describe("FdashConfigSchema", () => {
         synchronousFileCalls: true,
       },
       plans: { ttlMinutes: 30, maxPerUser: 50, maxTotalMegabytes: 50, maxWriteFileKilobytes: 1024 },
+      changes: { keepDays: 30 },
       uploads: { maxFileMegabytes: 4096 },
       plugins: {
         idleShutdownMinutes: 5,

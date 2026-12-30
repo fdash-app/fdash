@@ -40,7 +40,7 @@ The calls of the operating system, with the same types for Linux and Windows and
 
 ## `fdash-file-changes`
 
-A changed file for the editors (ADR-0061), in bytes and without I/O: `Changes` holds the original and the numbered steps and gives the text, both stacks of undo and redo (from the list alone, so also after a restart), the state after a save, places before and after, and the pieces of an `editFile` with the digests of what goes. It depends on no crate of fdash, so that `rust/shared/` can use it beside the core. Nothing uses it yet.
+A changed file for the editors (ADR-0061), in bytes and without I/O: `Changes` holds the original and the numbered steps and gives the text, both stacks of undo and redo (from the list alone, so also after a restart), the state after a save, places before and after, and the pieces of an `editFile` with the digests of what goes. It depends on no crate of fdash, so that `rust/shared/` can use it beside the core. The core keeps unsaved changes with it ([Changed files](changed-files.md)).
 
 ## `fdash-wasm-host`
 

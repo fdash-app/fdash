@@ -2,6 +2,7 @@
 //! desktop app's transport is in `crate::desktop`.
 
 mod banner;
+mod changed_files;
 mod core;
 mod event_bus;
 mod plugin_adapters;

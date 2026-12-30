@@ -485,6 +485,9 @@ When the file cannot be opened or read then (a program holds it), it stays too, 
 The checksum needs no file numbers or creation times, so it holds on FAT and network shares too. A `writeFile` needs none of this: its
 content is all in the plan, so doing it twice makes the same file. Only an edit reads what it replaces.
 
+The step of either is `done` only when the disk keeps the new file: the file and its folder are synced after the rename, also where nothing was replaced, and by a resumed job that finds the file
+written already.
+
 Known limits:
 
 - On Linux a program that opens the old file between the last look and the rename (some microseconds), or any time on a

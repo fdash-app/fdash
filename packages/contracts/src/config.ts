@@ -50,6 +50,7 @@ const PLANS_DEFAULTS = {
  * message, so `writeFile` content stays within the "about 1 MiB" a message may carry (principle 15).
  */
 export const MAX_WRITE_FILE_KILOBYTES = 1024;
+const CHANGES_DEFAULTS = { keepDays: 30 } as const;
 const UPLOADS_DEFAULTS = { maxFileMegabytes: 4096 } as const;
 /** Heap limit of one plugin process when `plugins.maxHeapMegabytes` is not set (M5-17). */
 export const DEFAULT_PLUGIN_MAX_HEAP_MEGABYTES = 256;
@@ -119,6 +120,13 @@ export const FdashConfigSchema = z.strictObject({
         .default(PLANS_DEFAULTS.maxWriteFileKilobytes),
     })
     .default(PLANS_DEFAULTS),
+  /** Unsaved changes of files that fdash keeps (ADR-0061). */
+  changes: z
+    .strictObject({
+      /** They go this long after they were last typed into or shown. */
+      keepDays: positiveInt.default(CHANGES_DEFAULTS.keepDays),
+    })
+    .default(CHANGES_DEFAULTS),
   uploads: z
     .strictObject({ maxFileMegabytes: positiveInt.default(UPLOADS_DEFAULTS.maxFileMegabytes) })
     .default(UPLOADS_DEFAULTS),

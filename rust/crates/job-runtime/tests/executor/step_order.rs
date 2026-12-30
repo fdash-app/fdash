@@ -1,14 +1,14 @@
 //! What a move and a copy do in which order, so that nothing is lost when a step fails.
 
-use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex};
 
 use fdash_application::ports::CancelSource;
-use fdash_domain::{ConflictPolicy, DomainError, DomainErrorCode};
+use fdash_domain::{ConflictPolicy, DomainError, DomainErrorCode, JobStep, JobStepStatus};
 use fdash_job_runtime::executor::ExecutionStatus;
 
 use crate::support::{
-    Call, Env, HookedRoots, Moment, RunOptions, When, copy, mv, names_in, rename, run_plan,
+    Call, Env, HookedRoots, Moment, RunOptions, When, copy, mv, names_in, rename, run_plan, write,
 };
 
 fn setup_with(target_case_sensitive: bool) -> Env {
@@ -286,4 +286,62 @@ fn renames_and_moves_an_item_to_another_case_of_its_name() {
             Some("inside")
         );
     }
+}
+
+/// What a kept text is removed for has to outlast a power cut (ADR-0061).
+#[test]
+fn a_written_file_is_on_the_disk_before_its_step_is_done() {
+    let env = setup();
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let seen = Arc::clone(&calls);
+    let hooked = env.hooked(move |moment| {
+        if moment.when == When::After && matches!(moment.call, Call::Rename | Call::Sync) {
+            seen.lock()
+                .unwrap()
+                .push((moment.call, moment.path.to_string()));
+        }
+        Ok(())
+    });
+    let on_ended = |_: &JobStep| {
+        let target = "/media/new.txt".to_owned();
+        let expected = [(Call::Rename, target.clone()), (Call::Sync, target)];
+        assert_eq!(*calls.lock().unwrap(), expected);
+        true
+    };
+    let options = RunOptions {
+        on_ended: &on_ended,
+        ..RunOptions::default()
+    };
+    let run = run_plan(&hooked, vec![write("/media/new.txt", "new")], options);
+    assert!(run.succeeded(), "{run:?}");
+    assert_eq!(run.steps.len(), 1);
+}
+
+#[test]
+fn a_file_that_the_disk_does_not_confirm_is_not_written_and_a_resumed_job_asks_again() {
+    let env = setup();
+    let failing = env.hooked(|moment| {
+        if is(moment, Call::Sync, When::Before) {
+            failed_disk()
+        } else {
+            Ok(())
+        }
+    });
+    let plan = || vec![write("/media/new.txt", "new")];
+    let first = run_plan(&failing, plan(), RunOptions::default());
+    assert_eq!(first.failure_reason().as_deref(), Some("notSynced"));
+    assert_eq!(env.media.read_text("/new.txt").as_deref(), Some("new"));
+    let resumed = |env: &Env| {
+        let options = RunOptions {
+            recorded: Some(first.recorded.clone()),
+            ..RunOptions::default()
+        };
+        run_plan(env, plan(), options)
+    };
+    let second = resumed(&failing);
+    assert_eq!(second.failure_reason().as_deref(), Some("notSynced"));
+    assert_eq!(second.ended(), [("0:", JobStepStatus::Failed)]);
+    let third = resumed(&env);
+    assert_eq!(third.ended(), [("0:", JobStepStatus::Done)]);
+    assert_eq!(env.media.synced.all().len(), 1);
 }

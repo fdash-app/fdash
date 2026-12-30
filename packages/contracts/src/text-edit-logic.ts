@@ -4,23 +4,10 @@
  */
 
 import { z } from "zod";
+import { ChangedStepSchema } from "./http/changed-files.ts";
 import { TextEncodingSchema } from "./http/text-scans.ts";
 
 const count = z.int().nonnegative();
-
-/** One change of the bytes of a file: at `at`, as the step before left them, `went` bytes went and `came` came. */
-export const TextEditStepSchema = z.object({
-  number: z.int().positive(),
-  at: count,
-  went: count,
-  came: z.base64(),
-  kind: z.enum(["typed", "undo", "redo"]),
-  /** What is undone at once: steps of one group that follow each other. */
-  group: count,
-  /** That of the text from this step on, when it is another one. */
-  encoding: TextEncodingSchema.optional(),
-});
-export type TextEditStepDto = z.infer<typeof TextEditStepSchema>;
 
 /** What the page did or got. Each is answered with `TextEditedSchema`. */
 export const TextEditToldSchema = z.discriminatedUnion("tell", [
@@ -33,7 +20,7 @@ export const TextEditToldSchema = z.discriminatedUnion("tell", [
     /** The number of the step that the file stands for, 0 when none was kept. */
     number: count,
     /** Those that were kept since. */
-    steps: z.array(TextEditStepSchema),
+    steps: z.array(ChangedStepSchema),
   }),
   /** An input: the whole text after it goes beside it. */
   z.object({
@@ -60,7 +47,7 @@ export type TextLineEndDto = z.infer<typeof TextLineEndSchema>;
 /** The text after that. */
 export const TextEditedSchema = z.object({
   /** What is to be kept of it. */
-  steps: z.array(TextEditStepSchema),
+  steps: z.array(ChangedStepSchema),
   /** Where the cursor goes when the page has to show the text anew, as after an undo. */
   shown: z.object({ caret: count }).optional(),
   lastNumber: count,

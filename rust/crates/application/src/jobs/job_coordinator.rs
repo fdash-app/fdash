@@ -9,7 +9,7 @@ use fdash_domain::{
     DomainError, DomainErrorCode, DownloadRun, Job, JobId, JobStatus, Plan, UploadRun, UserId,
 };
 
-use super::coordination::Coordination;
+use super::coordination::{Coordination, JobEndListener};
 use super::job_disks::disks_of;
 use super::job_rules::{refused, refused_in_status, settle};
 use super::one_undo::check_no_undo_runs;
@@ -73,6 +73,11 @@ impl JobCoordinator {
     pub async fn start(&self) -> Result<(), DomainError> {
         let recover = |jobs: Arc<Coordination>| async move { jobs.recover().await };
         self.0.serial(recover).await
+    }
+
+    /// `listener` hears of every job that has ended or was interrupted from now on.
+    pub fn on_job_ended(&self, listener: JobEndListener) {
+        self.0.add_end_listener(listener);
     }
 }
 

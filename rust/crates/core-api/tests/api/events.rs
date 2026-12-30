@@ -3,8 +3,12 @@
 
 use std::sync::Arc;
 
+use fdash_application::ports::PendingSave;
 use fdash_application::testing::{Recording, test_path};
-use fdash_application::{CoreEvent, MountsClosedReason, RestartState, RestartView, ScreenChange};
+use fdash_application::{
+    ChangedFileChange, CoreEvent, MountsClosedReason, NotSaved, NotSavedReason, RestartState,
+    RestartView, ScreenChange,
+};
 use fdash_contracts::{API_VERSION, Wire as _};
 use fdash_core_api::wire::to_path_dto;
 use fdash_core_api::{EventSession, EventSink};
@@ -14,7 +18,7 @@ use fdash_domain::{
 };
 use fdash_json::Json;
 
-use crate::support::fixture::{TestApi, json};
+use crate::support::fixture::{KEPT, TestApi, json, kept_file};
 
 #[derive(Debug, Default)]
 struct Client {
@@ -292,4 +296,52 @@ fn stops_its_events_when_it_ends() {
     api.events.publish(&removed("owner"));
     assert!(client.sent.is_empty());
     assert_eq!(api.events.listeners(), 0);
+}
+
+#[test]
+fn what_becomes_of_a_changed_file_is_told_only_to_its_owner() {
+    let file = kept_file(&user("owner"));
+    let save = PendingSave {
+        id: JobId::parse("job-1").unwrap(),
+        up_to: 1,
+    };
+    let change = ChangedFileChange {
+        file,
+        saved_up_to: None,
+        not_saved: Some(NotSaved {
+            save,
+            reason: NotSavedReason::ReadOnly,
+        }),
+        ended: None,
+    };
+    let sent = only_for_the_owner(&CoreEvent::ChangedFile(Box::new(change)));
+    let sent = sent.as_object().unwrap();
+    assert_eq!(sent.get("type"), Some(&Json::from("changedFile.changed")));
+    let payload = sent.get("payload").unwrap().as_object().unwrap();
+    let not_saved = json(r#"{"id":"job-1","upTo":1,"reason":"readOnly"}"#);
+    assert_eq!(payload.get("notSaved"), Some(&not_saved));
+    assert_eq!(
+        payload
+            .get("file")
+            .unwrap()
+            .as_object()
+            .unwrap()
+            .get("lastStep"),
+        Some(&1.into())
+    );
+}
+
+#[test]
+fn a_file_that_a_client_shows_does_not_expire_while_it_is_connected() {
+    let connected = Connected::started("owner");
+    let in_use = format!(r#"{{"type":"changedFiles.inUse","ids":["{KEPT}"]}}"#);
+    connected.session.receive(Some(&in_use));
+    let core = &connected.api.core;
+    let files = &connected.api.changed_files;
+    core.clock.advance(1000);
+    assert_eq!(core.run(files.expire_unused()), 0);
+    let Connected { session, api, .. } = connected;
+    drop(session);
+    api.core.clock.advance(1);
+    assert_eq!(api.core.run(api.changed_files.expire_unused()), 1);
 }

@@ -1,5 +1,7 @@
 //! The job database and the data of plugins, in SQLite.
 
+mod changed_file_row;
+mod changed_files;
 mod copied_steps;
 mod database;
 mod draft_codec;
@@ -14,6 +16,7 @@ mod left_files;
 mod migrations;
 mod plan_codec;
 mod plugin_kv_store;
+mod recorded_page;
 mod remembered_store;
 mod report_codec;
 mod saved_steps;
@@ -21,6 +24,7 @@ mod step_intent_codec;
 mod step_row;
 mod undo_records;
 
+pub use changed_files::SqliteChangedFileStore;
 pub use copied_steps::STEPS_PER_COPY;
 pub(crate) use database::connect;
 pub use database::{SqliteDatabase, SqliteError};

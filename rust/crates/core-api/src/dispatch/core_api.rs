@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use fdash_application::changed_files::ChangedFiles;
 use fdash_application::mounts::RootResolver;
 use fdash_application::ports::{Clock, IdentityProvider, Logger, RequestMeta, TaskSpawner};
 use fdash_application::use_cases::UseCases;
@@ -31,6 +32,8 @@ pub struct CoreApiParts {
     pub events: Arc<dyn EventSource>,
     /// Configured and mounted roots: a client's tabs keep their mounts open.
     pub mounts: RootResolver,
+    /// What a client shows of them does not expire.
+    pub changed_files: ChangedFiles,
     /// The declared per-user data keys; values are checked with them.
     pub user_data: &'static [&'static UserDataDefinition],
     /// The routes of modules (ADR-0056).
@@ -67,6 +70,7 @@ impl CoreApi {
             tasks: parts.tasks,
             events: parts.events,
             mounts: parts.mounts,
+            changed_files: parts.changed_files,
             user_data: parts.user_data,
             modules: parts.modules,
             max_upload_bytes: parts.max_upload_bytes,

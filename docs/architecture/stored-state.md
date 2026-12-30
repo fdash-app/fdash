@@ -57,6 +57,16 @@ history): one row of values by name for a plugin, user, screen and kind of devic
 plugin's key-value store, and goes with the plugin's data when that is deleted
 ([Described screens](described-screens.md), "State and what is remembered").
 
+**Unsaved changes of editors** (ADR-0061) are in SQLite (`SqliteChangedFileStore`, schema version 15, which keeps the history): `changed_files` (one row for a user and
+a path: the claim, the numbers, a save that has not ended), `changed_file_originals` (the bytes the steps begin from) and `changed_file_steps`. How they are kept and saved: [Changed files](changed-files.md). They hold what
+the user typed, so:
+
+- `fdash.db` and the `-wal` and `-shm` beside it are readable by fdash's user alone (0600; on Windows the rights of the folder hold).
+- What is removed (a save, a discard, expiry) is overwritten with zeros in `fdash.db` (`secure_delete`, only for these transactions, so jobs cost no more). A copy can stay in `fdash.db-wal`
+  until that file is written over or fdash stops, and what the disk itself keeps of overwritten blocks is out of reach.
+- The job of a save keeps the new pieces of the file in `plan_json`, as the job of every edit does, for `jobs.retentionDays` or until it is removed from the list. Neither the API nor the log shows them.
+- Without a view that shows them or a new step they are removed after `changes.keepDays`, never while a save has not ended.
+
 **Names a target root cannot store** (G45): `RootCapabilities.nameRules` (domain `NameRules`:
 `charset` `posix` or `windows`, `requiresUtf8`, `maxLength`; API 5.6 `RootDto`, worker protocol 9)
 says which names a root takes. `LocalRootRegistry` starts from the platform

@@ -1,5 +1,7 @@
 //! A changed file: the original, the steps since, and the text they give.
 
+use std::fmt;
+
 use crate::edit::Kept;
 use crate::history::{Change, History, top_group};
 use crate::segment::{Segment, Source, bytes_at};
@@ -7,7 +9,7 @@ use crate::step::{Step, StepError, StepKind};
 use crate::table::Table;
 
 /// The original of a file and the steps since. Every state of it comes from these two alone.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct Changes {
     original: Vec<u8>,
     /// The number of the step that the original stands for.
@@ -17,6 +19,14 @@ pub struct Changes {
     added: Vec<u8>,
     pub(crate) table: Table,
     history: History,
+}
+
+/// Only sizes: contents are never logged.
+impl fmt::Debug for Changes {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let (length, last) = (self.len(), self.last_number());
+        write!(formatter, "Changes({length} bytes, step {last})")
+    }
 }
 
 impl Changes {
@@ -85,13 +95,7 @@ impl Changes {
             let number = step.number;
             return Err(StepError::OutOfOrder { number, expected });
         }
-        let (at, went, length) = (step.at, step.went, self.len());
-        if at.checked_add(went).is_none_or(|end| end > length) {
-            return Err(StepError::Outside { at, went, length });
-        }
-        (length - went)
-            .checked_add(step.came.len() as u64)
-            .ok_or(StepError::TooLarge)?;
+        step.length_after(self.len())?;
         match step.kind {
             StepKind::Typed => self.type_step(&step),
             StepKind::Undo | StepKind::Redo => self.turn(&step),

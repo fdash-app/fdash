@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
-use fdash_domain::RenditionLimits;
+use fdash_domain::{PlanId, RenditionLimits};
 use fdash_json::JsonObject;
 
-use crate::RestartControl;
+use crate::changed_files::ChangedFiles;
 use crate::mounts::RootResolver;
 use crate::plugins::{JobPluginDirectory, PluginAdmin, PluginHosts, PluginStoreAccess};
 use crate::ports::{
@@ -15,6 +15,7 @@ use crate::ports::{
     TextScanner, UploadScheduler, UrlSigner, UserDataKey, UserDataStore, UserSettingsRepository,
 };
 use crate::screens::PluginScreens;
+use crate::{KeyedLocks, RestartControl};
 
 /// Everything the use cases need. They share one instance; each takes from it what it uses.
 #[derive(Debug, Clone)]
@@ -41,6 +42,8 @@ pub struct UseCaseDeps {
     pub user_data_keys: Vec<UserDataKey>,
 
     pub plans: Arc<dyn PlanStore>,
+    /// Who starts a pending plan or takes it back holds its lock, so that never both happen.
+    pub plan_locks: Arc<KeyedLocks<PlanId>>,
     pub jobs: Arc<dyn JobRepository>,
     pub scheduler: Arc<dyn JobScheduler>,
     /// Upload jobs (ADR-0029), of the `JobCoordinator`.
@@ -60,6 +63,8 @@ pub struct UseCaseDeps {
     pub plugin_store: Arc<dyn PluginStoreAccess>,
     /// What the screens of plugins remember (ADR-0060).
     pub remembered: Arc<dyn RememberedStore>,
+    /// The changes of files that are not saved yet (ADR-0061).
+    pub changed_files: ChangedFiles,
     /// Files of plugin pages (brief 8.7).
     pub plugin_assets: Arc<dyn PluginAssetReader>,
     /// Signs capability URLs for file content (C-33).

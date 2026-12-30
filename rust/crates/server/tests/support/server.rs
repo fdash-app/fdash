@@ -52,6 +52,7 @@ impl TestServer {
             tasks: Arc::new(TokioTasks),
             events: events.clone(),
             mounts: deps.resolver.clone(),
+            changed_files: deps.changed_files.clone(),
             user_data: &[],
             modules: Vec::new(),
             max_upload_bytes: 1024 * 1024,

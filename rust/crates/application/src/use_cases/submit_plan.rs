@@ -36,6 +36,7 @@ impl SubmitPlan {
         let deps = &self.deps;
         let action = AccessAction::Control;
         deps.check_plan(identity, action, plan_id).await?;
+        let _lock = deps.plan_locks.lock(plan_id).await;
         let id = JobId::parse(plan_id.as_str())?;
         if let Ok(existing) = deps.jobs.get(&id).await
             && existing.owner_id == identity.id

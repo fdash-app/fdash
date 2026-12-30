@@ -161,6 +161,13 @@ pub trait JobRepository: fmt::Debug + Send + Sync {
         page: RecordedStepPageRequest,
     ) -> Result<RecordedStepPage, DomainError>;
 
+    /// How a step ended; `None` when that is not recorded.
+    async fn ended_step(
+        &self,
+        job_id: &JobId,
+        step_ref: &StepRef,
+    ) -> Result<Option<JobStep>, DomainError>;
+
     /// Everything an undo reads of a job; `None` when that is more than `limit` steps and folders.
     async fn step_records(
         &self,

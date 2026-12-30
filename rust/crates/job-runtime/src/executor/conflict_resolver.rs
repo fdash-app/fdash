@@ -6,9 +6,10 @@ use fdash_domain::{
     numbered_names, path_key,
 };
 
-use super::execution_state::{ExecutionState, SkipReason, error_at, is_case_sensitive};
+use super::execution_state::{ExecutionState, error_at, is_case_sensitive};
 use super::file_copy::cycle;
 use super::item_steps::invalid_target;
+use super::started_step::SkipReason;
 
 /// What happens to the source.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

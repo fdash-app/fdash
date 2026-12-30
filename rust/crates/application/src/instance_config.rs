@@ -8,6 +8,7 @@ pub struct InstanceConfig {
     pub jobs: JobsConfig,
     pub plans: PlansConfig,
     pub uploads: UploadsConfig,
+    pub changes: ChangesConfig,
     pub plugins: PluginsConfig,
 }
 
@@ -37,6 +38,12 @@ pub struct PlansConfig {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UploadsConfig {
     pub max_file_megabytes: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChangesConfig {
+    /// Unsaved changes of files are kept this long after a view last showed them.
+    pub keep_days: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -77,6 +84,12 @@ impl Default for UploadsConfig {
         Self {
             max_file_megabytes: 4096,
         }
+    }
+}
+
+impl Default for ChangesConfig {
+    fn default() -> Self {
+        Self { keep_days: 30 }
     }
 }
 

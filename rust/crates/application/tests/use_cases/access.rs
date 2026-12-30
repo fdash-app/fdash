@@ -96,6 +96,14 @@ probes! {
     get_restart_state,
     request_restart,
     cancel_restart,
+    list_changed_files,
+    keep_changed_file,
+    get_changed_file,
+    read_changed_original,
+    claim_changed_file,
+    add_changed_steps,
+    save_changed_file,
+    discard_changed_file,
 }
 
 /// What each use case showed, each asked in a core of its own, and whether it asked the policy.

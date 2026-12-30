@@ -206,6 +206,10 @@ impl BlockingVfs for InMemoryVfs {
 
     fn sync(&self, paths: &[VfsPath]) -> Result<(), DomainError> {
         for path in paths {
+            if self.refuses_sync.load(Ordering::SeqCst) {
+                let message = "The disk did not confirm that it keeps the file";
+                return Err(refused(DomainErrorCode::IoError, message, path));
+            }
             self.synced.push(path.clone());
         }
         Ok(())

@@ -28,6 +28,11 @@ text_id! {
 }
 
 text_id! {
+    /// Identifier of a changed file that is kept (ADR-0061).
+    ChangedFileId, is_opaque, "Invalid id of a changed file"
+}
+
+text_id! {
     /// Identifier of a user. In v1 the only value is `owner`.
     UserId, is_opaque, "Invalid user id"
 }

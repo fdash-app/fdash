@@ -2,6 +2,7 @@ import { z } from "zod";
 import { MODULE_ROUTES } from "../modules/registry.ts";
 import { RestartRequestSchema, RestartStateSchema } from "../system.ts";
 import { userDataRoutes } from "../user-data/user-data-routes.ts";
+import { changedFileRoutes } from "./changed-file-routes.ts";
 import { fileRoutes } from "./file-routes.ts";
 import { jobRoutes } from "./job-routes.ts";
 import { pluginRoutes } from "./plugin-routes.ts";
@@ -33,6 +34,7 @@ export const routes = {
   ...MODULE_ROUTES,
   ...renditionRoutes,
   ...textRoutes,
+  ...changedFileRoutes,
 
   getRestartState: { method: "GET", path: "/system/restart", response: RestartStateSchema, mutating: false },
   requestRestart: {

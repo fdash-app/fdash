@@ -7,7 +7,7 @@ use fdash_application::ports::{BlockingVfs, ListOptions};
 use fdash_application::{Question, list_all_entries_blocking};
 use fdash_domain::{
     DomainError, DomainErrorCode, Entry, EntryKind, EntryName, FolderChange, IntendedStep,
-    ItemMark, JobFolder, JobStep, JobStepStatus, StepEnding, StepRef, VfsPath, partial_file_name,
+    ItemMark, JobFolder, JobStep, JobStepStatus, StepRef, VfsPath, partial_file_name,
 };
 use fdash_json::{Json, WireText};
 
@@ -17,6 +17,7 @@ use super::folder_views::FolderViews;
 use super::kept_sources::KeptSources;
 use super::progress_tracker::ProgressTracker;
 use super::replace_file::LostParts;
+use super::started_step::{SkipReason, StartedStep, StepPaths};
 use super::step_window::StepWindow;
 use super::target_names::NameAnswers;
 use super::types::{ConflictAnswer, ExecutionInput, WhenCancelled};
@@ -52,63 +53,6 @@ pub(super) struct ExecutionState<'a> {
     pub(super) changed_folders: ChangedFolders,
     pub(super) left_by_undo: u64,
     seq: u64,
-}
-
-/// A step that was announced.
-#[derive(Debug, Clone)]
-pub(super) struct StartedStep {
-    seq: u64,
-    pub(super) operation_index: usize,
-    step_ref: StepRef,
-    /// The temporary file of a step that writes; `None` also when its target is a root.
-    pub(super) partial: Option<VfsPath>,
-}
-
-/// Why a step leaves its item as it is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum SkipReason {
-    /// The conflict policy or the user says so.
-    Chosen,
-    /// The job itself does not do it, so its source must stay.
-    Kept,
-}
-
-/// What is recorded of an ended step: where it took its item, where it put it, and how.
-#[derive(Debug, Clone, Copy, Default)]
-pub(super) struct StepPaths<'p> {
-    pub(super) source: Option<&'p VfsPath>,
-    pub(super) target: Option<&'p VfsPath>,
-    pub(super) ending: Option<StepEnding>,
-    pub(super) made: Option<&'p Entry>,
-    /// An earlier attempt did the step without telling, so nobody knows when.
-    pub(super) was_done_before: bool,
-}
-
-impl<'p> StepPaths<'p> {
-    pub(super) fn between(source: &'p VfsPath, target: &'p VfsPath) -> Self {
-        Self {
-            source: Some(source),
-            target: Some(target),
-            ..Self::default()
-        }
-    }
-
-    pub(super) fn ending(self, ending: impl Into<Option<StepEnding>>) -> Self {
-        let ending = ending.into();
-        Self { ending, ..self }
-    }
-
-    pub(super) fn done_before(self) -> Self {
-        Self {
-            was_done_before: true,
-            ..self
-        }
-    }
-
-    /// `made` as it was found after the step, `None` when that cannot be told.
-    pub(super) fn made(self, made: Option<&'p Entry>) -> Self {
-        Self { made, ..self }
-    }
 }
 
 impl<'a> ExecutionState<'a> {
@@ -261,12 +205,23 @@ impl<'a> ExecutionState<'a> {
         paths: StepPaths<'_>,
         reason: SkipReason,
     ) {
+        self.skip_step_for(step, paths, reason, None);
+    }
+
+    /// [`Self::skip_step`] with the code of what kept the job from doing it.
+    pub(super) fn skip_step_for(
+        &mut self,
+        step: &StartedStep,
+        paths: StepPaths<'_>,
+        reason: SkipReason,
+        why: Option<DomainErrorCode>,
+    ) {
         self.items_skipped += 1;
         match reason {
             SkipReason::Chosen => self.kept.skipped(&step.step_ref),
             SkipReason::Kept => self.kept.keep(&step.step_ref),
         }
-        self.report_end(step, JobStepStatus::Skipped, paths, 0, None);
+        self.report_end(step, JobStepStatus::Skipped, paths, 0, why);
     }
 
     /// A step that failed is recorded with its code before the job stops.

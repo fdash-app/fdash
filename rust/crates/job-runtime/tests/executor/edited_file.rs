@@ -111,6 +111,7 @@ fn leaves_a_file_that_is_not_the_expected_one() {
         env.media.seed_file_at("/a.mp3", content, time);
         let run = run(&env, vec![retag("/media/a.mp3"), retag("/media/b.mp3")]);
         assert_left(&env, &run, content, "not the file the plan was made for");
+        assert_eq!(run.left_with(), Some(DomainErrorCode::Conflict));
     }
 }
 
@@ -131,6 +132,7 @@ fn leaves_a_file_that_changes_before_the_new_one_takes_its_place() {
         });
         let run = run(&hooked, vec![retag("/media/a.mp3"), retag("/media/b.mp3")]);
         assert_left(&env, &run, "by somebody else", "was changed");
+        assert_eq!(run.left_with(), Some(DomainErrorCode::Conflict));
     }
 }
 
@@ -155,6 +157,7 @@ fn goes_on_after_a_file_that_is_held_or_forbidden() {
             });
             let run = run(&hooked, vec![retag("/media/a.mp3"), retag("/media/b.mp3")]);
             assert_left(&env, &run, OLD, told);
+            assert_eq!(run.left_with(), Some(code));
         }
     }
 }
@@ -371,6 +374,8 @@ fn a_failed_job_that_replaced_the_file_does_not_do_it_again() {
         ..RunOptions::default()
     };
     let second = run_plan(&env, plan(), options);
+    // Nobody knows yet that the disk keeps it.
+    assert_eq!(env.media.synced.all().len(), 1);
     assert_eq!(text(&env, "/tagged"), "TAG:newa\0\0\0\0\0\0\0music");
     assert_eq!((second.skipped(), second.warnings.len()), (0, 0));
 }

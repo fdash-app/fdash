@@ -3,7 +3,7 @@
  * for each text, and after a call that threw it is of no more use.
  */
 
-import type { TextEditedDto, TextEditStepDto, TextEditToldDto, TextEncodingDto } from "@fdash-app/contracts";
+import type { ChangedStepDto, TextEditedDto, TextEditToldDto, TextEncodingDto } from "@fdash-app/contracts";
 import { LogicCode } from "./logic-code.ts";
 
 /** No import, as in `text-logic.ts`. */
@@ -31,7 +31,7 @@ export interface TextToEdit {
   readonly upper?: string | undefined;
   /** The number of the step that the bytes stand for; 0 when none was kept. */
   readonly number: number;
-  readonly steps: readonly TextEditStepDto[];
+  readonly steps: readonly ChangedStepDto[];
 }
 
 /** Every message but those that something goes beside, which have a function of their own. */

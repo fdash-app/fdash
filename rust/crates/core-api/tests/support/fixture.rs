@@ -2,13 +2,15 @@
 
 use std::sync::{Arc, Mutex};
 
+use fdash_application::changed_files::ChangedFiles;
 use fdash_application::plugins::{
     ColumnType, ManifestScreen, ManifestViewer, PluginColumnDeclaration, PluginCommandDeclaration,
     PluginCommandPlacement, PluginDownloadFormat, PluginDownloadRole, PluginOperationDeclaration,
     PluginPages, PluginPendingChange, ReportCell, ReportColumn, ReportTable,
 };
 use fdash_application::ports::{
-    JobRepository as _, NewUserDataItem, PlanStore as _, PluginGuestAnswer, PluginGuestCall,
+    ChangedFile, ChangedFileClaim, ChangedFileStore as _, JobRepository as _, KeptOriginal,
+    KeptStep, KeptText, NewUserDataItem, PlanStore as _, PluginGuestAnswer, PluginGuestCall,
     PluginPackageManager as _, PluginPackageUpload, RequestMeta, UserDataStore as _, byte_source,
 };
 use fdash_application::screens::NewScreen;
@@ -24,11 +26,13 @@ use fdash_contracts::{
 use fdash_core_api::wire::to_path_dto;
 use fdash_core_api::{Answer, ApiRequest, CoreApi, CoreApiParts};
 use fdash_domain::{
-    ClipboardMode, ConflictPolicy, DownloadRun, EntryName, FormField, FormFieldKind, FormSchema,
-    JobId, JobStatus, NewJob, Operation, OutputKind, Plan, PlanId, PlanOrigin, TextField,
-    UploadConflictPolicy, UploadFileSpec, UploadRun, UserId, UserIdentity, create_download_job,
-    create_draft_job, create_plan_job, create_upload_job,
+    ChangedFileId, ClipboardMode, ConflictPolicy, DownloadRun, EntryName, FormField, FormFieldKind,
+    FormSchema, JobId, JobStatus, NewJob, Operation, OutputKind, Plan, PlanId, PlanOrigin,
+    TextField, UploadConflictPolicy, UploadFileSpec, UploadRun, UserId, UserIdentity,
+    create_download_job, create_draft_job, create_plan_job, create_upload_job,
 };
+use fdash_encodings::TextEncoding;
+use fdash_file_changes::{Step, StepKind, sha256};
 use fdash_json::{Json, WireText};
 
 use super::event_bus::TestEvents;
@@ -39,6 +43,8 @@ pub(crate) const PLUGIN: &str = "checksum";
 pub(crate) const COMMAND: &str = "checksum.sha256";
 pub(crate) const SCREEN: &str = "checksum.screen";
 pub(crate) const OPEN_SCREEN: &str = "session-open";
+/// The changes that are kept of [`FILE`], and their claim.
+pub(crate) const KEPT: &str = "kept";
 pub(crate) const NEW_PACKAGE: &str = "new.fdplug";
 pub(crate) const STAGED_TOKEN: &str = "staged-token-0001";
 pub(crate) const OS_ROOT: &str = "/srv/media";
@@ -98,6 +104,7 @@ fn checked(schema: &'static Schema, value: Json) -> Result<Json, Vec<Issue>> {
 pub(crate) struct TestApi {
     pub(crate) core: TestCore,
     pub(crate) api: CoreApi,
+    pub(crate) changed_files: ChangedFiles,
     pub(crate) events: Arc<TestEvents>,
 }
 
@@ -117,6 +124,7 @@ impl TestApi {
         core.run(seed(&core));
 
         let deps = core.deps();
+        let changed_files = deps.changed_files.clone();
         let events = Arc::new(TestEvents::default());
         let api = CoreApi::new(CoreApiParts {
             identity: Arc::new(FakeIdentityProvider { fallback: caller }),
@@ -125,6 +133,7 @@ impl TestApi {
             tasks: Arc::new(core.tasks.clone()),
             events: events.clone(),
             mounts: deps.resolver.clone(),
+            changed_files: deps.changed_files.clone(),
             user_data: USER_DATA,
             modules: Vec::new(),
             max_upload_bytes: 1024 * 1024,
@@ -134,7 +143,12 @@ impl TestApi {
             validate_responses: true,
             use_cases: UseCases::new(deps),
         });
-        Self { core, api, events }
+        Self {
+            core,
+            api,
+            changed_files,
+            events,
+        }
     }
 
     /// Runs a JSON route.
@@ -153,6 +167,7 @@ pub(crate) fn json(text: &str) -> Json {
 
 async fn seed(core: &TestCore) {
     let owner = UserIdentity::owner().id;
+    seed_changes(core, &owner).await;
     seed_plugin(core);
     seed_jobs(core, &owner).await;
     let item = NewUserDataItem {
@@ -182,6 +197,51 @@ async fn seed(core: &TestCore) {
     core.screens
         .open(&(&UserIdentity::owner()).into(), screen, files, None)
         .unwrap();
+}
+
+/// The file `a` with one step after it.
+async fn seed_changes(core: &TestCore, owner: &UserId) {
+    let text = KeptText {
+        original: b"a".to_vec(),
+        steps: vec![KeptStep::from(Step {
+            number: 1,
+            at: 1,
+            went: 0,
+            came: b"b".to_vec(),
+            kind: StepKind::Typed,
+            group: 1,
+        })],
+    };
+    let file = kept_file(owner);
+    let created = core.changed_files.create(&file, &text, None);
+    assert!(created.await.unwrap());
+}
+
+pub(crate) fn kept_file(owner: &UserId) -> ChangedFile {
+    ChangedFile {
+        id: ChangedFileId::parse(KEPT).unwrap(),
+        owner_id: owner.clone(),
+        path: test_path(FILE),
+        plugin_id: PLUGIN.into(),
+        encoding: TextEncoding::Utf8,
+        original: KeptOriginal {
+            sha256: sha256(b"a"),
+            size: 1,
+            step: 0,
+        },
+        last_step: 1,
+        size: 2,
+        steps_bytes: 65,
+        claim: ChangedFileClaim {
+            id: KEPT.into(),
+            view: "view".into(),
+        },
+        started_at: 0,
+        changed_at: 0,
+        used_at: 0,
+        saving: None,
+        tried: None,
+    }
 }
 
 fn seed_plugin(core: &TestCore) {

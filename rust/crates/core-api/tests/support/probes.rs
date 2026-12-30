@@ -3,13 +3,15 @@
 use fdash_application::ports::{RequestMeta, UrlSigner as _, byte_source};
 use fdash_application::testing::FakeUrlSigner;
 use fdash_contracts::{ApiError, Contract as _, ErrorCode, RouteName};
+use fdash_core_api::wire::sha256_text;
 use fdash_core_api::{
     ApiRequest, BaseRevision, ResponseBody, RouteMatch, StreamRequest, StreamResponse,
 };
+use fdash_file_changes::sha256;
 use fdash_json::{Json, JsonObject};
 
 use super::fixture::{
-    COMMAND, FILE, NEW_PACKAGE, OPEN_SCREEN, PLUGIN, SCREEN, STAGED_TOKEN, TestApi, json,
+    COMMAND, FILE, KEPT, NEW_PACKAGE, OPEN_SCREEN, PLUGIN, SCREEN, STAGED_TOKEN, TestApi, json,
 };
 
 /// A valid request for the seeded core.
@@ -249,6 +251,34 @@ pub(crate) fn probe(name: RouteName) -> Probe {
             r#"{"v":"r2","p":"FILE","u":"owner","s":1,"m":0,"g":"PLUGIN","n":"1.0.0","r":"text","e":128,"x":9007199254740991}"#,
         )),
         RouteName::RequestRestart => probe.body(r#"{"mode":"afterJobs"}"#),
+        _ => changed_file_probe(name),
+    }
+}
+
+/// The seeded file is `a` with one step after it.
+fn changed_file_probe(name: RouteName) -> Probe {
+    let probe = Probe::default();
+    let step = |number| {
+        format!(r#"{{"number":{number},"at":1,"went":0,"came":"Yg==","kind":"typed","group":1}}"#)
+    };
+    let kept = probe.params(&format!(r#"{{"id":"{KEPT}"}}"#));
+    match name {
+        RouteName::ListChangedFiles => Probe::default().listed("items"),
+        RouteName::KeepChangedFile => Probe::default().body(&format!(
+            r#"{{"path":{{file}},"plugin":"{PLUGIN}","view":"new","original":"{}","encoding":"utf-8","steps":[{}],
+                "replaces":{{"id":"{KEPT}","claim":"{KEPT}"}}}}"#,
+            sha256_text(&sha256(b"a")),
+            step(1)
+        )),
+        RouteName::ClaimChangedFile => kept.body(r#"{"view":"new"}"#),
+        RouteName::AddChangedSteps => {
+            kept.body(&format!(r#"{{"claim":"{KEPT}","steps":[{}]}}"#, step(2)))
+        }
+        RouteName::SaveChangedFile => kept.body(&format!(
+            r#"{{"claim":"{KEPT}","lastStep":1,"plugin":"{PLUGIN}","directly":false}}"#
+        )),
+        RouteName::DiscardChangedFile => kept.query(&format!(r#"{{"claim":"{KEPT}"}}"#)),
+        RouteName::GetChangedFile | RouteName::ChangedFileOriginal => kept,
         _ => plugin_probe(name),
     }
 }

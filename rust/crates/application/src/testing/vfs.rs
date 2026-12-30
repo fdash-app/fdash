@@ -1,6 +1,7 @@
 //! A root in memory, `InMemoryVfs`.
 
 use std::fmt;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use fdash_domain::{DomainError, DomainErrorCode, EntryName, RootCapabilities, RootKey, VfsPath};
@@ -54,6 +55,7 @@ pub struct InMemoryVfs {
     pub(super) is_mount: bool,
     /// Paths given to `sync`, in order (nothing to wait for in memory).
     pub synced: Recording<VfsPath>,
+    refuses_sync: AtomicBool,
     /// What each listing was given to stop it, in order.
     pub listing_signals: Recording<Option<CancelSignal>>,
     disposed: Recording<RootKey>,
@@ -82,6 +84,7 @@ impl InMemoryVfs {
             device: root.root_key().as_str().to_owned(),
             is_mount: false,
             synced: Recording::default(),
+            refuses_sync: AtomicBool::default(),
             listing_signals: Recording::default(),
             disposed: Recording::default(),
         }
@@ -160,6 +163,11 @@ impl InMemoryVfs {
 }
 
 impl InMemoryVfs {
+    /// From now on `sync` fails, as on a disk that does not confirm what it keeps, or works again.
+    pub fn refuse_sync(&self, refuses: bool) {
+        self.refuses_sync.store(refuses, Ordering::SeqCst);
+    }
+
     fn path(&self, text: &str) -> VfsPath {
         let path = self.root.resolve_text(text);
         path.expect("a path inside the root")

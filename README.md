@@ -224,6 +224,9 @@ maxPerUser = 50
 maxTotalMegabytes = 50
 maxWriteFileKilobytes = 1024 # at most 1024
 
+[changes]
+keepDays = 30 # unsaved changes of editors are kept so long after a window last showed them
+
 [uploads]
 maxFileMegabytes = 4096
 

@@ -8,10 +8,11 @@ use fdash_domain::{
 use super::Left;
 use crate::executor::conflict_resolver::Taking;
 use crate::executor::earlier_attempts::Begun;
-use crate::executor::execution_state::{ExecutionState, StepPaths};
+use crate::executor::execution_state::ExecutionState;
 use crate::executor::item_steps::may_hold_items;
 use crate::executor::resumed_step::{Remaining, remaining_of};
 use crate::executor::same_contents::{Comparison, compare_contents};
+use crate::executor::started_step::StepPaths;
 use crate::executor::step_window::{PlacedTarget, PreparedStep, StepAction, Tally};
 
 impl ExecutionState<'_> {

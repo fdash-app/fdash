@@ -1,12 +1,14 @@
 //! Use cases, port interfaces and the job coordinator, without any I/O.
 
 mod bounded_cache;
+pub mod changed_files;
 mod events;
 mod file_looks;
 pub mod idempotency;
 mod instance_config;
 mod job_view;
 pub mod jobs;
+mod keyed_locks;
 mod listing_pages;
 pub mod mounts;
 pub mod plugins;
@@ -27,9 +29,15 @@ pub mod testing;
 pub mod text_scans;
 pub mod use_cases;
 
-pub use events::{CoreEvent, MountsClosedReason, ScreenChange};
-pub use instance_config::{InstanceConfig, JobsConfig, PlansConfig, PluginsConfig, UploadsConfig};
+pub use events::{
+    ChangedFileChange, ChangedFileEnd, CoreEvent, MountsClosedReason, NotSaved, NotSavedReason,
+    ScreenChange,
+};
+pub use instance_config::{
+    ChangesConfig, InstanceConfig, JobsConfig, PlansConfig, PluginsConfig, UploadsConfig,
+};
 pub use job_view::JobView;
+pub use keyed_locks::KeyedLocks;
 pub use listing_pages::{list_all_entries, list_all_entries_blocking};
 pub use questions::{
     Answer, Choice, ChoiceQuestion, ConflictQuestion, InvalidNameQuestion, JobAnswer, JobQuestion,

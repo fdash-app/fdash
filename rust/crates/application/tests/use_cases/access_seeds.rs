@@ -9,9 +9,10 @@ use fdash_application::plugins::{
     PluginFormRequest, PluginManifestInfo, ReportCell, ReportColumn, ReportTable,
 };
 use fdash_application::ports::{
-    DownloadScheduler as _, GuestBytes, JobRepository as _, NewUserDataItem, PlanStore as _,
-    PluginGuestAnswer, PluginGuestCall, PluginPackageManager as _, PluginPackageUpload,
-    PluginRendition, UploadScheduler as _, UserDataStore as _, byte_source,
+    ChangedFile, ChangedFileClaim, ChangedFileStore as _, DownloadScheduler as _, GuestBytes,
+    JobRepository as _, KeptOriginal, KeptText, NewUserDataItem, PlanStore as _, PluginGuestAnswer,
+    PluginGuestCall, PluginPackageManager as _, PluginPackageUpload, PluginRendition,
+    UploadScheduler as _, UserDataStore as _, byte_source,
 };
 use fdash_application::screens::NewScreen;
 use fdash_application::testing::{
@@ -20,14 +21,17 @@ use fdash_application::testing::{
 };
 use fdash_application::use_cases::PluginCommandOutcome;
 use fdash_domain::{
-    ClipboardMode, ConflictPolicy, DomainError, DownloadRun, FormFieldKind, FormSchema, Job,
-    JobStatus, NewJob, Operation, OutputKind, PixelSize, Plan, PlanId, PlanOrigin, RenditionFormat,
-    TextField, UploadConflictPolicy, UploadFileSpec, UploadRun, UserIdentity, create_download_job,
-    create_draft_job, create_plan_job, create_upload_job,
+    ChangedFileId, ClipboardMode, ConflictPolicy, DomainError, DownloadRun, FormFieldKind,
+    FormSchema, Job, JobStatus, NewJob, Operation, OutputKind, PixelSize, Plan, PlanId, PlanOrigin,
+    RenditionFormat, TextField, UploadConflictPolicy, UploadFileSpec, UploadRun, UserIdentity,
+    create_download_job, create_draft_job, create_plan_job, create_upload_job,
 };
 
+use fdash_encodings::TextEncoding;
+use fdash_file_changes::sha256;
 use fdash_json::Json;
 
+use super::changed_files::typed;
 use super::plugin_core::{PluginCore, builtin};
 use super::support::{bytes, job_id, name};
 
@@ -50,6 +54,10 @@ pub(crate) const FORM: &str = "plan-000001";
 pub(crate) const NEW_PACKAGE: &str = "new.fdplug";
 pub(crate) const SCREEN: &str = "checksum.screen";
 pub(crate) const OPEN_SCREEN: &str = "session-open";
+/// The changed file that is kept, of [`FILE`], and its claim.
+pub(crate) const KEPT: &str = "kept";
+/// A file without changes.
+pub(crate) const UNCHANGED: &str = "/media/docs/unchanged.txt";
 pub(crate) const STAGED_TOKEN: &str = "staged-token-0001";
 
 fn new_job(id: &str) -> NewJob {
@@ -71,6 +79,8 @@ pub(crate) fn seeded(access: FixedAccessPolicy) -> PluginCore {
     core.plugin_assets.seed(&location, "ui/index.html", "<p>");
     core.run(seed_jobs(&core)).unwrap();
     core.run(seed_storage(&core)).unwrap();
+    core.media.seed_file("/docs/unchanged.txt", "a");
+    core.run(seed_changes(&core)).unwrap();
     let test = PluginCore::with(core, [builtin(plugin())], |_| {});
     test.answer_with(|call, _| Ok(answer(call)));
     test.run(seed_waiting(&test)).unwrap();
@@ -225,6 +235,41 @@ async fn seed_waiting(test: &PluginCore) -> Result<(), DomainError> {
     let files = Arc::new(FakeScreenFiles::default());
     let caller = (&test.owner).into();
     test.core.screens.open(&caller, screen, files, None)?;
+    Ok(())
+}
+
+/// The file `a` with one step after it.
+async fn seed_changes(core: &TestCore) -> Result<(), DomainError> {
+    let original = b"a".to_vec();
+    let text = KeptText {
+        original: original.clone(),
+        steps: vec![typed(1, 1, "b").into()],
+    };
+    let file = ChangedFile {
+        id: ChangedFileId::parse(KEPT)?,
+        owner_id: UserIdentity::owner().id,
+        path: test_path(FILE),
+        plugin_id: PLUGIN.to_owned(),
+        encoding: TextEncoding::Utf8,
+        original: KeptOriginal {
+            sha256: sha256(&original),
+            size: 1,
+            step: 0,
+        },
+        last_step: 1,
+        size: 2,
+        steps_bytes: 65,
+        claim: ChangedFileClaim {
+            id: KEPT.to_owned(),
+            view: "view".to_owned(),
+        },
+        started_at: 0,
+        changed_at: 0,
+        used_at: 0,
+        saving: None,
+        tried: None,
+    };
+    assert!(core.changed_files.create(&file, &text, None).await?);
     Ok(())
 }
 

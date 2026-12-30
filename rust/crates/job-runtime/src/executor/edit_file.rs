@@ -8,9 +8,10 @@ use fdash_json::Json;
 
 use super::earlier_attempts::Begun;
 use super::edit_content::{is_expected, is_whole, write_pieces};
-use super::execution_state::{ExecutionState, SkipReason, StartedStep, StepPaths};
+use super::execution_state::ExecutionState;
 use super::item_steps::invalid_target;
 use super::simple_operations::new_file;
+use super::started_step::{SkipReason, StartedStep, StepPaths};
 
 const FORBIDDEN: &str = "the filesystem does not allow it";
 
@@ -20,8 +21,8 @@ enum Edited {
     Now,
     /// By an earlier attempt that could not report it.
     Before,
-    /// It stays as it is, and the user was told.
-    LeftAlone,
+    /// It stays as it is, and the user was told; with a code where whoever made the plan can act on the reason.
+    LeftAlone(Option<DomainErrorCode>),
 }
 
 /// What an earlier attempt did to the file.
@@ -44,7 +45,7 @@ impl ExecutionState<'_> {
         let edited = match self.edit_or_refuse(&started, &step_ref, edit) {
             Err(error) if concerns_only_the_file(&error) => {
                 self.leave_file(reason_of(&error), &edit.path);
-                Ok(Edited::LeftAlone)
+                Ok(Edited::LeftAlone(Some(code_of(&error))))
             }
             edited => edited,
         };
@@ -55,8 +56,8 @@ impl ExecutionState<'_> {
                 self.progress.add_bytes(edit.new_size());
                 self.finish_step(&started, paths.done_before(), edit.new_size());
             }
-            Ok(Edited::LeftAlone) => {
-                self.skip_step(&started, paths, SkipReason::Kept);
+            Ok(Edited::LeftAlone(why)) => {
+                self.skip_step_for(&started, paths, SkipReason::Kept, why);
                 self.progress.add_items(1);
             }
             Err(error) => {
@@ -80,29 +81,34 @@ impl ExecutionState<'_> {
                 if concerns_only_the_file(&error) && self.begun_before(step_ref).is_some() =>
             {
                 self.leave_unknown(&format!(": {}", reason_of(&error)), path);
-                return Ok(Edited::LeftAlone);
+                return Ok(Edited::LeftAlone(None));
             }
             opened => opened?,
         };
         match was {
-            EarlierAttempt::Finished => return Ok(Edited::Before),
+            EarlierAttempt::Finished => {
+                // Windows lets nobody else open it as long as it is held.
+                drop(file);
+                self.confirm_kept(path)?;
+                return Ok(Edited::Before);
+            }
             EarlierAttempt::Unknown => {
                 self.leave_unknown("", path);
-                return Ok(Edited::LeftAlone);
+                return Ok(Edited::LeftAlone(None));
             }
             EarlierAttempt::ChangedNothing => {}
         }
         if !is_expected(self, &*file, &edit.expected)? {
             self.leave_file("it is not the file the plan was made for any more", path);
-            return Ok(Edited::LeftAlone);
+            return Ok(Edited::LeftAlone(Some(DomainErrorCode::Conflict)));
         }
-        if let Some(reason) = refusal(edit, file.original()) {
+        if let Some((code, reason)) = refusal(edit, file.original()) {
             self.leave_file(reason, path);
-            return Ok(Edited::LeftAlone);
+            return Ok(Edited::LeftAlone(Some(code)));
         }
         // Says itself why.
         if self.must_keep(path) {
-            return Ok(Edited::LeftAlone);
+            return Ok(Edited::LeftAlone(None));
         }
         self.write_edit(started, step_ref, edit, file)?;
         Ok(Edited::Now)
@@ -193,13 +199,15 @@ impl ExecutionState<'_> {
     }
 }
 
-fn refusal(edit: &FileEdit, original: OriginalFile) -> Option<&'static str> {
+fn refusal(edit: &FileEdit, original: OriginalFile) -> Option<(DomainErrorCode, &'static str)> {
+    use DomainErrorCode::{PermissionDenied, Unsupported};
     if original.is_read_only {
-        Some("it is read-only")
+        Some((PermissionDenied, "it is read-only"))
     } else if !original.may_write {
-        Some(FORBIDDEN)
+        Some((PermissionDenied, FORBIDDEN))
     } else if edit.is_left_out(original.links) {
-        Some("it has other names (hard links), which would keep the old content")
+        let reason = "it has other names (hard links), which would keep the old content";
+        Some((Unsupported, reason))
     } else {
         None
     }
@@ -228,6 +236,14 @@ fn io_reason(error: &DomainError) -> Option<&str> {
         Json::Text(reason) => reason.as_str(),
         _ => None,
     }
+}
+
+/// The code that is recorded of a file left alone: `IO_ERROR` says that another program uses it.
+fn code_of(error: &DomainError) -> DomainErrorCode {
+    if io_reason(error) == Some("changed") {
+        return DomainErrorCode::Conflict;
+    }
+    error.code
 }
 
 fn reason_of(error: &DomainError) -> &'static str {

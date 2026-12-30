@@ -34,6 +34,11 @@ impl JobStatus {
         self.next().is_empty()
     }
 
+    /// Nothing runs for the job any more, or not before somebody resumes it.
+    pub fn has_ended(self) -> bool {
+        self.is_terminal() || self == Self::Interrupted
+    }
+
     /// A worker process is (or should be) running for the job.
     pub const fn is_active(self) -> bool {
         matches!(self, Self::Running | Self::WaitingInput | Self::Cancelling)

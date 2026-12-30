@@ -7,7 +7,8 @@ use fdash_domain::{
 
 use super::Left;
 use super::set_aside::SetAside;
-use crate::executor::execution_state::{ExecutionState, SkipReason, StepPaths};
+use crate::executor::execution_state::ExecutionState;
+use crate::executor::started_step::{SkipReason, StepPaths};
 
 impl ExecutionState<'_> {
     /// Removes one file, or one empty folder: never anything in it. What is gone already needs nothing.

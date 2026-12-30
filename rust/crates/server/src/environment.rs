@@ -2,6 +2,7 @@
 
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 use std::{env, io, path};
 
 /// The variable that names the Node executable, also for a job worker.
@@ -81,6 +82,14 @@ impl Environment {
         };
         let kept = self.0.iter().filter(|(name, _)| is_kept(name));
         Self(kept.cloned().collect())
+    }
+
+    /// `FDASH_TEST_MAINTENANCE_SECONDS`: how often maintenance runs, in tests that cannot wait for it.
+    pub(crate) fn test_maintenance(&self) -> Option<Duration> {
+        let seconds = self.text("FDASH_TEST_MAINTENANCE_SECONDS")?.parse().ok();
+        seconds
+            .filter(|seconds| *seconds > 0)
+            .map(Duration::from_secs)
     }
 
     /// Whether answers are checked against the contracts before they leave: in debug builds, or with

@@ -125,6 +125,12 @@ impl PlanRun {
         self.outcome.result.items_skipped.unwrap_or(0)
     }
 
+    /// The code that is recorded of the first step that was left out, for whoever made the plan.
+    pub(crate) fn left_with(&self) -> Option<DomainErrorCode> {
+        let is_left = |step: &&JobStep| step.status == JobStepStatus::Skipped;
+        self.steps.iter().find(is_left)?.error_code
+    }
+
     /// Reference and status of every step.
     pub(crate) fn ended(&self) -> Vec<(&str, JobStepStatus)> {
         let ended = |step: &'_ JobStep| step.status;

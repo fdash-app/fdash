@@ -6,10 +6,11 @@ use fdash_domain::{DomainError, Entry, IntendedStep, StepIntent, StepRef, VfsPat
 use super::byte_readers::Counted;
 use super::conflict_resolver::{Decision, Destination, Taking};
 use super::earlier_attempts::Ended;
-use super::execution_state::{ExecutionState, SkipReason, StartedStep, StepPaths, provider_of};
+use super::execution_state::{ExecutionState, provider_of};
 use super::plugin_operation::{OutputScope, Shared, outside_outputs};
 use super::same_contents::{Comparison, compare_contents};
 use super::simple_operations::new_file;
+use super::started_step::{SkipReason, StartedStep, StepPaths};
 use super::temporary_file::remove_temporary;
 use super::types::OutputSink;
 

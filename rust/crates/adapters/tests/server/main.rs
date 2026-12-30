@@ -7,6 +7,7 @@
     reason = "a test prepares files and ends where its setup is wrong"
 )]
 
+mod changed_files;
 mod folder;
 mod job_columns;
 mod job_database;

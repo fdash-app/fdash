@@ -1,6 +1,8 @@
 //! The connection to a SQLite database, on a thread of its own.
 
 use std::fmt;
+use std::fs::OpenOptions;
+use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 use std::sync::{Mutex, PoisonError, mpsc};
@@ -12,6 +14,7 @@ use rusqlite::{Connection, ErrorCode, Transaction, TransactionBehavior};
 use tokio::sync::oneshot;
 
 use super::migrations::migrate;
+use crate::system::error_code;
 
 type Work = Box<dyn FnOnce(&mut Connection) + Send>;
 
@@ -89,6 +92,8 @@ impl SqliteDatabase {
     /// Opens `fdash.db` and brings its schema to the latest version; a database newer than this build is
     /// refused. It blocks: startup code.
     pub fn open(file: &Path) -> Result<Self, SqliteError> {
+        let unusable = |error: &io::Error| SqliteError::new(error_code(error));
+        make_private(file).map_err(|error| unusable(&error))?;
         let mut connection = connect(file)?;
         migrate(&mut connection)?;
         Self::with(connection)
@@ -156,6 +161,23 @@ impl SqliteDatabase {
         .await
     }
 
+    /// [`SqliteDatabase::lasting_transaction`] that overwrites what it removes with zeros. Only for texts of the user: jobs
+    /// would write more for nothing.
+    pub(crate) async fn wiping_transaction<T: Send + 'static>(
+        &self,
+        work: impl FnOnce(&Transaction<'_>) -> rusqlite::Result<T> + Send + 'static,
+    ) -> Result<T, SqliteError> {
+        self.run(move |connection| {
+            connection.pragma_update(None, "synchronous", "FULL")?;
+            connection.pragma_update(None, "secure_delete", "ON")?;
+            let done = in_transaction(connection, work);
+            connection.pragma_update(None, "secure_delete", "OFF")?;
+            connection.pragma_update(None, "synchronous", "NORMAL")?;
+            done
+        })
+        .await
+    }
+
     /// Ends what was given and closes the file. It blocks: shutdown code.
     pub fn close(&self) {
         let owner = self
@@ -169,6 +191,42 @@ impl SqliteDatabase {
             let _ = thread.join();
         }
     }
+}
+
+/// The database holds texts and plans of the user, so only fdash's own user reads it. SQLite gives the files beside it the mode of
+/// the database; those of an earlier version get it here.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "startup code, before the thread of the database has the file"
+)]
+fn make_private(file: &Path) -> io::Result<()> {
+    let mut options = OpenOptions::new();
+    // SQLite takes an empty file for a new database.
+    options.append(true).create(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    options.open(file)?;
+    #[cfg(unix)]
+    for suffix in ["", "-wal", "-shm"] {
+        let mut path = file.as_os_str().to_owned();
+        path.push(suffix);
+        let private = std::os::unix::fs::PermissionsExt::from_mode(0o600);
+        match std::fs::set_permissions(path, private) {
+            // On a disk that keeps no modes, or of another user who lets fdash write.
+            Err(error)
+                if !matches!(
+                    error.kind(),
+                    io::ErrorKind::NotFound
+                        | io::ErrorKind::PermissionDenied
+                        | io::ErrorKind::Unsupported
+                ) =>
+            {
+                return Err(error);
+            }
+            _ => {}
+        }
+    }
+    Ok(())
 }
 
 /// A connection with the settings of fdash.

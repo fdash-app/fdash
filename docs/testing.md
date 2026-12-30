@@ -375,6 +375,9 @@ resumed or retried. They need a second executable, so CI runs them in a job of t
   retry with `ask` or `rename` ends like an undisturbed run: no second number, no second question.
 - `killed-edits.conformance.ts` kills the worker of two edits of files (ADR-0049) at every single file call, and its server at every
   fifth. Each file is then the whole old or the whole new one, and the job goes on to the end without a warning.
+- `killed-saves.conformance.ts` kills the worker of a save of unsaved changes (ADR-0061) at every single file call, and the server at every fourth, while a step is
+  typed: the file is the whole old or the whole new one, and the text is saved or still kept. It also has somebody else write, replace and remove the file while the save is held, a full disk, and
+  a server that is killed while steps or a save are on their way.
 - `killed-job-records.conformance.ts` kills moves on one disk and between two, resumes or retries them, and expects a record of every
   file for a later undo (ADR-0055).
 - `killed-undo.conformance.ts` kills the worker of an undo at every single file call and its server at every fourth, on one disk and
@@ -395,6 +398,8 @@ builds once and runs the suite as Playwright shards side by side, each with its 
 folders under `.test-tmp/e2e/<port>` (`e2e/fixtures/run-folders.ts`); `FDASH_E2E_PARTS` sets how many
 (by default half the hardware threads, at most 6). It passes only when every part passed. New specs
 take their folders from `run-folders.ts`, never a fixed path in `.test-tmp`.
+
+`FDASH_TEST_MAINTENANCE_SECONDS` makes the maintenance of a core run that often, for the conformance case of unsaved changes that expire.
 
 The server of a run knows one plugin repository, `PLUGIN_REPOSITORY` of `run-folders.ts` (this machine, the server's port plus 10,000),
 through `FDASH_TEST_PLUGIN_REPOSITORY`. The specs of plugin repositories serve it themselves (`RepositoryServer`); nobody else does, so

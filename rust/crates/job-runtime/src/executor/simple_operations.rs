@@ -7,10 +7,11 @@ use fdash_domain::{
 
 use super::conflict_resolver::{Decision, Taking};
 use super::earlier_attempts::Begun;
-use super::execution_state::{ExecutionState, SkipReason, StepPaths};
+use super::execution_state::ExecutionState;
 use super::item_steps::{invalid_target, may_hold_items};
 use super::resumed_step::{Remaining, remaining_of};
 use super::scanner::look_up;
+use super::started_step::{SkipReason, StepPaths};
 use super::step_window::{PlacedTarget, PreparedStep, StepAction, Tally};
 use super::types::WhenCancelled;
 

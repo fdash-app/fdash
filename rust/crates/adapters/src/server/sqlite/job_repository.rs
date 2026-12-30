@@ -10,24 +10,23 @@ use fdash_application::ports::{
     RecordedStepPage, RecordedStepPageRequest, StepRecords,
 };
 use fdash_domain::{
-    DomainError, DomainErrorCode, IntendedStep, Job, JobFolder, JobId, JobStep, StepIntent,
+    DomainError, DomainErrorCode, IntendedStep, Job, JobFolder, JobId, JobStep, StepIntent, StepRef,
 };
-use rusqlite::{OptionalExtension as _, Transaction, params};
+use rusqlite::{OptionalExtension as _, Transaction};
 
 use super::copied_steps::copy_recorded;
 use super::database::{SqliteDatabase, SqliteError};
 use super::job_list::{UnknownJob, ended_page_tasks, list_finished_jobs, list_jobs, prune_jobs};
 use super::job_logs::{append_logs, read_logs};
-use super::job_row::{find_job, integer, save_job};
+use super::job_row::{find_job, save_job};
 use super::left_files::{
     clear_unsearched, forget_left_files, mark_unsearched, read_left_files, read_unsearched,
     save_left_files,
 };
-use super::migrations::recorded_step;
+use super::recorded_page::read_recorded_page;
 use super::report_codec::{report_from_column, report_to_column};
 use super::saved_steps::{save_folders, save_intents, save_steps};
-use super::step_row::{RECORDED_COLUMNS, recorded_step_from_row};
-use super::undo_records::{read_ended_steps, read_folders, read_step_records};
+use super::undo_records::{read_ended_step, read_ended_steps, read_folders, read_step_records};
 
 /// Jobs, their steps and logs in SQLite (brief 10.3). JSON columns are versioned formats
 /// (ADR-0018): a job whose plan, draft or task cannot be decoded is still listed, marked
@@ -187,39 +186,28 @@ impl JobRepository for SqliteJobRepository {
         .map_err(unusable)
     }
 
-    /// Keyset paging over the `job_steps_recorded` index (F-07): `ref > after ORDER BY ref`, one row
-    /// more than the page to know whether another follows. The cost of a page does not grow with the
-    /// pages before it.
     async fn recorded_steps(
         &self,
         job_id: &JobId,
         page: RecordedStepPageRequest,
     ) -> Result<RecordedStepPage, DomainError> {
         let job_id = job_id.clone();
-        let limit = page.limit.max(1);
-        let read = self.database.run(move |connection| {
-            let whole = if page.whole_operations {
-                "AND ref = operation_index || ':'"
-            } else {
-                ""
-            };
-            let mut select = connection.prepare_cached(&format!(
-                "SELECT {RECORDED_COLUMNS} FROM job_steps
-                 WHERE job_id = ?1 AND {} AND ref > ?2 {whole} ORDER BY ref LIMIT ?3",
-                recorded_step!()
-            ))?;
-            let after = page.after.as_ref().map_or("", |step_ref| step_ref.as_str());
-            let more_than_page = integer(limit as u64).saturating_add(1);
-            let steps = select.query_map(
-                params![job_id.as_str(), after, more_than_page],
-                recorded_step_from_row,
-            )?;
-            steps.collect::<rusqlite::Result<Vec<_>>>()
-        });
-        let mut steps = read.await.map_err(unusable)?;
-        let more = steps.len() > limit;
-        steps.truncate(limit);
-        Ok(RecordedStepPage { steps, more })
+        let read = self
+            .database
+            .run(move |connection| read_recorded_page(connection, &job_id, &page));
+        read.await.map_err(unusable)
+    }
+
+    async fn ended_step(
+        &self,
+        job_id: &JobId,
+        step_ref: &StepRef,
+    ) -> Result<Option<JobStep>, DomainError> {
+        let (id, step_ref) = (job_id.clone(), step_ref.clone());
+        let read = self
+            .database
+            .run(move |connection| read_ended_step(connection, &id, &step_ref));
+        read.await.map_err(unusable)
     }
 
     /// Each part is one transaction of a few dozen milliseconds; other requests run between them.

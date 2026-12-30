@@ -112,6 +112,7 @@ fn event_type(event: &CoreEvent) -> &'static str {
         CoreEvent::SettingsChanged { .. } => "settings.changed",
         CoreEvent::UserDataChanged { .. } => "userData.changed",
         CoreEvent::ScreenChanged { .. } => "screen.changed",
+        CoreEvent::ChangedFile(_) => "changedFile.changed",
         CoreEvent::Restart(_) => "system.restart",
         CoreEvent::MountsClosed { .. } => "mounts.closed",
     }

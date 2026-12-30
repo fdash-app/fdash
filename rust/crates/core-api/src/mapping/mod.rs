@@ -1,6 +1,7 @@
 //! What only answers of the API and events need. The codecs that every boundary shares are in `wire`.
 
 mod api_error;
+mod changed_file_dto;
 mod entry_dto;
 mod form_dto;
 mod job_dto;
@@ -13,6 +14,10 @@ mod settings_dto;
 mod values;
 
 pub(crate) use api_error::{OsPaths, to_api_error};
+pub(crate) use changed_file_dto::{
+    changed_file_event_to_dto, changed_file_to_dto, save_outcome_to_dto, step_to_dto,
+    steps_from_dto,
+};
 pub(crate) use entry_dto::{to_entry_dto, to_listing_dto, to_root_dto};
 pub(crate) use form_dto::{form_schema_to_dto, form_values_to_dto};
 pub(crate) use job_dto::{draft_mode_from_dto, report_to_dto, to_job_dto, view_to_job_dto};

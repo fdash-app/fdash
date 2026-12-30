@@ -30,6 +30,16 @@ impl Step {
     }
 }
 
+/// Those of `steps` that say how far they came.
+pub(super) fn recorded_of(steps: &BTreeMap<StepRef, Step>) -> Vec<RecordedStep> {
+    let recorded = steps.iter().filter_map(|(step_ref, step)| {
+        let step_ref = step_ref.clone();
+        let outcome = step.outcome()?;
+        Some(RecordedStep { step_ref, outcome })
+    });
+    recorded.collect()
+}
+
 /// The page of `steps`, which are in the order of their refs.
 pub(super) fn page_of(
     steps: Vec<RecordedStep>,

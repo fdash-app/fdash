@@ -7,13 +7,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use async_trait::async_trait;
 use fdash_domain::{
-    DomainError, DomainErrorCode, IntendedStep, Job, JobFolder, JobId, JobStep, RecordedStep,
-    StepIntent, StepRef,
+    DomainError, DomainErrorCode, IntendedStep, Job, JobFolder, JobId, JobStep, StepIntent, StepRef,
 };
 use futures_util::future::BoxFuture;
 
 use super::finished_jobs::{ended_page_tasks, list_finished};
-use super::recorded_steps::{Step, change_folders, end_steps, page_of, records_of};
+use super::recorded_steps::{Step, change_folders, end_steps, page_of, recorded_of, records_of};
 use super::recording::lock;
 use crate::plugins::ReportTable;
 use crate::ports::{
@@ -223,16 +222,18 @@ impl JobRepository for InMemoryJobRepository {
         if let Some(work) = work {
             work.await;
         }
-        let recorded = self.look(job_id, |stored| {
-            let steps = stored.steps.iter();
-            let recorded = steps.filter_map(|(step_ref, step)| {
-                let step_ref = step_ref.clone();
-                let outcome = step.outcome()?;
-                Some(RecordedStep { step_ref, outcome })
-            });
-            recorded.collect::<Vec<_>>()
-        });
+        let recorded = self.look(job_id, |stored| recorded_of(&stored.steps));
         Ok(page_of(recorded, &page))
+    }
+
+    async fn ended_step(
+        &self,
+        job_id: &JobId,
+        step_ref: &StepRef,
+    ) -> Result<Option<JobStep>, DomainError> {
+        let ended = self.ended_steps_of(job_id).into_iter();
+        let mut steps = ended.map(|(step, _)| step);
+        Ok(steps.find(|step| step.step_ref == *step_ref))
     }
 
     async fn step_records(

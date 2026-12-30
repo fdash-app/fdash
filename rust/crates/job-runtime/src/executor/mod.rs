@@ -25,6 +25,7 @@ mod resumed_step;
 mod same_contents;
 mod scanner;
 mod simple_operations;
+mod started_step;
 mod step_window;
 mod target_names;
 mod temporary_file;

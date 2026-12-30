@@ -21,6 +21,7 @@ fdash-contracts.workspace = true
 fdash-core-api.workspace = true
 fdash-domain.workspace = true
 fdash-encodings.workspace = true
+fdash-file-changes.workspace = true
 fdash-json.workspace = true
 fdash-os.workspace = true
 flate2.workspace = true

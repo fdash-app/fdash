@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use fdash_domain::{EditPiece, EntryName, FileEdit, Operation};
+use fdash_domain::{DomainErrorCode, EditPiece, EntryName, FileEdit, Operation};
 
 use crate::support::{
     Call, HookedRoots, IntoOperation as _, LocalEnv, Place as _, PlanRun, RunOptions, When,
@@ -97,7 +97,9 @@ fn separates_a_file_from_its_other_names_only_when_told() {
     let env = setup();
     let other = env.path("media", "other.mp3");
     fs::hard_link(env.path("media", "a.mp3"), &other).unwrap();
-    assert_left(&env, &run(&env, retag().into_operation()), "hard links");
+    let linked = run(&env, retag().into_operation());
+    assert_left(&env, &linked, "hard links");
+    assert_eq!(linked.left_with(), Some(DomainErrorCode::Unsupported));
     let mut agreed = retag();
     agreed.may_separate_links = true;
     run(&env, agreed.into_operation());
@@ -113,7 +115,9 @@ fn leaves_a_read_only_file() {
     let mut read_only = before.clone();
     read_only.set_readonly(true);
     fs::set_permissions(&path, read_only).unwrap();
-    assert_left(&env, &run(&env, retag().into_operation()), "read-only");
+    let left = run(&env, retag().into_operation());
+    assert_left(&env, &left, "read-only");
+    assert_eq!(left.left_with(), Some(DomainErrorCode::PermissionDenied));
     fs::set_permissions(&path, before).unwrap();
 }
 

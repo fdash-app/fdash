@@ -1,8 +1,8 @@
 //! Reads what a job keeps for a later undo (ADR-0055).
 
 use fdash_application::ports::StepRecords;
-use fdash_domain::{JobFolder, JobId, JobStep, StepIntent};
-use rusqlite::Connection;
+use fdash_domain::{JobFolder, JobId, JobStep, StepIntent, StepRef};
+use rusqlite::{Connection, OptionalExtension as _};
 
 use super::job_row::integer;
 use super::step_row::{begun_step_from_row, ended_step_from_row, folder_from_row};
@@ -36,6 +36,18 @@ pub(super) fn read_step_records(
             .collect::<Result<_, _>>()?,
         folders: read_folders(connection, job_id)?,
     }))
+}
+
+pub(super) fn read_ended_step(
+    connection: &Connection,
+    job_id: &JobId,
+    step_ref: &StepRef,
+) -> rusqlite::Result<Option<JobStep>> {
+    let mut select = connection.prepare_cached(
+        "SELECT * FROM job_steps WHERE job_id = ?1 AND ref = ?2 AND status <> 'started'",
+    )?;
+    let step = select.query_row([job_id.as_str(), step_ref.as_str()], ended_step_from_row);
+    Ok(step.optional()?.map(|(step, _)| step))
 }
 
 pub(super) fn read_ended_steps(

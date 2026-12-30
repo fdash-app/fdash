@@ -3,6 +3,7 @@
 use std::fmt;
 use std::sync::Arc;
 
+use fdash_application::changed_files::ChangedFiles;
 use fdash_application::mounts::RootResolver;
 use fdash_application::ports::{IdentityProvider, Logger, RequestMeta, TaskSpawner};
 use fdash_application::use_cases::UseCases;
@@ -27,6 +28,7 @@ pub(crate) struct Context {
     pub(crate) tasks: Arc<dyn TaskSpawner>,
     pub(crate) events: Arc<dyn EventSource>,
     pub(crate) mounts: RootResolver,
+    pub(crate) changed_files: ChangedFiles,
     pub(crate) user_data: &'static [&'static UserDataDefinition],
     pub(crate) max_upload_bytes: u64,
     pub(crate) version: String,

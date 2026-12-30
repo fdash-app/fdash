@@ -221,3 +221,12 @@ fn the_core_hears_that_file_calls_must_not_block() {
     let config = test.load(&[("FDASH_ROOTS", "m=/m")]).unwrap();
     assert!(!to_instance_config(&config).jobs.synchronous_file_calls);
 }
+
+#[test]
+fn the_core_hears_how_long_to_keep_unsaved_changes() {
+    let test = Setup::with_file("roots = []\n[changes]\nkeepDays = 7\n");
+    let config = test.load(&[("FDASH_ROOTS", "m=/m")]).unwrap();
+    assert_eq!(to_instance_config(&config).changes.keep_days, 7);
+    let none = Setup::with_file("roots = []\n[changes]\nkeepDays = 0\n");
+    assert!(none.load(&[("FDASH_ROOTS", "m=/m")]).is_err());
+}

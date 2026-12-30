@@ -1,7 +1,7 @@
 //! The messages of the page, and how the text is after each.
 
 use fdash_contracts::{
-    TextEditStepDto, TextEditStepKind, TextEditToldDto, TextEditToldOpen, TextEditedDto,
+    ChangedStepDto, ChangedStepKind, TextEditToldDto, TextEditToldOpen, TextEditedDto,
     TextEditedShown, TextLineEndDto,
 };
 use fdash_file_changes::{Step, StepKind};
@@ -106,23 +106,23 @@ fn edited(text: &EditedText, done: Done) -> TextEditedDto {
     }
 }
 
-fn step_to_dto(EditStep { step, encoding }: EditStep) -> TextEditStepDto {
-    TextEditStepDto {
+fn step_to_dto(EditStep { step, encoding }: EditStep) -> ChangedStepDto {
+    ChangedStepDto {
         number: step.number,
         at: step.at,
         went: step.went,
         came: base64::encode(&step.came),
         kind: match step.kind {
-            StepKind::Typed => TextEditStepKind::Typed,
-            StepKind::Undo => TextEditStepKind::Undo,
-            StepKind::Redo => TextEditStepKind::Redo,
+            StepKind::Typed => ChangedStepKind::Typed,
+            StepKind::Undo => ChangedStepKind::Undo,
+            StepKind::Redo => ChangedStepKind::Redo,
         },
         group: step.group,
         encoding,
     }
 }
 
-fn step_of(step: &TextEditStepDto) -> Option<EditStep> {
+fn step_of(step: &ChangedStepDto) -> Option<EditStep> {
     Some(EditStep {
         step: Step {
             number: step.number,
@@ -130,9 +130,9 @@ fn step_of(step: &TextEditStepDto) -> Option<EditStep> {
             went: step.went,
             came: base64::decode(&step.came)?,
             kind: match step.kind {
-                TextEditStepKind::Typed => StepKind::Typed,
-                TextEditStepKind::Undo => StepKind::Undo,
-                TextEditStepKind::Redo => StepKind::Redo,
+                ChangedStepKind::Typed => StepKind::Typed,
+                ChangedStepKind::Undo => StepKind::Undo,
+                ChangedStepKind::Redo => StepKind::Redo,
             },
             group: step.group,
         },

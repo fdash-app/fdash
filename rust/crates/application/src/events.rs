@@ -5,6 +5,7 @@ use std::sync::Arc;
 use fdash_domain::{DomainError, Job, JobId, JobProgress, UserId, VfsPath, text_enum};
 use fdash_json::Json;
 
+use crate::ports::{ChangedFile, PendingSave};
 use crate::{JobQuestion, RestartView};
 
 /// Events the core publishes. The transport forwards each only to the clients allowed to see it
@@ -51,6 +52,8 @@ pub enum CoreEvent {
         id: Option<String>,
         revision: Option<u64>,
     },
+    /// What is kept of a changed file, or how a save of it ended (ADR-0061).
+    ChangedFile(Box<ChangedFileChange>),
     /// A screen of a plugin tells what changed, or ended (ADR-0050).
     ScreenChanged {
         owner_id: UserId,
@@ -66,6 +69,53 @@ pub enum CoreEvent {
         roots: Vec<VfsPath>,
         reason: MountsClosedReason,
     },
+}
+
+/// What is kept of a changed file now, and what happened to it. Never a part of its text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChangedFileChange {
+    pub file: ChangedFile,
+    /// The last step that a save brought into the file on the disk.
+    pub saved_up_to: Option<u64>,
+    pub not_saved: Option<NotSaved>,
+    /// Nothing is kept any more.
+    pub ended: Option<ChangedFileEnd>,
+}
+
+/// A save that ended without a change of the file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NotSaved {
+    pub save: PendingSave,
+    pub reason: NotSavedReason,
+}
+
+text_enum! {
+    NotSavedReason {
+        /// The file is not the one that was opened.
+        Changed = "changed",
+        Gone = "gone",
+        ReadOnly = "readOnly",
+        /// Another program holds it.
+        InUse = "inUse",
+        NoSpace = "noSpace",
+        Cancelled = "cancelled",
+        /// fdash stopped meanwhile.
+        Interrupted = "interrupted",
+        /// The job says why.
+        Failed = "failed",
+    }
+}
+
+text_enum! {
+    ChangedFileEnd {
+        /// All of it is in the file on the disk.
+        Saved = "saved",
+        Discarded = "discarded",
+        /// Another one took its place in one go.
+        Replaced = "replaced",
+        /// Nobody came back for it.
+        Expired = "expired",
+    }
 }
 
 /// What a plugin's screen tells.

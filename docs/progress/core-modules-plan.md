@@ -38,6 +38,7 @@ Every source file of the core was given to one domain, and the names that each f
 | `renditions`              | 17, 1682             | thumbnails, their cache, who makes them                                                                                                                                 | module         |
 | `text-scans`              | 18, 2667             | line numbers and search in large text files                                                                                                                             | module         |
 | `undo`                    | to come              | taking back a finished job                                                                                                                                              | module         |
+| `changed-files`           | since 0.16.0         | unsaved changes of editors and their save (ADR-0061); it uses plugins, jobs, files and the encodings of the text scans                                                  | always         |
 | `server`                  | 36, 3143             | the executable: start and end, HTTP and WebSocket, web files, the desktop app's core                                                                                    | the executable |
 
 **Viewers are no domain.** The viewer is a plugin page, so its files and links belong to `plugins`; its data in the core

@@ -1,7 +1,9 @@
 //! One step of the changes of a file, and why one is refused.
 
+use std::fmt;
+
 /// At one place some bytes went and others came.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Step {
     /// One more than the number of the step before it.
     pub number: u64,
@@ -15,6 +17,32 @@ pub struct Step {
     /// What is undone at once, such as a word or a paste: steps of one group that follow each other. An undo or a
     /// redo names the group it takes back or does again.
     pub group: u64,
+}
+
+/// Without the bytes: contents are never logged.
+impl fmt::Debug for Step {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut fields = formatter.debug_struct("Step");
+        fields.field("number", &self.number).field("at", &self.at);
+        fields.field("went", &self.went);
+        fields.field("came", &format_args!("{} bytes", self.came.len()));
+        fields.field("kind", &self.kind).field("group", &self.group);
+        fields.finish()
+    }
+}
+
+impl Step {
+    /// The length of a text of `length` bytes after the step, or why it cannot be made on it. With its number this is all
+    /// that can be wrong with a step.
+    pub fn length_after(&self, length: u64) -> Result<u64, StepError> {
+        let (at, went) = (self.at, self.went);
+        if at.checked_add(went).is_none_or(|end| end > length) {
+            return Err(StepError::Outside { at, went, length });
+        }
+        let left = length - went;
+        left.checked_add(self.came.len() as u64)
+            .ok_or(StepError::TooLarge)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

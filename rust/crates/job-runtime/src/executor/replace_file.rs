@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use fdash_application::ports::{FileReplacement, NewTime, NotCarried};
-use fdash_domain::{DomainError, Sha256Sum, VfsPath};
+use fdash_domain::{DomainError, DomainErrorCode, Sha256Sum, VfsPath};
 use sha2::{Digest as _, Sha256};
 
 use super::execution_state::ExecutionState;
@@ -80,6 +80,20 @@ impl ExecutionState<'_> {
             files.or_insert_with(|| (0, path.clone())).0 += 1;
         }
         Ok(())
+    }
+
+    /// Waits until the disk keeps a file that was put in its place by a rename: until then nobody may let go of what it was
+    /// made from.
+    pub(super) fn confirm_kept(&self, path: &VfsPath) -> Result<(), DomainError> {
+        let provider = self.provider(path)?;
+        provider.sync(std::slice::from_ref(path)).map_err(|_| {
+            // Not the error itself, which could read as if the file were not there.
+            let message = "The file was written, but the disk did not confirm that it keeps it";
+            DomainError::new(DomainErrorCode::IoError, message).with_details([
+                ("path", path.to_string().into()),
+                ("reason", "notSynced".into()),
+            ])
+        })
     }
 
     /// Tells once for each kind of thing what the new files do not have.

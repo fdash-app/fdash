@@ -173,6 +173,44 @@ pub(super) const MIGRATIONS: &[&str] = &[
        values_json TEXT NOT NULL,
        PRIMARY KEY (plugin_id, owner_id, screen_id, device)
      ) WITHOUT ROWID;",
+    // Not `WITHOUT ROWID`: a step can bring a whole text.
+    "CREATE TABLE changed_files (
+       id TEXT PRIMARY KEY,
+       owner_id TEXT NOT NULL,
+       path TEXT NOT NULL,
+       plugin_id TEXT NOT NULL,
+       encoding TEXT NOT NULL,
+       original_sha256 BLOB NOT NULL,
+       original_size INTEGER NOT NULL,
+       original_step INTEGER NOT NULL,
+       last_step INTEGER NOT NULL,
+       size INTEGER NOT NULL,
+       steps_bytes INTEGER NOT NULL,
+       claim_id TEXT NOT NULL,
+       claim_view TEXT NOT NULL,
+       started_at INTEGER NOT NULL,
+       changed_at INTEGER NOT NULL,
+       used_at INTEGER NOT NULL,
+       saving_id TEXT,
+       saving_up_to INTEGER,
+       tried INTEGER,
+       UNIQUE (owner_id, path)
+     );
+     CREATE TABLE changed_file_originals (
+       file_id TEXT PRIMARY KEY REFERENCES changed_files (id) ON DELETE CASCADE,
+       bytes BLOB NOT NULL
+     );
+     CREATE TABLE changed_file_steps (
+       file_id TEXT NOT NULL REFERENCES changed_files (id) ON DELETE CASCADE,
+       number INTEGER NOT NULL,
+       at INTEGER NOT NULL,
+       went INTEGER NOT NULL,
+       came BLOB NOT NULL,
+       kind TEXT NOT NULL,
+       step_group INTEGER NOT NULL,
+       encoding TEXT,
+       PRIMARY KEY (file_id, number)
+     );",
 ];
 
 /// Brings the schema to the latest version; a database newer than this build is refused.
@@ -348,12 +386,12 @@ mod tests {
         }
         let connection = Connection::open(&file).unwrap();
         let version = connection.query_row("SELECT version FROM schema_meta", [], |row| row.get(0));
-        assert_eq!(version, Ok(14));
+        assert_eq!(version, Ok(15));
         connection
             .execute("UPDATE schema_meta SET version = 99", [])
             .unwrap();
         let refused = open(&file).unwrap_err().to_string();
-        let expected = "fdash.db has schema version 99, newer than this fdash build reads (14)";
+        let expected = "fdash.db has schema version 99, newer than this fdash build reads (15)";
         assert_eq!(refused, expected);
     }
 

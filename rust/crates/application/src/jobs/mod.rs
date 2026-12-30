@@ -22,6 +22,7 @@ mod waiting_jobs;
 mod worker_events;
 mod worker_start;
 
+pub use coordination::JobEndListener;
 pub use download_jobs::DOWNLOAD_CLAIM_MS;
 pub use job_coordinator::{JobCoordinator, JobCoordinatorDeps, JobCoordinatorLimits};
 pub use job_rules::FAST_LANE_MAX_OPERATIONS;

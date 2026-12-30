@@ -8,12 +8,13 @@ use fdash_json::{Json, JsonObject};
 use super::{
     FakeArchiveFactory, FakeClock, FakeJobScheduler, FakePluginAdmin, FakePluginHosts,
     FakeRestartControl, FakeTextScanner, FakeUrlSigner, FakeWorkerPool, FixedAccessPolicy,
-    InMemoryJobRepository, InMemoryPlanStore, InMemoryPluginAssetReader, InMemoryPluginKvStore,
-    InMemoryPluginPackageManager, InMemoryPluginSettingsRepository, InMemoryRememberedStore,
-    InMemoryRenditionCache, InMemoryRootRegistry, InMemoryUserDataStore,
+    InMemoryChangedFileStore, InMemoryJobRepository, InMemoryPlanStore, InMemoryPluginAssetReader,
+    InMemoryPluginKvStore, InMemoryPluginPackageManager, InMemoryPluginSettingsRepository,
+    InMemoryRememberedStore, InMemoryRenditionCache, InMemoryRootRegistry, InMemoryUserDataStore,
     InMemoryUserSettingsRepository, InMemoryVfs, RecordingEventPublisher, RecordingLogger,
     SequentialIds, TestTasks, test_path,
 };
+use crate::changed_files::{ChangedFiles, ChangedFilesDeps};
 use crate::jobs::{JobCoordinator, JobCoordinatorDeps, JobCoordinatorLimits};
 use crate::mounts::{RootResolver, RootResolverOptions};
 use crate::plugins::{PluginStore, PluginStoreSettings};
@@ -52,6 +53,7 @@ pub struct TestCore {
     pub plugin_settings: Arc<InMemoryPluginSettingsRepository>,
     pub plugin_kv: Arc<InMemoryPluginKvStore>,
     pub remembered: Arc<InMemoryRememberedStore>,
+    pub changed_files: Arc<InMemoryChangedFileStore>,
     pub plugin_assets: Arc<InMemoryPluginAssetReader>,
     pub rendition_cache: Arc<InMemoryRenditionCache>,
     pub screens: PluginScreens,
@@ -134,6 +136,7 @@ impl TestCore {
             plugin_settings: Arc::default(),
             plugin_kv: Arc::default(),
             remembered: Arc::default(),
+            changed_files: Arc::default(),
             plugin_assets: Arc::default(),
             rendition_cache: Arc::default(),
             text_scanner: Arc::default(),
@@ -158,7 +161,20 @@ impl TestCore {
             access: self.access.clone(),
             events: self.events.clone(),
         });
+        let changed_files = ChangedFiles::new(ChangedFilesDeps {
+            store: self.changed_files.clone(),
+            jobs: self.jobs.clone(),
+            scheduler: self.scheduler.clone(),
+            plans: self.plans.clone(),
+            resolver: resolver.clone(),
+            events: self.events.clone(),
+            clock: self.clock.clone(),
+            tasks: Arc::new(self.tasks.clone()),
+            logger: self.logger.clone(),
+            keep_ms: 0,
+        });
         UseCaseDeps {
+            changed_files,
             screens: self.screens.clone(),
             access: self.access.clone(),
             clock: self.clock.clone(),
@@ -178,6 +194,7 @@ impl TestCore {
             user_data: self.user_data.clone(),
             user_data_keys: user_data_keys(),
             plans: self.plans.clone(),
+            plan_locks: Arc::default(),
             jobs: self.jobs.clone(),
             scheduler: self.scheduler.clone(),
             uploads: self.coordinator.clone(),

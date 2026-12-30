@@ -4,7 +4,9 @@ use std::error::Error;
 use std::fmt;
 use std::path::Path;
 
-use fdash_application::{InstanceConfig, JobsConfig, PlansConfig, PluginsConfig, UploadsConfig};
+use fdash_application::{
+    ChangesConfig, InstanceConfig, JobsConfig, PlansConfig, PluginsConfig, UploadsConfig,
+};
 use fdash_contracts::{CONFIG_VERSION, Contract, FdashConfig, RootConfig, Wire, parse_with};
 use fdash_json::{Json, JsonObject, from_integer, to_integer};
 
@@ -250,6 +252,9 @@ pub fn to_instance_config(config: &FdashConfig) -> InstanceConfig {
         },
         uploads: UploadsConfig {
             max_file_megabytes: small(config.uploads.max_file_megabytes),
+        },
+        changes: ChangesConfig {
+            keep_days: small(config.changes.keep_days),
         },
         plugins: PluginsConfig {
             idle_shutdown_minutes: small(config.plugins.idle_shutdown_minutes),

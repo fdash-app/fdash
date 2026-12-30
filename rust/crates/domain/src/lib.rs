@@ -60,7 +60,7 @@ pub use file_content::FileContent;
 pub use file_edit::{EditChange, EditPiece, ExpectedFile, FileEdit, FilePart, Sha256Sum};
 pub use file_edit_rules::{MAX_EDIT_CHANGES, MAX_EDIT_PIECES, MAX_EDIT_TEXT, MAX_PLAN_EDIT_BYTES};
 pub use identity::UserIdentity;
-pub use ids::{JobId, PlanId, ProviderId, RootId, UserId};
+pub use ids::{ChangedFileId, JobId, PlanId, ProviderId, RootId, UserId};
 pub use job::{
     ClipboardMode, Job, JobDraft, JobKind, JobPhase, JobProgress, JobReport, JobResult, JobStatus,
     JobTask, NewJob, PlanChoices, PlanTemplateDraft, TemplateOperation, TransferDraft,

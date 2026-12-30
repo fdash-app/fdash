@@ -3,7 +3,7 @@
 
 use crate::schema::{Bound, Field, LengthCheck, Literal, NumberCheck, OtherFields, Schema, TaggedOption, TextCheck};
 use fdash_json::{Json, WireText};
-use super::{common, jobs, system};
+use super::{changed_files, common, jobs, system};
 
 pub const WS_PAYLOAD_VERSIONS: &[(&str, i64)] = &[
     ("job.updated", 7),
@@ -14,13 +14,15 @@ pub const WS_PAYLOAD_VERSIONS: &[(&str, i64)] = &[
 pub enum WsClientMessage {
     Hello(WsHello),
     MountsInUse(WsClientMessageMountsInUse),
+    ChangedFilesInUse(WsClientMessageChangedFilesInUse),
 }
 
-wire_tagged!(WsClientMessage = WS_CLIENT_MESSAGE_SCHEMA, "type", [], [Hello: [Literal::Text("hello")], MountsInUse: [Literal::Text("mounts.inUse")]]);
+wire_tagged!(WsClientMessage = WS_CLIENT_MESSAGE_SCHEMA, "type", [], [Hello: [Literal::Text("hello")], MountsInUse: [Literal::Text("mounts.inUse")], ChangedFilesInUse: [Literal::Text("changedFiles.inUse")]]);
 
 pub static WS_CLIENT_MESSAGE_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("hello")], schema: &WS_HELLO_SCHEMA },
     TaggedOption { values: &[Literal::Text("mounts.inUse")], schema: &WS_CLIENT_MESSAGE_MOUNTS_IN_USE_SCHEMA },
+    TaggedOption { values: &[Literal::Text("changedFiles.inUse")], schema: &WS_CLIENT_MESSAGE_CHANGED_FILES_IN_USE_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -35,6 +37,20 @@ wire_object!(WsClientMessageMountsInUse = WS_CLIENT_MESSAGE_MOUNTS_IN_USE_SCHEMA
 pub static WS_CLIENT_MESSAGE_MOUNTS_IN_USE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("mounts.inUse")]) },
     Field { name: "paths", required: true, schema: &Schema::List { item: &common::VFS_PATH_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 200, message: None }] } },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WsClientMessageChangedFilesInUse {
+    pub ids: Vec<common::Id>,
+}
+
+wire_object!(WsClientMessageChangedFilesInUse = WS_CLIENT_MESSAGE_CHANGED_FILES_IN_USE_SCHEMA, ["type" = Literal::Text("changedFiles.inUse")], {
+    required ids "ids",
+});
+
+pub static WS_CLIENT_MESSAGE_CHANGED_FILES_IN_USE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("changedFiles.inUse")]) },
+    Field { name: "ids", required: true, schema: &Schema::List { item: &common::ID_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 200, message: None }] } },
 ] };
 
 /// `WsEnvelopeSchema`.
@@ -96,10 +112,11 @@ pub enum WsServerMessage {
     UserDataChanged(WsServerMessageUserDataChanged),
     SystemRestart(WsServerMessageSystemRestart),
     ScreenChanged(WsServerMessageScreenChanged),
+    ChangedFileChanged(WsServerMessageChangedFileChanged),
     MountsClosed(WsServerMessageMountsClosed),
 }
 
-wire_tagged!(WsServerMessage = WS_SERVER_MESSAGE_SCHEMA, "type", [], [Welcome: [Literal::Text("welcome")], Resync: [Literal::Text("resync")], JobUpdated: [Literal::Text("job.updated")], JobRemoved: [Literal::Text("job.removed")], JobProgress: [Literal::Text("job.progress")], JobQuestion: [Literal::Text("job.question")], PluginsChanged: [Literal::Text("plugins.changed")], SettingsChanged: [Literal::Text("settings.changed")], PluginSettingsChanged: [Literal::Text("plugin.settings.changed")], UserDataChanged: [Literal::Text("userData.changed")], SystemRestart: [Literal::Text("system.restart")], ScreenChanged: [Literal::Text("screen.changed")], MountsClosed: [Literal::Text("mounts.closed")]]);
+wire_tagged!(WsServerMessage = WS_SERVER_MESSAGE_SCHEMA, "type", [], [Welcome: [Literal::Text("welcome")], Resync: [Literal::Text("resync")], JobUpdated: [Literal::Text("job.updated")], JobRemoved: [Literal::Text("job.removed")], JobProgress: [Literal::Text("job.progress")], JobQuestion: [Literal::Text("job.question")], PluginsChanged: [Literal::Text("plugins.changed")], SettingsChanged: [Literal::Text("settings.changed")], PluginSettingsChanged: [Literal::Text("plugin.settings.changed")], UserDataChanged: [Literal::Text("userData.changed")], SystemRestart: [Literal::Text("system.restart")], ScreenChanged: [Literal::Text("screen.changed")], ChangedFileChanged: [Literal::Text("changedFile.changed")], MountsClosed: [Literal::Text("mounts.closed")]]);
 
 pub static WS_SERVER_MESSAGE_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("welcome")], schema: &WS_SERVER_MESSAGE_WELCOME_SCHEMA },
@@ -114,6 +131,7 @@ pub static WS_SERVER_MESSAGE_SCHEMA: Schema = Schema::Tagged { tag: "type", opti
     TaggedOption { values: &[Literal::Text("userData.changed")], schema: &WS_SERVER_MESSAGE_USER_DATA_CHANGED_SCHEMA },
     TaggedOption { values: &[Literal::Text("system.restart")], schema: &WS_SERVER_MESSAGE_SYSTEM_RESTART_SCHEMA },
     TaggedOption { values: &[Literal::Text("screen.changed")], schema: &WS_SERVER_MESSAGE_SCREEN_CHANGED_SCHEMA },
+    TaggedOption { values: &[Literal::Text("changedFile.changed")], schema: &WS_SERVER_MESSAGE_CHANGED_FILE_CHANGED_SCHEMA },
     TaggedOption { values: &[Literal::Text("mounts.closed")], schema: &WS_SERVER_MESSAGE_MOUNTS_CLOSED_SCHEMA },
 ] };
 
@@ -518,6 +536,24 @@ wire_object!(WsServerMessageScreenChangedPayloadEnded = WS_SERVER_MESSAGE_SCREEN
 
 pub static WS_SERVER_MESSAGE_SCREEN_CHANGED_PAYLOAD_ENDED_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "error", required: false, schema: &common::ERROR_BODY_SCHEMA },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WsServerMessageChangedFileChanged {
+    pub seq: u64,
+    pub payload: changed_files::ChangedFileEventDto,
+}
+
+wire_object!(WsServerMessageChangedFileChanged = WS_SERVER_MESSAGE_CHANGED_FILE_CHANGED_SCHEMA, ["type" = Literal::Text("changedFile.changed"), "version" = Literal::Number(1.0)], {
+    required seq "seq",
+    required payload "payload",
+});
+
+pub static WS_SERVER_MESSAGE_CHANGED_FILE_CHANGED_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "seq", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("changedFile.changed")]) },
+    Field { name: "version", required: true, schema: &Schema::Values(&[Literal::Number(1.0)]) },
+    Field { name: "payload", required: true, schema: &changed_files::CHANGED_FILE_EVENT_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

@@ -2,9 +2,10 @@
 
 use fdash_domain::{DomainError, Entry, EntryName, IntendedStep, StepIntent, StepRef, VfsPath};
 
-use super::execution_state::{ExecutionState, SkipReason, StepPaths};
+use super::execution_state::ExecutionState;
 use super::folder_markers::FolderMarker;
 use super::into_itself::{TargetFolders, TransferMode};
+use super::started_step::{SkipReason, StepPaths};
 use super::step_window::Tally;
 
 /// One copy or move operation being carried out.

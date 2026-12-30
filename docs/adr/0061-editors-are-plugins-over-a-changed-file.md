@@ -45,7 +45,7 @@ went, what came. The copy is made with the first step.
 | Plugin                 | facts only                                                                                                                                                                                                |
 
 **It survives** the plugin's process, the page, the browser and the server, except for what was typed in the last second or so. A restored tab goes on by itself; elsewhere
-fdash asks "Unsaved changes from yesterday 18:20: Continue or Discard". Unsaved changes nobody comes back to are kept for 30 days, configurable, and a command lists them, as a file that is gone cannot be opened to find them.
+fdash asks "Unsaved changes from yesterday 18:20: Continue or Discard". Unsaved changes nobody comes back to are kept for 30 days, configurable, and never go before clients had 10 minutes after a start to come back; a command lists them, as a file that is gone cannot be opened to find them.
 
 **Closing** a tab with unsaved changes asks: Save, Keep for later, Discard. "Keep for later" costs nothing, as they are kept already.
 
@@ -55,10 +55,18 @@ fdash asks "Unsaved changes from yesterday 18:20: Continue or Discard". Unsaved 
 
 - **Save is an act of fdash,** as "find next" is: a button `.does(changed.save())`, with a shortcut of the manifest (`Ctrl+S`, which nothing reserves). It works while the
   plugin is away. The plugin makes no plan: it has no bytes to put in.
-- The core makes an `editFile` from the copy and the steps: pieces, joined with the bytes between them until they fit the limit of 1,000, and the digests of what goes
-  (`expected.parts`), which it takes from the copy. A plan of the core never passes through JSON of a plugin, so it has the 32 MiB of ADR-0049 and not the 1 MiB of a plugin.
+- The core makes an `editFile` from the copy and the steps: pieces, joined with the bytes between them until they fit the limit of 1,000, and the digest of the whole old file
+  (`expected.parts`), not only of what goes: whatever somebody else changed in it, the text was not written for that. The core compares it before it makes the plan, and the job once more. The content is at most the 512 KiB of a kept text, whatever a plan of a plugin may write (`plans.maxWriteFileKilobytes`).
 - The plan has the plugin as its origin, so the rule of decision 4 holds: `save().directly()` needs the permission, else it is previewed.
 - **A save names the last step it holds.** What is typed while the job runs stays unsaved on top. The save has succeeded when its **step** is `done`. A skipped step (changed, read-only, held by another program) leaves everything unsaved and says why. A file with several hard links is previewed first (decision 4).
+- **What was tried is remembered.** The core notes the last step of a save before it submits the job. A job that everybody took for lost may still write the file; a file with that text is saved, not changed by somebody else.
+- **An interrupted save is not resumed.** At the start the core looks at the step and at the file, and cancels the job, whether it wrote or not: what it would write later may be an old text by then.
+- **The kept text goes only when the disk keeps the file.** The job syncs the file and its folder before its step is `done`; without that record the core does it before it takes a file with the text for saved. If the disk does not confirm it, the text stays.
+- **The encoding belongs to a step.** The kept file has the encoding of its original, and a step names another one when the text has it from there on ("Change to UTF-8", and its undo). So an undo after a reload brings back
+  the bytes together with the way to read them, and the original can be read too. A save gives the original the encoding of the saved step.
+- **An undo or a redo that is not the next one of the kept steps is taken.** After a save the kept list begins at the saved text, while the undo of the open page reaches further back. Such a step
+  carries the bytes that come back, so the text is right, and the core has no reason to refuse it; a refusal would lose what the user did from then on. Only the undo after a reload is shorter for it. What the core does
+  refuse is a gap in the numbers and another step with a number that is kept, as passing over either would lose something without a word.
 - After a save the copy and the steps go. Undo goes on over it in the open page; after a reload it begins at the saved state.
 - **Changed meanwhile** (seen by the listener or told by the job): a line over the text offers "Load the new version" and "Keep my text". The second puts the user's text on the
   new version as one step from the first difference to the last; the next save is then an ordinary one, and undo leads to the other's version. Nothing is merged and nothing needs an operation "overwrite". A file that is gone is written again by the save (`writeFile`, never over one that came back).

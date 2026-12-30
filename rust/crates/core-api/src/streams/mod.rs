@@ -1,5 +1,6 @@
 //! The routes whose bodies are raw bytes (F-19, ADR-0014), without a type of an HTTP library.
 
+mod changed_files;
 mod content_answer;
 mod content_headers;
 mod downloads;
@@ -41,6 +42,7 @@ pub(crate) fn is_stream_route(name: RouteName) -> bool {
             | RouteName::CapabilityContent
             | RouteName::PluginAsset
             | RouteName::RenditionContent
+            | RouteName::ChangedFileOriginal
             | RouteName::ListDirectoryParts
             | RouteName::TextLines
             | RouteName::TextMatches
@@ -61,6 +63,7 @@ pub(crate) async fn respond(api: &Arc<Context>, request: StreamRequest) -> Strea
         RouteName::CapabilityContent => pages::capability_content(api, request).boxed(),
         RouteName::PluginAsset => pages::plugin_asset(api, request).boxed(),
         RouteName::RenditionContent => renditions::rendition(api, request).boxed(),
+        RouteName::ChangedFileOriginal => changed_files::original(api, request).boxed(),
         RouteName::ListDirectoryParts => listing_parts::listing_parts(api, request).boxed(),
         RouteName::TextLines => text_scans::text_lines(api, request).boxed(),
         RouteName::TextMatches => text_scans::text_matches(api, request).boxed(),

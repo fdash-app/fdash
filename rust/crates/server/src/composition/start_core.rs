@@ -7,7 +7,9 @@ use std::{io, process};
 
 use fdash_adapters::config::{ConfigSource, PathRules, load_config, to_instance_config};
 use fdash_adapters::process::ChildProcessLauncher;
-use fdash_adapters::server::{JsonPluginSettingsRepository, SqliteJobRepository};
+use fdash_adapters::server::{
+    JsonPluginSettingsRepository, SqliteChangedFileStore, SqliteJobRepository,
+};
 use fdash_adapters::system::{
     AllowAllAccessPolicy, InProcessEventBus, JsonLogger, JsonLoggerOptions, LogThreshold,
     ProcessExitLifecycle, SingleUserIdentityProvider, SystemClock, TokioTaskSpawner,
@@ -129,6 +131,7 @@ pub(crate) async fn start_core(
     ));
     let lifecycle = lifecycle(&start_id, &shutdown, exit, &logger);
     let deps = CoreDeps {
+        changed_files: Arc::new(SqliteChangedFileStore::new(Arc::clone(&database))),
         access: Arc::new(AllowAllAccessPolicy),
         clock: Arc::clone(&clock),
         events: events.clone(),
@@ -149,12 +152,9 @@ pub(crate) async fn start_core(
     let core = Arc::new(Core::new(deps.clone(), &instance));
     let modules = module_routes(deps, &core, module_launcher, environment, installation)?;
     shutdown.connect(Arc::clone(&core));
-    if let Err(error) = core.start().await {
-        // The reason of the failed start is worth more than one of its end.
-        drop(shutdown.run().await);
-        return Err(told(&error));
-    }
-    shutdown.end_timers(start_timers(&core, &logger));
+    start_or_end(&core, &shutdown).await?;
+    let maintenance = environment.test_maintenance();
+    shutdown.end_timers(start_timers(&core, maintenance, &logger));
     let api = CoreApi::new(CoreApiParts {
         use_cases: core.use_cases.clone(),
         identity: Arc::new(SingleUserIdentityProvider),
@@ -163,6 +163,7 @@ pub(crate) async fn start_core(
         tasks,
         events: Arc::new(EventsOf(events)),
         mounts: core.mounts.clone(),
+        changed_files: core.changed_files.clone(),
         user_data: USER_DATA_DEFINITIONS,
         modules,
         max_upload_bytes: max_upload_bytes(&instance),
@@ -177,6 +178,15 @@ pub(crate) async fn start_core(
         logger,
         shutdown,
     })
+}
+
+async fn start_or_end(core: &Core, shutdown: &Shutdown) -> Result<(), String> {
+    if let Err(error) = core.start().await {
+        // The reason of the failed start is worth more than one of its end.
+        drop(shutdown.run().await);
+        return Err(told(&error));
+    }
+    Ok(())
 }
 
 /// Wires the modules (ADR-0056) with the core.

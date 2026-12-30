@@ -22,16 +22,20 @@ pub(super) enum Lane {
     Normal,
 }
 
-/// Small metadata-only plans take the fast lane (brief 7.2).
+/// The largest file whose edit takes the fast lane.
+const FAST_LANE_MAX_EDIT_BYTES: u64 = 1024 * 1024;
+
+/// Small plans of metadata and small files take the fast lane (brief 7.2): saving a text never waits behind a large copy.
 fn lane_of(plan: &Plan) -> Lane {
     let is_small = (1..=FAST_LANE_MAX_OPERATIONS).contains(&plan.operations.len());
-    let is_metadata = |operation: &Operation| {
-        matches!(
-            operation,
-            Operation::Mkdir { .. } | Operation::Rename { .. } | Operation::WriteFile { .. }
-        )
+    let is_quick = |operation: &Operation| match operation {
+        Operation::Mkdir { .. } | Operation::Rename { .. } | Operation::WriteFile { .. } => true,
+        Operation::EditFile(edit) => {
+            edit.expected.size.max(edit.new_size()) <= FAST_LANE_MAX_EDIT_BYTES
+        }
+        _ => false,
     };
-    if is_small && plan.operations.iter().all(is_metadata) {
+    if is_small && plan.operations.iter().all(is_quick) {
         Lane::Fast
     } else {
         Lane::Normal

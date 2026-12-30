@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ErrorBodySchema, IdSchema, VfsPathSchema } from "./common.ts";
+import { ChangedFileEventSchema } from "./http/changed-files.ts";
 import { JobProgressSchema, JobQuestionSchema, JobSchema } from "./jobs.ts";
 import { RestartStateSchema } from "./system.ts";
 
@@ -32,6 +33,11 @@ export const WsClientMessageSchema = z.discriminatedUnion("type", [
    * those mounts open; a disconnect releases them (after the idle grace period).
    */
   z.object({ type: z.literal("mounts.inUse"), paths: z.array(VfsPathSchema).max(200) }),
+  /**
+   * The kept changed files that this client shows (API 7.1.0), sent whenever they change. What a client shows is never removed as
+   * something nobody came back for; a disconnect releases it.
+   */
+  z.object({ type: z.literal("changedFiles.inUse"), ids: z.array(IdSchema).max(200) }),
 ]);
 
 /**
@@ -113,6 +119,8 @@ export const WsServerMessageSchema = z.discriminatedUnion("type", [
       ended: z.object({ error: ErrorBodySchema.optional() }).optional(),
     }),
   ),
+  /** What is kept of a changed file, or how a save of it ended (API 7.1.0, ADR-0061). */
+  envelope("changedFile.changed", ChangedFileEventSchema),
   /** Mounted roots closed while possibly in use; tabs move to the outermost source's folder. */
   envelope(
     "mounts.closed",

@@ -15,7 +15,8 @@ const LEVELS = {
   plugins: 3,
   renditions: 4,
   "text-scans": 4,
-  server: 5,
+  "changed-files": 5,
+  server: 6,
 } as const;
 export type Domain = keyof typeof LEVELS;
 
@@ -31,6 +32,9 @@ const PLACES: readonly (readonly [Domain, RegExp])[] = [
     "text-scans",
     /application\/src\/text_scans\/|text_scanner|use_cases\/(text_scans|file_encoding)|handlers\/file_encoding|job-runtime\/src\/text_scan\/|streams\/text_scans|wire\/text_encoding/,
   ],
+  // The store of a changed file is about files alone; who changes it, and its save by a job for a plugin, stand above.
+  ["files", /ports\/changed_file_store/],
+  ["changed-files", /changed_(file|steps)/],
   // Uploads and downloads are a folder of the jobs, whose coordinator holds them.
   [
     "jobs",

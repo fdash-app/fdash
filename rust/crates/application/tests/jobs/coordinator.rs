@@ -1,5 +1,6 @@
 //! The coordinator: the lanes, the ends and the order.
 
+use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use fdash_application::CoreEvent;
@@ -7,9 +8,10 @@ use fdash_application::jobs::JobCoordinatorLimits;
 use fdash_application::ports::{
     ExitStatus, JobRepository, JobScheduler, RecordedStepPageRequest, WorkerEvent, WorkerExitReason,
 };
-use fdash_application::testing::test_path;
+use fdash_application::testing::{Recording, test_path};
 use fdash_domain::{
-    DomainErrorCode, Job, JobId, JobPhase, JobProgress, JobStatus, Operation, UserIdentity,
+    DomainErrorCode, EditPiece, ExpectedFile, FileContent, FileEdit, Job, JobId, JobPhase,
+    JobProgress, JobStatus, Operation, UserIdentity,
 };
 use fdash_json::Json;
 use futures_util::future::join;
@@ -81,6 +83,51 @@ fn keeps_a_fast_lane_for_small_metadata_plans() {
     test.succeed(&small);
     test.submit(&[&deleting]);
     assert_eq!(test.status(&deleting), JobStatus::Queued);
+}
+
+#[test]
+fn a_small_file_that_is_saved_does_not_wait_behind_a_large_copy() {
+    let test = TestJobs::new(ONE);
+    let edit = |id: &str, size: u64| {
+        let expected = ExpectedFile {
+            size,
+            mtime_ms: 0,
+            parts: Vec::new(),
+        };
+        let pieces = vec![EditPiece::Old {
+            offset: 0,
+            length: size,
+        }];
+        let path = test_path("/media/a.txt");
+        let content = FileContent::new(Vec::new());
+        let edit = FileEdit::new(path, expected, pieces, content, Vec::new(), false);
+        job(id, vec![Operation::EditFile(Box::new(edit))])
+    };
+    let (big, small, large) = (copying("j1"), edit("j2", 1024), edit("j3", 2 * 1024 * 1024));
+    test.submit(&[&big, &small]);
+    assert_eq!(test.status(&small), JobStatus::Running);
+    test.succeed(&small);
+    test.submit(&[&large]);
+    assert_eq!(test.status(&large), JobStatus::Queued);
+}
+
+#[test]
+fn a_listener_hears_once_of_every_job_that_ended() {
+    let test = TestJobs::new(ONE);
+    let heard = Recording::default();
+    let listener = heard.clone();
+    let listener = move |job: &Job| listener.push((job.id.clone(), job.status));
+    test.coordinator.on_job_ended(Arc::new(listener));
+    let (done, cancelled) = (copying("j1"), copying("j2"));
+    test.submit(&[&done, &cancelled]);
+    assert!(heard.is_empty());
+    test.run(test.coordinator.cancel(&cancelled.id)).unwrap();
+    test.succeed(&done);
+    let expected = [
+        (cancelled.id, JobStatus::Cancelled),
+        (done.id, JobStatus::Succeeded),
+    ];
+    assert_eq!(heard.all(), expected);
 }
 
 #[test]

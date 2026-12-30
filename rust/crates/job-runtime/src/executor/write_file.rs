@@ -11,10 +11,11 @@ use fdash_domain::{
 use super::conflict_resolver::{Decision, Taking};
 use super::earlier_attempts::Begun;
 use super::edit_content::write_all;
-use super::execution_state::{ExecutionState, StepPaths};
+use super::execution_state::ExecutionState;
 use super::item_steps::invalid_target;
 use super::same_contents::has_content;
 use super::simple_operations::new_file;
+use super::started_step::StepPaths;
 use super::temporary_file::{make_temporary, remove_temporary};
 
 /// What is written where.
@@ -45,6 +46,10 @@ impl ExecutionState<'_> {
             && has_content(self.input, &written, content)?
         {
             let started = self.start_step(index, &step_ref, Some(path), None);
+            if let Err(error) = self.confirm_kept(target) {
+                self.fail_step(&started, StepPaths::only_target(target), &error);
+                return Err(error);
+            }
             self.progress.add_bytes(bytes);
             let paths = StepPaths::only_target(target)
                 .made(Some(&written))
@@ -162,6 +167,7 @@ impl ExecutionState<'_> {
             overwrite: writing.overwrite,
             confine_to: None,
         };
-        provider.rename(writing.partial, writing.target, &options)
+        provider.rename(writing.partial, writing.target, &options)?;
+        self.confirm_kept(writing.target)
     }
 }

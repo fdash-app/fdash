@@ -10,7 +10,7 @@ use tokio::time::{Instant, MissedTickBehavior, interval_at, sleep_until};
 
 use super::core::Core;
 
-/// How often maintenance runs (plan sweep and job pruning, brief 10.3 and 10.4).
+/// How often maintenance runs (plan sweep, job pruning and unsaved changes nobody came back for, brief 10.3 and 10.4).
 const MAINTENANCE_INTERVAL: Duration = Duration::from_mins(10);
 /// Idle plugin hosts are stopped (brief 8.4); a sweep this often keeps the overshoot small.
 const PLUGIN_HOST_SWEEP: Duration = Duration::from_secs(30);
@@ -26,20 +26,33 @@ const MEMORY_RETURN: Duration = Duration::from_secs(10);
 /// (ADR-0042).
 const PLUGIN_PREPARATION: Duration = Duration::from_secs(2);
 
-/// Starts the timers. They end when the answer is dropped.
-pub(super) fn start_timers(core: &Arc<Core>, logger: &Arc<dyn Logger>) -> JoinSet<()> {
+/// Starts the timers, with another interval of the maintenance in some tests. They end when the answer is dropped.
+pub(super) fn start_timers(
+    core: &Arc<Core>,
+    maintenance: Option<Duration>,
+    logger: &Arc<dyn Logger>,
+) -> JoinSet<()> {
     let mut timers = JoinSet::new();
+    let maintenance = maintenance.unwrap_or(MAINTENANCE_INTERVAL);
     let maintained = Arc::clone(core);
     // At startup as well.
     let start = Instant::now();
+    timers.spawn(every(maintenance, start, Arc::clone(logger), move || {
+        let core = Arc::clone(&maintained);
+        async move {
+            let _ = core.maintenance.run().await;
+        }
+    }));
+    // Not at startup: a client has to come back first and say which changes it shows, however old they are.
+    let changed_files = core.changed_files.clone();
     timers.spawn(every(
-        MAINTENANCE_INTERVAL,
-        start,
+        maintenance,
+        start + maintenance,
         Arc::clone(logger),
         move || {
-            let core = Arc::clone(&maintained);
+            let files = changed_files.clone();
             async move {
-                let _ = core.maintenance.run().await;
+                let _ = files.expire_unused().await;
             }
         },
     ));

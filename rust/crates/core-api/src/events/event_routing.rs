@@ -4,21 +4,22 @@ use std::collections::HashSet;
 
 use fdash_application::{CoreEvent, MountsClosedReason, ScreenChange};
 use fdash_contracts::{
-    WsServerMessage, WsServerMessageJobProgress, WsServerMessageJobProgressPayload,
-    WsServerMessageJobQuestion, WsServerMessageJobQuestionPayload, WsServerMessageJobRemoved,
-    WsServerMessageJobRemovedPayload, WsServerMessageJobUpdated, WsServerMessageJobUpdatedPayload,
-    WsServerMessageMountsClosed, WsServerMessageMountsClosedPayload,
-    WsServerMessageMountsClosedPayloadReason, WsServerMessagePluginSettingsChanged,
-    WsServerMessagePluginSettingsChangedPayload, WsServerMessagePluginsChanged,
-    WsServerMessagePluginsChangedPayload, WsServerMessageScreenChanged,
-    WsServerMessageScreenChangedPayload, WsServerMessageScreenChangedPayloadEnded,
-    WsServerMessageSettingsChanged, WsServerMessageSettingsChangedPayload,
-    WsServerMessageSystemRestart, WsServerMessageSystemRestartPayload,
-    WsServerMessageUserDataChanged, WsServerMessageUserDataChangedPayload,
+    WsServerMessage, WsServerMessageChangedFileChanged, WsServerMessageJobProgress,
+    WsServerMessageJobProgressPayload, WsServerMessageJobQuestion,
+    WsServerMessageJobQuestionPayload, WsServerMessageJobRemoved, WsServerMessageJobRemovedPayload,
+    WsServerMessageJobUpdated, WsServerMessageJobUpdatedPayload, WsServerMessageMountsClosed,
+    WsServerMessageMountsClosedPayload, WsServerMessageMountsClosedPayloadReason,
+    WsServerMessagePluginSettingsChanged, WsServerMessagePluginSettingsChangedPayload,
+    WsServerMessagePluginsChanged, WsServerMessagePluginsChangedPayload,
+    WsServerMessageScreenChanged, WsServerMessageScreenChangedPayload,
+    WsServerMessageScreenChangedPayloadEnded, WsServerMessageSettingsChanged,
+    WsServerMessageSettingsChangedPayload, WsServerMessageSystemRestart,
+    WsServerMessageSystemRestartPayload, WsServerMessageUserDataChanged,
+    WsServerMessageUserDataChangedPayload,
 };
 use fdash_domain::{RootKey, UserId, VfsPath};
 
-use crate::mapping::{map_values, restart_to_dto, to_job_dto};
+use crate::mapping::{changed_file_event_to_dto, map_values, restart_to_dto, to_job_dto};
 use crate::wire::{error_to_dto, progress_to_dto, question_to_dto, to_path_dto};
 
 map_values!(reason_to_dto: MountsClosedReason => WsServerMessageMountsClosedPayloadReason {
@@ -26,7 +27,7 @@ map_values!(reason_to_dto: MountsClosedReason => WsServerMessageMountsClosedPayl
 });
 
 /// The wire form of a core event for one connection's user, with the number `seq`, or nothing when that
-/// user must not see it (G23): job, settings and per-user data events go only to their owner.
+/// user must not see it (G23): events of jobs, settings, per-user data and changed files go only to their owner.
 ///
 /// `mounts.closed` goes to a connection only with the closed mounts its tabs show (`mounts_in_use`, from
 /// `mounts.inUse`); `plugins.changed` and `system.restart` go to everyone.
@@ -98,10 +99,7 @@ pub(super) fn route_event(
             plugin_id,
             revision,
         } => {
-            let payload = WsServerMessagePluginSettingsChangedPayload {
-                plugin_id: plugin_id.as_str().into(),
-                revision: *revision,
-            };
+            let payload = plugin_settings_to_payload(plugin_id, *revision);
             WsServerMessage::PluginSettingsChanged(WsServerMessagePluginSettingsChanged {
                 seq,
                 payload,
@@ -124,6 +122,10 @@ pub(super) fn route_event(
             let payload = screen_to_payload(session, change);
             WsServerMessage::ScreenChanged(WsServerMessageScreenChanged { seq, payload })
         }
+        CoreEvent::ChangedFile(change) if change.file.owner_id == *viewer => {
+            let payload = changed_file_event_to_dto(change);
+            WsServerMessage::ChangedFileChanged(WsServerMessageChangedFileChanged { seq, payload })
+        }
         // Someone else's.
         CoreEvent::JobUpdated { .. }
         | CoreEvent::JobRemoved { .. }
@@ -131,9 +133,20 @@ pub(super) fn route_event(
         | CoreEvent::JobQuestion { .. }
         | CoreEvent::SettingsChanged { .. }
         | CoreEvent::UserDataChanged { .. }
-        | CoreEvent::ScreenChanged { .. } => return None,
+        | CoreEvent::ScreenChanged { .. }
+        | CoreEvent::ChangedFile(_) => return None,
     };
     Some(message)
+}
+
+fn plugin_settings_to_payload(
+    plugin_id: &str,
+    revision: u64,
+) -> WsServerMessagePluginSettingsChangedPayload {
+    WsServerMessagePluginSettingsChangedPayload {
+        plugin_id: plugin_id.into(),
+        revision,
+    }
 }
 
 /// The closed mounts that the connection shows; nothing when it shows none of them.

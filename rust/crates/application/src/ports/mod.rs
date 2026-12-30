@@ -5,6 +5,7 @@ mod application_lifecycle;
 mod blocking_vfs;
 mod byte_source;
 mod cancellation;
+mod changed_file_store;
 mod clock;
 mod download_scheduler;
 mod drives;
@@ -48,6 +49,9 @@ pub use application_lifecycle::ApplicationLifecycle;
 pub use blocking_vfs::{BlockingRoots, BlockingVfs, ListingReader};
 pub use byte_source::{ByteReader, ByteSource, BytesReader, FileWriter, byte_source};
 pub use cancellation::{CancelOnDrop, CancelSignal, CancelSource};
+pub use changed_file_store::{
+    ChangedFile, ChangedFileClaim, ChangedFileStore, KeptOriginal, KeptStep, KeptText, PendingSave,
+};
 pub use clock::Clock;
 pub use download_scheduler::{DownloadFile, DownloadScheduler};
 pub use drives::{Drive, DrivePlace, Drives, Volume};

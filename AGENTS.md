@@ -328,8 +328,8 @@ the specification. A rule visible from outside gets a conformance case.
   `tooling/architecture/src/rust-workspace.ts`, what a layer may name is `LAYERS` in `rust-layers.ts`. How to add one:
   `docs/architecture/core-modules.md`. Versions stand once, in `rust/Cargo.toml`. A new
   dependency needs a reason in the plan and its own commit.
-- Every file in `rust/crates/` belongs to a domain (`rust-domains.ts`): files, settings, jobs, plugins or the shared base. A
-  domain uses only those before it. The known exceptions are listed in `rust-domains.test.ts`; that list may only get shorter.
+- Every file in `rust/crates/` belongs to a domain (`rust-domains.ts`): files, settings, jobs, plugins, changed files or the shared
+  base. A domain uses only those before it. The known exceptions are listed in `rust-domains.test.ts`; that list may only get shorter.
 - One concept per file, named after it (`JobCoordinator`, `step_window.rs`), and the first line of every source file
   says what it is for (`//! ...`).
 - Expected failures are `Result` values. No `unwrap`, `expect`, `panic!`, indexing or slicing that can panic

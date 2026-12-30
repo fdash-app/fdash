@@ -13,6 +13,19 @@ use futures_util::future::BoxFuture;
 use super::recording::lock;
 use crate::ports::TaskSpawner;
 
+/// Waits until everything else that can go on has done its next part.
+pub async fn others_go_on() {
+    let mut has_waited = false;
+    let wait = poll_fn(|context| {
+        if std::mem::replace(&mut has_waited, true) {
+            return Poll::Ready(());
+        }
+        context.waker().wake_by_ref();
+        Poll::Pending
+    });
+    wait.await;
+}
+
 /// Runs a future and the tasks it starts, on the test's thread, until nothing can go on. Copies share
 /// their tasks.
 #[derive(Clone, Default)]

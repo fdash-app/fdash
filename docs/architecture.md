@@ -71,7 +71,7 @@ A feature of the core that can be removed is a crate of its own in `rust/modules
 `rules/` (rules, use cases and ports; no I/O), `wire.rs`, `api/` and `io/`. Only `fdash-server` depends on it. So far there are
 `fdash-plugin-repositories` and `fdash-undo`. How one is built and wired in: [Modules of the core](architecture/core-modules.md).
 
-The files of the crates above belong to domains too: files, settings, jobs, plugins, and what all of them share. `rust-domains.ts` beside
+The files of the crates above belong to domains too: files, settings, jobs, plugins, changed files, and what all of them share. `rust-domains.ts` beside
 `RUST_CRATES` says which file belongs where and which domain may use which. The places that break it are listed in its test, and the
 list may only get shorter.
 
@@ -244,6 +244,7 @@ touch input over CDP.
 - [WebAssembly plugins (M5, layer 8)](architecture/wasm-plugins.md): Plugins built as WebAssembly components, run by the same plugin host (ADR-0037).
 - [File jobs](architecture/file-jobs.md): How copies, moves and resumed jobs never lose a file: identities of items, open folders, steps recorded before they begin, groups of steps synced before a source is removed, disks that hang or sleep.
 - [Settings](architecture/settings.md): The settings window, its rows as data, Everywhere and Phone, saving at once and the search (ADR-0053).
+- [Changed files](architecture/changed-files.md): What fdash keeps of a file that is changed in an editor, who may change it, and how it is saved without writing over somebody else's change (ADR-0061).
 - [Stored state](architecture/stored-state.md): Stored formats: versioned JSON state files, user settings with revisions, the generic per-user data store, the SQLite schema and the retention rules (ADR-0018, ADR-0019, ADR-0032).
 - [PWA (M4)](architecture/pwa.md): The generated web app manifest, the service worker, installation, share target and updates (OQ-9).
 - [Addresses and browser history (M4)](architecture/addresses.md): The address of the active tab's folder and Back and Forward over the folder changes of all tabs (brief 11.12).
