@@ -70,6 +70,8 @@ export interface PageOptions {
   readonly encoding?: TextEncodingDto;
   readonly byte?: number;
   readonly showsPlans?: boolean;
+  /** So many bytes of steps the core keeps. */
+  readonly maxSteps?: number;
 }
 
 export class Page {
@@ -78,6 +80,8 @@ export class Page {
   readonly stage = new Stage();
   readonly text: ChangedText;
   readonly plans: PlanDto[] = [];
+  /** The one in the preview: like that of the app, it gives way only to a newer plan of the same text. */
+  shownPlan: string | undefined;
   readonly #unsubscribe: () => void;
   static #views = 0;
   /** What it told the core to be in use. */
@@ -97,10 +101,14 @@ export class Page {
       name,
       encoding: options.encoding,
       byte: options.byte ?? 0,
+      maxSteps: core.maxSteps,
       schedule: later.schedule,
-      preview: (plan) => {
+      preview: (plan, before) => {
         this.plans.push(plan);
-        return options.showsPlans !== false;
+        const isFree = [undefined, plan.id, before].includes(this.shownPlan);
+        if (options.showsPlans === false || !isFree) return false;
+        this.shownPlan = plan.id;
+        return true;
       },
       onChange: () => this.#report(),
     });
@@ -141,6 +149,7 @@ export class Page {
 export async function openedPage(text = "one\n", options: PageOptions = {}) {
   const [core, later] = [new FakeChangedFiles(), new Later()];
   core.write(FILE, text);
+  core.maxSteps = options.maxSteps ?? core.maxSteps;
   const page = new Page(core, later, options);
   await settle();
   return { core, later, page };

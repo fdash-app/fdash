@@ -18,6 +18,8 @@ export interface RunningSave {
 export class SaveWanted {
   #wanted: Wanted | undefined;
   running: RunningSave | undefined;
+  /** The last plan that was to be shown, which a newer one replaces. */
+  plan: string | undefined;
 
   /** Answers whether the text up to this step got into the file. A save that waits already takes it with it. */
   want(directly: boolean, upTo: number): Promise<boolean> {

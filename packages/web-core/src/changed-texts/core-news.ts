@@ -101,8 +101,20 @@ export class CoreNews {
     const now = this.#now;
     now.replaces = now.kept ?? now.replaces;
     [now.kept, now.unnoted] = [undefined, undefined];
+    this.oneStep();
+  }
+
+  /** One step for everything since the save. It has the newest number, and a save that is wanted goes up to there. */
+  oneStep(): void {
     this.#hand.sendAll();
     this.#save.renumber(this.#hand.last);
+  }
+
+  /** The file on the disk has the text as it was after this step. */
+  fileHas(number: number): void {
+    if (!this.#hand.isSaved(number)) return;
+    this.#save.saved(number);
+    this.oneStep();
   }
 
   heard(event: ChangedFileEventDto): void {
@@ -131,7 +143,7 @@ export class CoreNews {
     const isCounted = file.claim.id === claim && !isOther;
     if (savedUpTo !== undefined && !isCounted) this.#ask("look");
     if (savedUpTo !== undefined && isCounted) {
-      this.#hand.isSaved(savedUpTo);
+      this.fileHas(savedUpTo);
       this.saved(savedUpTo);
     }
     if (notSaved !== undefined && notSaved.id === this.#save.running?.id) {

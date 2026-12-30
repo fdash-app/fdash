@@ -23,6 +23,8 @@ export class WantedTasks {
   readonly #now: TextStanding;
   readonly #tasks = new Set<Task>();
   readonly #discarded = new Waiting();
+  /** The user gave up a text that is not shown any more, which goes as the next thing. */
+  isLettingGo = false;
 
   constructor(standing: TextStanding) {
     this.#now = standing;
@@ -58,6 +60,11 @@ export class WantedTasks {
   /** Answers whether the text was discarded, once that is known. */
   whenDiscarded(): Promise<boolean> {
     return this.#discarded.wait();
+  }
+
+  /** Something else did not work, so what the user gave up stays. */
+  failed(): void {
+    if (!this.isLettingGo) this.isOver(false);
   }
 
   /**

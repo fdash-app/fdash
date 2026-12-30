@@ -141,8 +141,11 @@ export class KeptChanges {
     const { state, isDropping } = this.#standing;
     if (state !== "editing" && state !== "failed" && !isDropping) return Promise.resolve(false);
     const isDiscarded = this.#wanted.whenDiscarded();
-    if (state === "failed") void this.#letGo();
-    else if (!isDropping) this.#choose("discard");
+    if (state === "failed") {
+      // What is under way may still bring something to the core.
+      this.#wanted.isLettingGo = true;
+      this.#go();
+    } else if (!isDropping) this.#choose("discard");
     return isDiscarded;
   }
 
@@ -160,8 +163,8 @@ export class KeptChanges {
 
   look(): void {
     const { state } = this.#standing;
-    if (state === "tooLarge" || state === "opening") return;
-    if (state === "failed") this.#openAgain();
+    if (state === "opening") return;
+    if (state === "failed" || state === "tooLarge") this.#openAgain();
     else this.#ask(state === "editing" ? "look" : "sync");
   }
 
@@ -207,16 +210,14 @@ export class KeptChanges {
 
   /** The user gives up a text that is not shown. */
   async #letGo(): Promise<void> {
-    const outcome = await this.#tasks.clear();
-    if (outcome === undefined) {
-      this.#standing.rescued = undefined;
-      this.#hand.forget();
-    }
+    this.#wanted.isLettingGo = false;
+    const outcome = await this.#tasks.letGo();
     this.#wanted.isOver(outcome === undefined);
-    this.#changed();
   }
 
   #openAgain(): void {
+    // Only a new one can go on with what was typed.
+    if (this.isBroken) return;
     this.#standing.state = "opening";
     this.#standing.trouble = undefined;
     this.#ask("open");
@@ -224,7 +225,7 @@ export class KeptChanges {
 
   /** The core has nothing of the text any more, or not all: what it gets has to follow the save. */
   #makeWhole(): void {
-    if (this.#standing.kept === undefined && this.isUnsaved && !this.#hand.isWhole) this.#hand.sendAll();
+    if (this.#standing.kept === undefined && this.isUnsaved && !this.#hand.isWhole) this.#news.oneStep();
   }
 
   #ask(task: Task): void {
@@ -263,6 +264,7 @@ export class KeptChanges {
     }
     this.#rest();
     this.#changed();
+    if (this.#wanted.isLettingGo) this.#go();
   }
 
   /** The logic is of no use any more. What the core has is there when the file is opened again. */
@@ -281,7 +283,7 @@ export class KeptChanges {
     [now.state, now.isBroken, now.isDropping] = ["failed", true, false];
     now.trouble = { why: String(error) };
     this.#save.failed();
-    this.#wanted.isOver(false);
+    this.#wanted.failed();
   }
 
   /** Nothing goes on: what is not kept by now waits for something. */
@@ -290,7 +292,8 @@ export class KeptChanges {
   }
 
   #next(): (() => Promise<void>) | undefined {
-    if (this.#isOver || this.state === "failed") return undefined;
+    if (this.#isOver) return undefined;
+    if (this.state === "failed") return this.#wanted.isLettingGo ? () => this.#letGo() : undefined;
     const event = this.#events.shift();
     if (event !== undefined) return async () => this.#news.heard(event);
     if (this.#tries.isWaiting) return undefined;
@@ -357,7 +360,7 @@ export class KeptChanges {
     if (came.is === "refused") this.#news.refused(came.refusal, asked, came.isHopeless);
     if (came.is !== "away") return;
     this.#save.delayed();
-    this.#wanted.isOver(false);
+    this.#wanted.failed();
     this.#kept.answer(false);
   }
 }

@@ -119,6 +119,18 @@ describe("usePlanPreview", () => {
     expect(result.current.preview?.plan.id).toBe("plan-3");
   });
 
+  it("stays when the same plan comes again, and gives way to one that comes instead of it", async () => {
+    const { result, decide, answer } = setup();
+    decide(true);
+    act(() => expect(result.current.showPlan(plan)).toBe(true));
+    expect(result.current.preview).toEqual({ plan, sending: true, refusal: null });
+    const newer = { ...plan, id: "plan-2" };
+    act(() => expect(result.current.showPlan(newer, { insteadOf: "plan-0" })).toBe(false));
+    act(() => expect(result.current.showPlan(newer, { insteadOf: "plan-1" })).toBe(true));
+    await answer(refused);
+    expect(result.current.preview).toEqual({ plan: newer, sending: false, refusal: null });
+  });
+
   it("closes while the core answers, and leaves a plan shown meanwhile alone", async () => {
     const { result, discardPlan, notice, decide, answer } = setup();
     decide(true);

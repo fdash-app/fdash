@@ -44,7 +44,8 @@ takes the fast lane of the coordinator, so it does not wait behind a large copy.
 **A save that is previewed.** Its plan waits, and a save up to a later step, a discard or a replacement takes it back. Who starts a pending plan or takes it back holds its lock (`plan_locks`), so a plan that was
 taken back never runs beside the newer save. A plan that was
 discarded, or is found expired when somebody asks for it, ends its save at once, and the event tells the view (`plan_gone`). One that expires without a word is noticed by the next look at the record, by the maintenance at the latest, which is no look at
-the plan and does not keep it from expiring. So a view never waits for a plan: a save that the user asks for again goes to the core, which answers the same plan or makes a new one.
+the plan and does not keep it from expiring. So a view never waits for a plan: a save that the user asks for again goes to the core, which answers the same plan or makes a new one. In the page the same plan stays as it is shown, and a newer one of the same text takes its place; a plan
+of anything else is never replaced, and the save then counts as cancelled.
 
 **What is written is what is shown.** A save brings the SHA-256 of the text as the page has it after that step. When the kept bytes give another one, nothing is written (`textDiffers`), the user reads why above the text, and the page puts its text in the
 place of what is kept. That should never happen; it is there for a mistake anywhere between the letter and the disk.
@@ -82,7 +83,8 @@ The list of `GET /changed-files` says which of them an open client shows (`inUse
   copy of a tab gets a name of its own. Two windows that were opened with the same stored tabs have the same name and still are two views.
 - **A tab goes to another window only with everything kept.** What the core could not take (no connection, letters that the encoding lacks) would be lost, so the tab stays and a notice says why. A text whose tab is gone stays until the core has all of it.
 - **The requests of a page that goes away** may have about 19,000 letters together (`LEAVE_LETTERS`), so that is a limit for all texts of the page.
-- **When the logic of the text breaks,** what was typed counts as unsaved, and "Try again" goes on with it in a new one.
+- **When the logic of the text breaks,** what was typed counts as unsaved, and "Try again" goes on with it in a new one. Nothing replaces it by itself. A discard waits for the request that is under way, as that may still bring something to the core.
+- **One step in the place of all has the newest number,** and a save that is wanted then goes up to there (`CoreNews.oneStep`).
 - **A plugin could find out a text that is not saved yet** by searching it with `element.search` and counting the matches; that is accepted, as it may read the file that it edits.
 - **What the core tells may come in any order.** The event of a save can come before its answer, and a refusal `changed` with the digest of the own text means that it was saved.
 - **After the last step is saved the record is gone.** The next letter makes a new one over the saved text. When somebody changed the file in between the core refuses it (`changed`): the user is asked, and until the answer the text is only in the page, which says so before it goes.

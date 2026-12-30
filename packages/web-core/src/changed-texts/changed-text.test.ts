@@ -509,7 +509,7 @@ describe("two views of one file", () => {
     });
     page.type("b");
     await later.pass(2_000);
-    expect(other.text.text).toBe("one\na");
+    expect([other.state, other.text.text]).toEqual(["watching", "one\nab"]);
   });
 
   it("go on in the other one when the user wants that", async () => {

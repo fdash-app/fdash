@@ -21,6 +21,11 @@ export interface ShownPlan {
   readonly unasked?: boolean | undefined;
 }
 
+export interface HowShown extends Pick<ShownPlan, "pageTaskId" | "unasked"> {
+  /** The plan that this one is a newer one of. */
+  readonly insteadOf?: string | undefined;
+}
+
 /** Why the core refused a plan, with the path it is about when it names one. */
 function refusalText(t: TFunction, error: CoreClientError): string {
   const reason = errorText(t, error);
@@ -32,7 +37,8 @@ function refusalText(t: TFunction, error: CoreClientError): string {
  * The plan a plugin proposed, until the user runs or discards it (brief 8.5). It stays only when the core
  * refused it. When the answer was lost, the core may have the job already, made without a look at ticks
  * changed since: submitting the plan again answers that job (ADR-0017). So the preview closes and the user is
- * told to look at the jobs. A preview that is open is never replaced: what is under the pointer stays.
+ * told to look at the jobs. A preview that is open is never replaced, as what is
+ * under the pointer stays, but by a newer plan for the same thing: the core has taken the older one back.
  */
 export function usePlanPreview(
   t: TFunction,
@@ -107,10 +113,12 @@ export function usePlanPreview(
 
   return {
     preview,
-    /** Shows a plan and answers whether it did: not while another one is shown. */
+    /** Shows a plan and answers whether it is shown: not while another one is, but for the one that it comes `insteadOf`. */
     showPlan: useCallback(
-      (plan: PlanDto, how: Pick<ShownPlan, "pageTaskId" | "unasked"> = {}): boolean => {
-        if (latest.current !== null) return false;
+      (plan: PlanDto, { insteadOf, ...how }: HowShown = {}): boolean => {
+        const shown = latest.current?.plan.id;
+        if (shown === plan.id) return true;
+        if (shown !== undefined && shown !== insteadOf) return false;
         put({ plan, sending: false, refusal: null, ...how });
         return true;
       },

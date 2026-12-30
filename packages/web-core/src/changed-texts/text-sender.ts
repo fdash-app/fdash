@@ -55,15 +55,21 @@ export class TextSender {
     if ("refusal" in saved) return saved.refusal;
     const { value } = saved;
     if (value.type === "saved") {
-      this.#hand.isSaved(upTo);
+      this.#news.fileHas(upTo);
       this.#news.saved(upTo);
       // Nothing is kept of a text that is saved whole.
       if (this.#hand.sent <= upTo) this.#now.kept = undefined;
       return undefined;
     }
-    const { id } = value.type === "job" ? value.job : value.plan;
-    this.#save.running = { id, upTo, isJob: value.type === "job" };
-    if (value.type === "plan" && !preview(value.plan)) this.#news.notSaved({ reason: "cancelled" });
+    if (value.type === "job") {
+      this.#save.running = { id: value.job.id, upTo, isJob: true };
+      return undefined;
+    }
+    const { plan } = value;
+    const before = this.#save.plan;
+    this.#save.plan = plan.id;
+    this.#save.running = { id: plan.id, upTo, isJob: false };
+    if (!preview(plan, before)) this.#news.notSaved({ reason: "cancelled" });
     return undefined;
   }
 }

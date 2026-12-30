@@ -121,10 +121,15 @@ export interface ChangedTextDeps {
   readonly byte: number;
   /** What a view before this one could not keep, as its logic broke. */
   readonly rescued?: RescuedText | undefined;
+  /** So many bytes of steps the core keeps, if that is not what the contracts say. */
+  readonly maxSteps?: number;
   /** Runs something later; the answer prevents it. */
   readonly schedule: (ms: number, run: () => void) => () => void;
-  /** Shows the plan of a save that the user has to confirm; `false`: it cannot now. */
-  readonly preview: (plan: PlanDto) => boolean;
+  /**
+   * Shows the plan of a save that the user has to confirm; `false`: it cannot now. `before`: the last one of this text, which is of no use
+   * any more and gives way if it is still shown.
+   */
+  readonly preview: (plan: PlanDto, before: string | undefined) => boolean;
   /** Something is another way than before. */
   readonly onChange: () => void;
 }

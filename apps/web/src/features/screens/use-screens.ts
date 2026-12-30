@@ -1,4 +1,4 @@
-import type { JobDto, PlanDto } from "@fdash-app/contracts";
+import type { JobDto } from "@fdash-app/contracts";
 import {
   allTabs,
   deviceKind,
@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useChangedTexts } from "../changed-texts/use-changed-texts.ts";
 import { useCoreClient } from "../core-client-context.tsx";
 import type { ShownPlan } from "../plugins/use-plan-preview.ts";
+import type { PluginOutcomes } from "../plugins/use-plugin-outcomes.ts";
 import { schedule } from "../schedule.ts";
 import type { ListLooks } from "../viewers/use-neighbours.ts";
 import type { WorkspaceStore } from "../workspace/workspace-store.ts";
@@ -41,7 +42,7 @@ export interface ScreensDeps {
   /** The plan the user is asked about now. */
   readonly preview: ShownPlan | null;
   /** Asks the user about a plan; `false`: they are asked about another one. */
-  readonly showPlan: (plan: PlanDto) => boolean;
+  readonly showPlan: PluginOutcomes["showPlan"];
   readonly openDialogs: Pick<OpenDialogs, "set">;
   readonly shell: ScreenShell;
   readonly platform: Pick<Platform, "newId" | "deviceScreen" | "onLeaving" | "onWindowSignal">;

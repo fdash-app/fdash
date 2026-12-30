@@ -314,10 +314,147 @@ describe("what happens between two answers", () => {
     const b = new Page(core, later, { view: "view2" });
     await settle();
     expect(b.notice).toBe("otherTime");
+    during(core, "steps", () => b.text.answer("discard"));
     a.type("b");
     await later.pass(1_000);
-    b.text.answer("discard");
-    await settle();
+    expect(core.refused).toEqual(["claimed"]);
     expect([core.textOf(FILE), b.text.text]).toEqual(["one\nab", "one\nab"]);
+  });
+
+  it("another view saves while the text that is kept over it goes to the core, and a letter is typed", async () => {
+    const { core, later, page: a } = await openedPage();
+    a.type("ab");
+    await later.pass(1_000);
+    const b = new Page(core, later, { view: "view2" });
+    await settle();
+    b.text.answer("editHere");
+    a.type("c");
+    await settle();
+    expect(a.notice).toBe("taken");
+    void b.text.save(true);
+    await settle();
+    core.runSaves();
+    await settle();
+    a.text.answer("keep");
+    let isSaved: Promise<boolean> | undefined;
+    during(core, "keep", () => {
+      isSaved = a.text.save(true);
+      a.type("d");
+    });
+    await later.pass(5_000);
+    core.runSaves();
+    await settle();
+    expect([await isSaved, a.notice]).toEqual([true, undefined]);
+    expect([core.read(FILE), a.text.text]).toEqual(["one\nabcd", "one\nabcd"]);
+    expect(core.refused).not.toContain("textDiffers");
+  });
+
+  it("a save ends while one step is to take the place of too many, and the next one is wanted already", async () => {
+    const opened = await openedPage();
+    const { core, later, page } = opened;
+    page.type("a");
+    void page.text.save(true);
+    await settle();
+    core.maxSteps = 100;
+    page.type("b");
+    const isSaved = page.text.save(true);
+    during(core, "keep", () => {
+      page.type("c");
+      core.runSaves();
+    });
+    await later.pass(5_000);
+    core.runSaves();
+    await settle();
+    expect([await isSaved, core.refused.includes("textDiffers"), page.notice]).toEqual([
+      true,
+      false,
+      undefined,
+    ]);
+    expect(core.read(FILE)?.startsWith("one\nab")).toBe(true);
+  });
+
+  it("the logic breaks while the file is looked at, and what was typed is still there to go on with", async () => {
+    for (const route of ["read", "discard"]) {
+      const { core, later, page } = await openedPage();
+      page.type("a");
+      await settle();
+      page.text.turn("undo");
+      await later.pass(1_000);
+      core.write(FILE, "other\n");
+      during(core, route, () => {
+        page.logic.isBroken = true;
+        page.type("x");
+        page.logic.isBroken = false;
+      });
+      page.text.lookAgain();
+      await settle();
+      expect([page.state, page.text.text, page.text.rescued?.text]).toEqual(["failed", "one\nx", "one\nx"]);
+      // The user comes back to the window.
+      page.text.lookAgain();
+      await settle();
+      expect([page.state, page.text.rescued?.text]).toEqual(["failed", "one\nx"]);
+    }
+  });
+
+  it("a text whose logic broke is discarded while its first steps go to the core", async () => {
+    for (const isLost of [false, true]) {
+      const { core, page } = await openedPage();
+      let isDiscarded: Promise<boolean> | undefined;
+      during(core, "keep", () => {
+        if (isLost) core.lostAnswers = 1;
+        page.logic.isBroken = true;
+        page.type("b");
+        isDiscarded = page.text.discard();
+      });
+      page.type("a");
+      await settle();
+      expect([await isDiscarded, core.kept.size, page.text.isUnsaved]).toEqual([true, 0, false]);
+    }
+  });
+
+  it("a text whose logic broke stays when the core cannot be reached to discard it", async () => {
+    const { core, page } = await openedPage();
+    let isDiscarded: Promise<boolean> | undefined;
+    during(core, "keep", () => {
+      core.isAway = true;
+      page.logic.isBroken = true;
+      page.type("b");
+      isDiscarded = page.text.discard();
+    });
+    page.type("a");
+    await settle();
+    expect([await isDiscarded, core.kept.size, page.text.isUnsaved]).toEqual([false, 1, true]);
+  });
+
+  it("the user saves again while the preview is open: it stays, or shows the newer plan", async () => {
+    const { core, page } = await openedPage();
+    core.hasPreview = true;
+    page.type("a");
+    void page.text.save(false);
+    await settle();
+    const [first] = page.plans;
+    void page.text.save(false);
+    await settle();
+    expect([page.shownPlan, page.notice]).toEqual([first?.id, undefined]);
+    page.type("b");
+    const isSaved = page.text.save(false);
+    await settle();
+    expect([page.shownPlan === first?.id, page.shownPlan, page.notice]).toEqual([
+      false,
+      page.plans.at(-1)?.id,
+      undefined,
+    ]);
+    core.runSaves();
+    await settle();
+    expect([await isSaved, core.read(FILE)]).toEqual([true, "one\nab"]);
+  });
+
+  it("a file that was too large is opened once it is not any more", async () => {
+    const { core, page } = await openedPage("x".repeat(256 * 1024 + 1));
+    expect(page.state).toBe("tooLarge");
+    core.write(FILE, "small\n");
+    page.text.lookAgain();
+    await settle();
+    expect([page.state, page.text.text, page.stage.shown]).toEqual(["editing", "small\n", "small\n"]);
   });
 });

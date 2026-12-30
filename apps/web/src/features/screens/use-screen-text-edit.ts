@@ -113,7 +113,7 @@ export function useScreenTextEdit(options: {
           encoding: place.encoding ?? element.encoding,
           byte: place.byte,
           schedule,
-          preview: (plan) => latest.current.changed.preview(plan),
+          preview: (plan, before) => latest.current.changed.preview(plan, before),
           onChange: texts.changed,
         });
       });

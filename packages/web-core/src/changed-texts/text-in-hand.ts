@@ -20,6 +20,7 @@ const bytesOf = (steps: readonly ChangedStepDto[]) =>
 
 export class TextInHand {
   readonly #logic: EditLogic;
+  readonly #most: number;
   #edited: TextEditedDto | undefined;
   #text = "";
   /** The number that the file on the disk stands for. */
@@ -34,8 +35,9 @@ export class TextInHand {
   #wholeFrom: number | undefined;
   #isUntaken = false;
 
-  constructor(logic: EditLogic) {
-    this.#logic = logic;
+  /** `most`: so many bytes of steps the core keeps. */
+  constructor(logic: EditLogic, most = CHANGED_STEPS_MAX_BYTES) {
+    [this.#logic, this.#most] = [logic, most];
   }
 
   /** How the text is; `undefined` until it was opened. */
@@ -82,7 +84,7 @@ export class TextInHand {
 
   /** The core will want one step in the place of all, as it keeps only so many. */
   get isTooMuch(): boolean {
-    return this.#sent.reduce((sum, { bytes }) => sum + bytes, this.unsentBytes) > CHANGED_STEPS_MAX_BYTES;
+    return this.#sent.reduce((sum, { bytes }) => sum + bytes, this.unsentBytes) > this.#most;
   }
 
   /** What the steps begin from, for the core. */
@@ -121,15 +123,15 @@ export class TextInHand {
     this.#unsent = this.#unsent.filter((step) => step.number > number);
   }
 
-  /** The file on the disk has the text as it was after this step. */
-  isSaved(number: number): void {
-    if (number <= this.#saved || number > this.last) return;
+  /** The file on the disk has the text as it was after this step. Answers whether the one step that stood for all has to be another one. */
+  isSaved(number: number): boolean {
+    if (number <= this.#saved || number > this.last) return false;
     this.#savedIn = this.#encodings.findLast((one) => one.number <= number)?.encoding ?? this.#savedIn;
     this.#saved = number;
     this.#sent = this.#sent.filter((one) => one.number > number);
     this.#edited = this.#logic.tell({ tell: "saved", number });
     // It was made from another text than the file has now.
-    if (this.#wholeFrom !== undefined && this.#wholeFrom !== number) this.sendAll();
+    return this.#wholeFrom !== undefined && this.#wholeFrom !== number;
   }
 
   /**

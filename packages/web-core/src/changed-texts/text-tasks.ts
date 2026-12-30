@@ -2,7 +2,7 @@
 import { CHANGED_TEXT_MAX_BYTES } from "@fdash-app/contracts";
 import { answered, type Refusal } from "./core-answers.ts";
 import type { CoreNews, Task, TextParts } from "./core-news.ts";
-import { discard, discardSeen } from "./discard.ts";
+import { discardOwn, discardSeen, discardUnheard } from "./discard.ts";
 import { type KeptText, TextOpener } from "./open-text.ts";
 import { type ChangedTextDeps, hasName, type TextSelection } from "./ports.ts";
 import type { SaveWanted } from "./save-wanted.ts";
@@ -68,8 +68,8 @@ export class TextTasks {
   #replace(instead: Stop | "gone", change: () => boolean): Promise<void> {
     return this.#hooks.byItself(() => {
       const now = this.#now;
-      // The user gave it up meanwhile, and that comes next.
-      if (now.isDropping) return undefined;
+      // The user gave it up meanwhile, and that comes next. Or its logic broke, and what was typed is nowhere else.
+      if (now.isDropping || now.isBroken) return undefined;
       if (now.state === "editing" && now.isUnsaved) {
         now.watched = undefined;
         if (instead === "gone") now.isGone = true;
@@ -138,13 +138,16 @@ export class TextTasks {
   }
 
   /** The core keeps nothing of this view any more. */
-  async clear(): Promise<Outcome> {
-    const now = this.#now;
-    const own = now.kept ?? now.replaces;
-    if (own === undefined) return undefined;
-    const refusal = await discard(this.#deps.client, { id: own.id, claim: own.claim });
-    if (refusal === undefined) [now.kept, now.replaces, now.unnoted] = [undefined, undefined, undefined];
-    return refusal;
+  readonly clear = (): Promise<Outcome> => discardOwn(this.#deps.client, this.#now);
+
+  /** The user gives up a text whose logic broke or that was never opened. */
+  async letGo(): Promise<Outcome> {
+    const isHeard = (this.#now.kept ?? this.#now.replaces) !== undefined;
+    const refusal = await (isHeard ? this.clear() : discardUnheard(this.#deps, this.#opener, this.#now));
+    if (refusal !== undefined) return refusal;
+    this.#now.rescued = undefined;
+    this.#hand.forget();
+    return undefined;
   }
 
   /** The user's text stays, as a change of what somebody else left. */
@@ -157,14 +160,14 @@ export class TextTasks {
       if ("refusal" in claimed && claimed.refusal.is !== "missing") return claimed.refusal;
       now.replaces =
         "refusal" in claimed ? undefined : { id: stop.id, claim: claimed.value.claim.id, isOther: true };
-      this.#hand.sendAll();
-    } else if (stop.is === "discarded") this.#hand.sendAll();
+      this.#news.oneStep();
+    } else if (stop.is === "discarded") this.#news.oneStep();
     else if (stop.bytes !== undefined) {
       [now.replaces, now.kept] = [now.kept ?? now.replaces, undefined];
       this.#hand.keepOver(stop.bytes);
+      this.#save.renumber(this.#hand.last);
     }
     [now.stop, now.isTaken, now.notSaved, now.unnoted] = [undefined, false, undefined, undefined];
-    this.#save.renumber(this.#hand.last);
     return undefined;
   }
 
@@ -301,7 +304,7 @@ export class TextTasks {
       return undefined;
     }
     // One step that took the place of all begins from the same file with another number.
-    if (file.original.sha256 !== this.#hand.edited?.saved) this.#hand.isSaved(file.original.step);
+    if (file.original.sha256 !== this.#hand.edited?.saved) this.#news.fileHas(file.original.step);
     const { running } = this.#save;
     if (running !== undefined && file.saving?.id !== running.id) this.#endOf(running.upTo);
     return undefined;
@@ -337,7 +340,7 @@ export class TextTasks {
     const now = this.#now;
     if (now.stop?.is === "changed") now.stop = undefined;
     if (number > this.#hand.saved) {
-      this.#hand.isSaved(number);
+      this.#news.fileHas(number);
       this.#news.saved(number);
       if (now.kept !== undefined) now.unnoted = number;
     }

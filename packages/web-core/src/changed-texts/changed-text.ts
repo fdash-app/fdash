@@ -37,7 +37,7 @@ export class ChangedText {
 
   constructor(deps: ChangedTextDeps) {
     this.#deps = deps;
-    this.#hand = new TextInHand(deps.logic);
+    this.#hand = new TextInHand(deps.logic, deps.maxSteps);
     this.#kept = new KeptChanges(deps, this.#hand, {
       byItself: (change) => this.#byItself(change),
       selection: () => this.#selection,

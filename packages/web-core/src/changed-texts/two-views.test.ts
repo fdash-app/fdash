@@ -1,11 +1,8 @@
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import { FILE, openedPage, Page, settle } from "./editing-bench.ts";
 
-// The page and the core know the same limit; here it is one that is reached.
-vi.mock(import("@fdash-app/contracts"), async (importOriginal) => ({
-  ...(await importOriginal()),
-  CHANGED_STEPS_MAX_BYTES: 700,
-}));
+/** A limit of the steps that is reached. */
+const MAX_STEPS = 700;
 
 /** A small generator, so that a failure can be repeated by its number. */
 const dice = (seed: number) => {
@@ -184,7 +181,12 @@ class TwoViews {
     const file = core.read(FILE) ?? "";
     this.#giveUp(file);
     this.#files.add(file);
-    for (const { text } of this.pages) this.#shown.add(text.text);
+    for (const { text } of this.pages) {
+      this.#shown.add(text.text);
+      const { notice } = text.view();
+      if (notice?.is === "notSaved" && notice.why?.includes("is not known here") === true)
+        this.#wrong.push(`the page did not know the step that it wanted to save: ${notice.why}`);
+    }
     for (const { page, texts, files } of this.#saves) {
       texts.add(page.text.text);
       files.add(file);
@@ -205,9 +207,7 @@ class TwoViews {
     const lost = [...this.#live].filter((letter) => {
       if (file.includes(letter) || kept.includes(letter)) return false;
       return !this.pages.some(
-        (page) =>
-          page.text.text.includes(letter) &&
-          (page.notice !== undefined || page.text.isAtRisk || (canWait && page.text.isUnsent)),
+        (page) => page.text.text.includes(letter) && (page.text.isAtRisk || (canWait && page.text.isUnsent)),
       );
     });
     const untrue = this.pages.filter(
@@ -215,6 +215,8 @@ class TwoViews {
     );
     return [
       ...this.#wrong,
+      // The page and the core would have to make another text of the same steps, which nothing here does.
+      ...core.refused.filter((reason) => reason === "textDiffers"),
       ...lost.map((letter) => `lost: ${letter}, ${this.#told()}`),
       ...untrue.map(({ text }) => `not said to be unsaved: ${text.text}`),
     ];
@@ -277,7 +279,7 @@ const FIRST = 1;
 
 it("whatever happens to two views, each letter is in the file, kept, or in a page that says so", async () => {
   for (let seed = FIRST; seed < FIRST + SEEDS; seed++) {
-    const views = new TwoViews(seed, await openedPage());
+    const views = new TwoViews(seed, await openedPage("one\n", { maxSteps: MAX_STEPS }));
     const told = () => [seed, views.log.join(" ")];
     for (let turn = 0; turn < TURNS; turn++) {
       await views.turn();
