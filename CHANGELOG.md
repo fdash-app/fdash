@@ -20,6 +20,10 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 - In the menu of a tab, "Open with another viewer" is now "Open with…", as it offers editors too.
 
+### Fixed
+
+- A plugin that crashed for the third time could be started once more while fdash was still switching it off.
+
 ## 0.15.0 - 2026-12-29
 
 ### Added

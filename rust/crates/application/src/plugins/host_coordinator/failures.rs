@@ -72,8 +72,12 @@ impl Hosts {
         logger.error("Plugin disabled after repeated failures", fields);
         let failures = u32::try_from(failures).unwrap_or(u32::MAX);
         let plugins = &self.deps.plugins;
-        if let Err(error) = plugins.auto_disable(plugin_id, &reason, failures).await {
-            self.not_stored("Could not store the disabled plugin", plugin_id, &error);
+        match plugins.auto_disable(plugin_id, &reason, failures).await {
+            // Once the owner enables it again it begins anew.
+            Ok(()) => self.slots().forget(plugin_id),
+            Err(error) => {
+                self.not_stored("Could not store the disabled plugin", plugin_id, &error);
+            }
         }
     }
 

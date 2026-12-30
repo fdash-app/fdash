@@ -4,10 +4,13 @@ use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use fdash_application::plugins::{PluginAdmin as _, PluginHosts as _};
+use async_trait::async_trait;
+use fdash_application::plugins::{
+    PluginAdmin as _, PluginDirectory, PluginHosts as _, PluginManager,
+};
 use fdash_application::ports::{
     DisabledBy, HOST_UNAVAILABLE, OpenMount, PluginGuestCall, PluginHelloAnswer,
-    PluginHostExitReason, PluginRegistry as _, Render, TaskSpawner as _,
+    PluginHostExitReason, PluginHostSpec, PluginRegistry as _, Render, TaskSpawner as _,
 };
 use fdash_application::testing::{
     FakePluginHostPool, default_answer, discovered, test_manifest, timed_out,
@@ -17,7 +20,7 @@ use fdash_domain::{
     UserIdentity,
 };
 use futures_util::FutureExt as _;
-use futures_util::future::join3;
+use futures_util::future::{join3, pending};
 
 use super::setup::{Hosts, IDLE_MS, Plugins, ping, reason_of, retry_after, test_mount};
 
@@ -195,6 +198,44 @@ fn disables_a_plugin_after_three_failures_within_ten_minutes() {
     hosts.run_call().unwrap_err();
     hosts.tasks.run(plugins.manager.enable("echo")).unwrap();
     hosts.run_call().unwrap();
+}
+
+/// A manager that is still storing that it switched the plugin off, or could not store it: the plugin reads as enabled.
+#[derive(Debug)]
+struct NotYetStored(Arc<PluginManager>);
+
+#[async_trait]
+impl PluginDirectory for NotYetStored {
+    fn host_spec(&self, id: &str) -> Result<PluginHostSpec, DomainError> {
+        self.0.host_spec(id)
+    }
+
+    async fn auto_disable(&self, _: &str, _: &str, _: u32) -> Result<(), DomainError> {
+        pending().await
+    }
+
+    async fn fail(&self, id: &str, reason: &str) -> Result<(), DomainError> {
+        self.0.fail(id, reason).await
+    }
+}
+
+#[test]
+fn keeps_the_backoff_while_the_disabled_plugin_is_being_stored() {
+    let Setup { plugins, .. } = setup();
+    let directory = Arc::new(NotYetStored(plugins.manager.clone()));
+    let hosts = Hosts::new(directory, plugins.logger.clone(), None);
+    for wait in [1_000, 5_000] {
+        hosts.run_call().unwrap();
+        hosts.pool.crash("echo", PluginHostExitReason::Crashed);
+        hosts.clock.advance(wait);
+    }
+    hosts.run_call().unwrap();
+    hosts.pool.crash("echo", PluginHostExitReason::Crashed);
+    hosts.tasks.settle();
+    let waiting = hosts.run_call();
+    assert_eq!(reason_of(&waiting).as_deref(), Some("restarting"));
+    assert_eq!(retry_after(&waiting), Some(5_000.0));
+    assert_eq!(hosts.pool.activated.all(), ["echo", "echo", "echo"]);
 }
 
 #[test]

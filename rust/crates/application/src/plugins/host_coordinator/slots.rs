@@ -175,7 +175,8 @@ impl HostSlots {
         health.map_or(0, |health| health.retry_at)
     }
 
-    /// Counts a failure. The number of failures when they are too many: the plugin must be disabled.
+    /// Counts a failure. The number of failures when they are too many: the plugin must be disabled. The backoff holds all
+    /// the same: until that is stored the plugin reads as enabled, and it stays so when storing fails.
     pub(super) fn failed(
         &mut self,
         plugin_id: &str,
@@ -184,13 +185,10 @@ impl HostSlots {
     ) -> Option<usize> {
         let health = self.health.entry(plugin_id.to_owned()).or_default();
         let verdict = record_failure(&health.history, now, policy);
-        if verdict.disable {
-            self.health.remove(plugin_id);
-            return Some(verdict.history.len());
-        }
+        let too_many = verdict.disable.then_some(verdict.history.len());
         health.history = verdict.history;
         health.retry_at = verdict.retry_at;
-        None
+        too_many
     }
 
     /// Counts a recycling for memory. The number of recycles when they are a streak to report.
