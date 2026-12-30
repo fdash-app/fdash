@@ -12,6 +12,7 @@ import {
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CoreClientProvider } from "../../../apps/web/src/features/core-client-context.tsx";
 import { ScreensProvider } from "../../../apps/web/src/features/screens/screens-context.ts";
+import { fakeChangedTexts } from "../../../apps/web/src/test-support/fake-changed-texts.ts";
 import { ScreenBoundary } from "../../../apps/web/src/ui/screens/screen-boundary.tsx";
 import { ScreenDrawing } from "../../../apps/web/src/ui/screens/screen-drawing.tsx";
 import { PREVIEW_PLUGIN, PreviewCore } from "./preview-core.ts";
@@ -44,6 +45,7 @@ export function PreviewScreen(props: {
     () => ({
       screenOf: () => SCREEN,
       open: new OpenScreens(() => screen),
+      changed: fakeChangedTexts(),
       input: "fine" as const,
       splits: {
         shares,

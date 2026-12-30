@@ -82,7 +82,11 @@ export const ChangedFileSchema = z.object({
   saving: z.object({ id: IdSchema, upTo: CountSchema }).optional(),
 });
 
-export const ChangedFilesSchema = z.object({ items: z.array(ChangedFileSchema) });
+export const ChangedFilesSchema = z.object({
+  items: z.array(ChangedFileSchema),
+  /** The ids of those that an open client shows now (`changedFiles.inUse`): somebody may be typing there. */
+  inUse: z.array(IdSchema),
+});
 
 const StepsSchema = z.array(ChangedStepSchema).max(MAX_STEPS_IN_REQUEST);
 
@@ -121,6 +125,11 @@ export const SaveChangedFileRequestSchema = z.object({
   claim: IdSchema,
   /** The last step to save. What was typed after it stays unsaved. */
   lastStep: CountSchema,
+  /**
+   * That of the text up to this step as the page shows it. When fdash keeps another one it writes nothing (`textDiffers`), so that no
+   * mistake in between gets into the file. A page that has no text at hand leaves it out.
+   */
+  sha256: DigestSchema.optional(),
   /** The plugin on whose screen the user saves. */
   plugin: PluginSchema,
   /** Without the preview, if the plugin may (`permissions.changes`) and nothing needs a decision. */
@@ -137,8 +146,17 @@ export const SaveChangedFileResponseSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("saved") }),
 ]);
 
-/** Without `claim` it is discarded whoever has it, as the list of unsaved changes does. */
-export const DiscardChangedFileQuery = z.object({ claim: IdSchema.optional() });
+/**
+ * Without `claim` it is discarded whoever has it, as the list of unsaved changes does. `lastStep`: only when it is still the last one, for
+ * who discards what somebody else typed and has seen it until there. Otherwise `CONFLICT` with `details.reason` `claimed`.
+ */
+export const DiscardChangedFileQuery = z.object({
+  claim: IdSchema.optional(),
+  lastStep: z
+    .string()
+    .regex(/^(?:0|[1-9][0-9]{0,15})$/)
+    .optional(),
+});
 
 /**
  * Why nothing was saved; the text is kept.

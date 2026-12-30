@@ -2,7 +2,7 @@ import type { DetachedTab, TabLuggage } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
 import { MemoryWindowHost } from "../testing/memory-window-host.ts";
 import { CLOSED_AFTER_MS, DETACH_LIMIT_MS, DetachedWindows, DRAWN_LATE_MS } from "./detached-windows.ts";
-import { NO_LUGGAGE } from "./tab-carrier.ts";
+import { NO_LUGGAGE, type PackFailure } from "./tab-carrier.ts";
 
 const tabOf = (data: unknown): DetachedTab => ({ kind: "viewer", dataVersion: 2, data });
 
@@ -14,8 +14,9 @@ function app(returned?: readonly string[]) {
   const timers = new Set<() => void>();
   const delays: number[] = [];
   const clock = { now: 0 };
-  /** What the plugin of a tab leaves for the window; `undefined`: it does not answer. */
-  let luggage: TabLuggage | undefined = NO_LUGGAGE;
+  /** What the tab leaves for the window, or why it stays. */
+  let luggage: TabLuggage | PackFailure = NO_LUGGAGE;
+  const typed = new Set<string>();
   const carried: string[] = [];
   const elsewhere: string[] = [];
   let room = true;
@@ -35,6 +36,7 @@ function app(returned?: readonly string[]) {
           carried.push(`pack ${tabId}`);
           return luggage;
         },
+        isFree: (tabId) => !typed.has(tabId),
         stay: (tabId) => void carried.push(`stay ${tabId}`),
         release: (tabId) => void carried.push(`release ${tabId}`),
       },
@@ -73,7 +75,7 @@ function app(returned?: readonly string[]) {
   const noRoom = () => {
     room = false;
   };
-  const leaves = (next: TabLuggage | undefined) => {
+  const leaves = (next: TabLuggage | PackFailure) => {
     luggage = next;
   };
   return {
@@ -90,6 +92,7 @@ function app(returned?: readonly string[]) {
     carried,
     elsewhere,
     leaves,
+    typed,
   };
 }
 
@@ -252,11 +255,26 @@ describe("DetachedWindows", () => {
 
   it("keeps the tab of a plugin that does not answer, and closes the window", async () => {
     const { host, said, timers, windows, ready, leaves, carried } = app();
-    leaves(undefined);
+    leaves("busy");
     windows.detach("t1");
     await ready();
     expect([said, host.openWindows, timers.size]).toEqual([[["stayed", "t1", "busy"]], [], 0]);
     expect(carried).toEqual(["pack t1", "stay t1"]);
+  });
+
+  it("keeps a tab with something typed that only this window has, before and after the other one opened", async () => {
+    const before = app();
+    before.leaves("unkept");
+    before.windows.detach("t1");
+    await before.ready();
+    expect([before.said, before.host.openWindows]).toEqual([[["stayed", "t1", "unkept"]], []]);
+
+    const { host, said, windows, ready, typed, tabs } = app();
+    windows.detach("t1");
+    await ready();
+    typed.add("t1");
+    host.say({ type: "shown", windowId: "w1" });
+    expect([said, host.openWindows, tabs.has("t1")]).toEqual([[["stayed", "t1", "unkept"]], [], true]);
   });
 
   it("goes on with a tab whose window went while its plugin still answered", async () => {

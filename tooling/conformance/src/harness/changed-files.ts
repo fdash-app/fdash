@@ -15,7 +15,8 @@ import {
 } from "@fdash-app/contracts";
 import { expect } from "vitest";
 import type { TestedCore } from "./core.ts";
-import { change, inMedia } from "./requests.ts";
+import type { EventClient } from "./events.ts";
+import { change, inMedia, refusal } from "./requests.ts";
 
 /** The plugins of these cases: one that may save without the preview, and one that may not. */
 const EDITOR = "editor";
@@ -90,9 +91,15 @@ export async function addSteps(
   return (await answerOf(sendSteps(core, file, steps), ChangedStepsAddedSchema)).lastStep;
 }
 
-export const sendSave = (core: TestedCore, file: ChangedFileDto, lastStep: number, plugin: string = EDITOR) =>
+export const sendSave = (
+  core: TestedCore,
+  file: ChangedFileDto,
+  lastStep: number,
+  plugin: string = EDITOR,
+  more: { readonly sha256?: string } = {},
+) =>
   change(core, "POST", `/changed-files/${file.id}/save`, {
-    ...{ claim: file.claim.id, lastStep, plugin, directly: true },
+    ...{ claim: file.claim.id, lastStep, plugin, directly: true, ...more },
   });
 
 export const saveChanges = (...save: Parameters<typeof sendSave>): Promise<SaveChangedFileResponseDto> =>
@@ -110,6 +117,10 @@ export const changesOf = (core: TestedCore, id: string): Promise<ChangedFileCont
 
 export const allChanges = async (core: TestedCore): Promise<readonly ChangedFileDto[]> =>
   (await answerOf(core.request("/changed-files"), ChangedFilesSchema)).items;
+
+/** The ids of those that a client shows. */
+export const changesInUse = async (core: TestedCore): Promise<readonly string[]> =>
+  (await answerOf(core.request("/changed-files"), ChangedFilesSchema)).inUse;
 
 /** The text that a view gets that goes on with the file: the original with every step. */
 export async function keptText(core: TestedCore, id: string): Promise<string> {
@@ -148,3 +159,20 @@ export async function ageChanges(core: TestedCore, days: number, ids?: readonly 
 }
 
 export const onDisk = (core: TestedCore, name: string) => readFile(join(core.media, name), "utf8");
+
+/** What the refusal of a conflict says of it. */
+export const conflict = async (response: Response, reason: string) => {
+  const { details } = await refusal(response, 409, "CONFLICT");
+  expect(details).toMatchObject({ reason });
+  return details;
+};
+
+/** The end of a save as every view hears it. */
+export const ended = (events: EventClient, file: ChangedFileDto, id?: string) =>
+  events.next(
+    "changedFile.changed",
+    ({ payload }) =>
+      payload.file.id === file.id &&
+      (payload.savedUpTo !== undefined ||
+        (payload.notSaved !== undefined && payload.notSaved.id === (id ?? payload.notSaved.id))),
+  );

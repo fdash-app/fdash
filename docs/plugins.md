@@ -1228,7 +1228,8 @@ wrap.set(false); // in a handler, as any other change
 | `textField`, `numberField`, `checkbox`, `select`   | Fields. `multiline`, `suggestions`, `mixed` for several values, `onSubmit` for [Enter](#shortcuts)                                                                                |
 | `snippets`                                         | Texts that go into a field at its cursor, such as `{artist}` of a template                                                                                                        |
 | `textView`                                         | A text of any size to scroll, search and follow ([Texts in a screen](#texts-in-a-screen))                                                                                         |
-| `textPlace`                                        | Where the user is in a `textView`, in a line, a bar or anywhere else                                                                                                              |
+| `textEdit`                                         | The text of a file to edit ([Texts to edit](#texts-to-edit))                                                                                                                      |
+| `textPlace`                                        | Where the user is in a `textView` or a `textEdit`, in a line, a bar or anywhere else                                                                                              |
 | `filter`                                           | A few choices that all show, each with a count; above seven a `select` is easier to read. Without any choice it is left out                                                       |
 | `table`                                            | Rows and columns; measured with 100,000 rows, more may be slow                                                                                                                    |
 | `cards`                                            | Things to choose from with a picture and more to say; the keys 1 to 9 choose                                                                                                      |
@@ -1694,8 +1695,7 @@ same file types, extensions and MIME types (since plugin API 0.7.2). A page cann
   the viewer as it was. While no editor is installed fdash shows nothing of editing.
 - In a viewer's tab the editor takes the viewer's place, at the place of the file that the user had in its text; you do nothing for it.
   There F3 shows the viewer, and F4 goes back to the list.
-- Your screen does not yet get a file that it may change: it shows the file as a viewer does. Keeping what is typed and saving it come
-  in a later version ([ADR-0061](adr/0061-editors-are-plugins-over-a-changed-file.md)).
+- What the user edits in it is [`ui.textEdit`](#texts-to-edit). fdash keeps it and saves it; your screen says what stands around it.
 
 ### Held keys
 
@@ -1776,6 +1776,44 @@ return () => [
 - In Rust it is the same with `text_view(&text)` and `ui.text_view(label, &view)`; a handler answers what it does with the view.
 - fdash keeps the place in each text with the tab: it is there again after the page was loaded again. Save what your screen opened: `savedState`.
 
+### Texts to edit
+
+`ui.textEdit` is the text of a file that the user edits. fdash does what every editor needs: it keeps what is typed, also when the tab, your plugin or fdash itself ends,
+undoes it, saves the file, marks the tab, asks before it closes and never writes over what somebody else changed. You say what stands around the text (since plugin API 0.7.2).
+
+```ts
+import { textEdit, ui, viewerScreen } from "@fdash-app/plugin-sdk/screen";
+import { openText } from "@fdash-app/plugin-sdk/server";
+
+export const draft = viewerScreen(({ file }) => {
+  const edit = textEdit(openText(file));
+  return () => [
+    ui.header([
+      ui.title(file.displayName),
+      ui.button("Undo", edit.undo, { shortcut: "undo" }),
+      ui.button("Redo", edit.redo, { shortcut: "redo" }),
+      ui.button("Save", edit.save, { shortcut: "save", style: "primary" }),
+    ]),
+    ui.textEdit(edit, { label: file.displayName, wrap: true }),
+    ui.line([ui.textPlace(edit), ui.text(edit.isSaving ? "Saving" : edit.isChanged ? "Changed" : "")]),
+  ];
+});
+```
+
+- **Your plugin never gets what is typed,** only facts: `edit.isChanged`, `isSaving`, `canUndo`, `canRedo`, `encoding`, `lineEnd`, `hasMixedLineEnds`, `line`, `column`, `size`, `search` and `problem`. The screen is drawn
+  again when one of them changes. What is saved you can read as every file.
+- **What is done with it** (`save`, `saveDirectly`, `undo`, `redo`, `toUtf8` and those of a view: `findNext`, `findPrevious`, `stopSearch`, `goToEnd`) goes to a button as it is, without calling it. Then fdash does it at once, also while your plugin
+  is busy or away. fdash disables such a button itself while it would do nothing, so write no `disabled` for that: what you know of the text is always a moment old. `goToLine(line)`, `goTo(byte)` and `select` are there as in `ui.textView`.
+- **`save` shows the preview** as every plan does. `saveDirectly` leaves it out, with `"permissions": { "changes": "direct" }` ([Changes without the preview](#changes-without-the-preview)). Your screen's `shortcuts` in the manifest name the keys: `{ "id": "save", "title": "Save", "keys": ["Ctrl+S"] }`. `undo` and `redo` are fdash's own names, with their keys.
+- **fdash speaks to the user itself,** in a line above the text: another tab or window edits the file ("Edit here"), the file changed meanwhile ("Load the new version", "Keep my text"), there are unsaved changes from another time ("Continue",
+  "Discard"), the encoding lacks a letter ("Change to UTF-8"), the text was not saved and why, fdash cannot be reached. Say none of it again.
+- `edit.state` is `editing`, or why the text is only read: `elsewhere` (another tab or window has it), `readOnly` (you gave `readOnly`) or `tooLarge` (over 256 KiB). It is `undefined` until the text is there. A text that is only read by your wish or for its size is that of `ui.textView`.
+- `wrap`, `readOnly`, `encoding` and `search` take a value or a `State`. `readOnly` and another `encoding` take effect once nothing is unsaved.
+- A text keeps its encoding and its line ends: only what was changed is written, and Enter writes the line end that the file has most of. `toUtf8` is for the user who wants it otherwise.
+- Tab writes a tab, Shift+Tab leaves the text. The keys of a text field are the browser's in it (Ctrl+C, Ctrl+A, the arrows); function keys, Escape and the shortcuts of your manifest stay fdash's and yours.
+- Only the text of a file can be edited, not one of your own.
+- In Rust it is `text_edit(&open_text(&file))` and `ui.text_edit("Notes", &self.edit)`, with `ui.button("Save").does(self.edit.save())` and `self.edit.is_changed()`.
+
 ### Limits
 
 | What                                                                               | At most                    |
@@ -1790,6 +1828,7 @@ return () => [
 | `savedState`; `remembered` of a screen, for each kind of device                    | 16 KiB; 16 KiB             |
 | Files that `viewer.around()` knows on each side                                    | 50                         |
 | A text of your own in `ui.textView`                                                | 256 KiB in UTF-8           |
+| A file that `ui.textEdit` opens to edit; the text it grows to                      | 256 KiB; 512 KiB           |
 | Files with a listener; opened or read at once (more wait up to 10 s, then fail)    | 32; 8                      |
 
 Only the rows in view are sent, so a long table is no matter; a long list of texts is, and so is a task that gets thousands of paths. Let the task find them itself, or
@@ -1878,6 +1917,7 @@ expect(test.kv.get("name")).toBe("Grace");
 - `file: "notes/a.txt"` opens a `viewerScreen` with a file of the harness, and `list` says which files the user sees around it, in their order. Without it these are
   all files of the folder by name. `changeList(files)` is another order or filter.
 - `onCall` answers what the screen asks of fdash, such as `chooseFiles`; what it throws the screen gets as an error.
+- `seeText({ place: 40 })` and `seeEdit({ isChanged: true, line: 2 })` say how a text on the screen is, as fdash would. What the screen itself did with a text is in `test.calls`; what a button does with it stands at the button (`act`).
 - `openScreen(greeting, { state: test.state })` is the screen after a restart, and with `remembered: test.remembered` it is opened again later. No test waits for a clock: `pass(ms)`.
 
 ### In Rust

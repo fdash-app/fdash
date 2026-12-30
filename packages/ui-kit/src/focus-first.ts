@@ -18,7 +18,7 @@ export function focusFirst(view: HTMLElement): void {
   const isNextInLine = control?.matches("button") === true && first("button") !== control;
   const element =
     first("[data-autofocus]") ??
-    first("[role=grid], [role=treegrid], [role=document][tabindex='0']") ??
+    first("[role=grid], [role=treegrid], [role=document][tabindex='0'], [data-text-edit]") ??
     (isNextInLine ? undefined : control) ??
     view;
   element.focus({ preventScroll: true });

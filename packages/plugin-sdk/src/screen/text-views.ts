@@ -1,6 +1,6 @@
 import type { ScreenMessage } from "@fdash-app/contracts";
+import { type AnyTextView, CANCELLED, drawing, type InnerView, innerView } from "./any-text-view.ts";
 import { OvertakenError } from "./overtaken-error.ts";
-import { CANCELLED, drawing, type InnerView, innerView, type TextView } from "./text-view.ts";
 import type { UiCalls } from "./ui-calls.ts";
 
 /** The views of texts that a screen shows. */
@@ -8,7 +8,7 @@ export class TextViews {
   readonly #calls: UiCalls;
   readonly #onAct: () => void;
   /** Counted in the order they were shown first, so an opened again screen gives the same view the same number. */
-  readonly #numbers = new WeakMap<TextView, number>();
+  readonly #numbers = new WeakMap<AnyTextView, number>();
   #count = 0;
   #shown = new Map<number, InnerView>();
   /** Those with something that waits to be sent. */
@@ -22,16 +22,16 @@ export class TextViews {
     this.#onAct = onAct;
   }
 
-  readonly numberOf = (view: TextView): number => {
+  readonly numberOf = (view: AnyTextView): number => {
     const known = this.#numbers.get(view);
     if (known !== undefined) return known;
     this.#count += 1;
     this.#numbers.set(view, this.#count);
     const own = innerView(view);
-    own.onAct = () => {
+    own.listen(() => {
       this.#acting.add(own);
       this.#onAct();
-    };
+    });
     return this.#count;
   };
 
@@ -39,7 +39,7 @@ export class TextViews {
   readonly drawing = drawing;
 
   /** These are on the screen that is told next; what waited for them goes with it. */
-  drawn(views: Iterable<TextView>): void {
+  drawn(views: Iterable<AnyTextView>): void {
     this.#shown = new Map();
     for (const view of views) {
       const number = this.numberOf(view);
@@ -68,7 +68,7 @@ export class TextViews {
     });
   }
 
-  heard({ view, news, problem }: Extract<ScreenMessage, { type: "textView" }>): void {
-    this.#shown.get(view)?.hear(news, problem);
+  heard({ view, ...heard }: Extract<ScreenMessage, { type: "textView" }>): void {
+    this.#shown.get(view)?.hear(heard);
   }
 }

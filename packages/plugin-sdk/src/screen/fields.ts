@@ -1,4 +1,5 @@
 import type { ScreenIcon } from "@fdash-app/contracts";
+import { keyActOf } from "./any-text-view.ts";
 import { type NumberRange, toNumber } from "./numbers.ts";
 import {
   type Describer,
@@ -11,7 +12,6 @@ import {
 } from "./part.ts";
 import type { ShowOptions } from "./show.ts";
 import { type NeedsValue, needsValue } from "./state.ts";
-import { keyActOf } from "./text-view.ts";
 import { defined, flag } from "./wire.ts";
 
 export interface FieldOptions extends PartOptions {
@@ -83,7 +83,7 @@ export const textField = (
         // JavaScript has no types to refuse it.
         if (repeats === true && onSubmit === undefined)
           throw new Error(`The field '${label}' has \`repeats\`, but no \`onSubmit\` to run again`);
-        const enter = keyActOf(onSubmit);
+        const enter = keyActOf(onSubmit, (view) => to.numberOf(view));
         const own = defined({
           ...common(id, to, label, value, options),
           placeholder,
@@ -93,7 +93,7 @@ export const textField = (
           kind,
           maxLength,
           submits: flag(onSubmit !== undefined && enter === undefined),
-          act: enter && { view: to.numberOf(enter.view), do: enter.do },
+          act: enter,
           repeats: flag(repeats),
           shortcut,
           snippets,

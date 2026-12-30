@@ -25,6 +25,8 @@ pub struct SaveRequest {
     pub plugin_id: String,
     /// Without the preview, if that may be.
     pub is_direct: bool,
+    /// The SHA-256 of the text that the view shows for that step, if it says so.
+    pub shown: Option<[u8; 32]>,
 }
 
 /// What became of a save.
@@ -74,6 +76,14 @@ impl SaveChangedFile {
                 message,
                 [("lastStep", last.into())],
             ));
+        }
+        if let Some(shown) = request.shown
+            && up_to >= file.original.step
+            && sha256(&files.text_of(&file, up_to).await?) != shown
+        {
+            // Whoever is wrong here, the file stays as it is.
+            let message = "What fdash keeps is not the text that is shown";
+            return Err(conflict("textDiffers", message, []));
         }
         let Some(file) = files.settled(file).await? else {
             return Ok(SaveOutcome::Saved);

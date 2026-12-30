@@ -126,6 +126,11 @@ export async function buildScreensPlugin(folder, when) {
   await writeFile(join(folder, "assets", "logo-dark.svg"), logo("#f2f2f2"));
 }
 
+const EDITOR_KEYS = [
+  { id: "save", title: "Save", keys: ["Ctrl+S"] },
+  { id: "saveNow", title: "Save without the preview", keys: ["Ctrl+Shift+S"] },
+];
+
 /** An editor of `.lines` files, a plugin of its own: with it fdash offers "Edit" for them. */
 export async function buildEditorPlugin(folder) {
   const screen = "sample-editor.draft";
@@ -133,9 +138,9 @@ export async function buildEditorPlugin(folder) {
     ...{ id: "sample-editor", name: "Sample editor", version: "1.0.0", api: "^0.7.2" },
     entry: { server: "server.js" },
     capabilities: { requires: ["screens"], uses: [] },
-    permissions: { fs: "read", network: [] },
+    permissions: { fs: "read", network: [], changes: "direct" },
     contributes: {
-      screens: [{ id: screen, title: "Draft" }],
+      screens: [{ id: screen, title: "Draft", shortcuts: EDITOR_KEYS }],
       editors: [
         {
           ...{ id: "sample-editor.lines", title: "Line editor", screen },

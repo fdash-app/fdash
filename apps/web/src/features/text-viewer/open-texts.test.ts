@@ -7,7 +7,7 @@ import { OwnTextSource } from "../../infrastructure/text-logic/own-text-source.t
 import { TextLogic } from "../../infrastructure/text-logic/text-logic.ts";
 import type { TextAnswers } from "../../infrastructure/text-logic/text-source.ts";
 import { FakeTextLogic } from "../../test-support/fake-text-logic.ts";
-import { type OpenText, openText } from "./open-texts.ts";
+import { closeText, type OpenText, openText } from "./open-texts.ts";
 
 const OWNER = { onPlace: () => undefined, onBroken: () => undefined };
 const FILE = {
@@ -122,4 +122,11 @@ it("leaves the newer text of a tab alone when an older one comes after it", asyn
   go();
   await older;
   expect(newer.session.isEnded).toBe(false);
+});
+
+it("ends in the place where its file is edited, so that the reader opens it anew afterwards", async () => {
+  const read = await open("a");
+  closeText({ tabId: "a" });
+  expect(read.session.isEnded).toBe(true);
+  expect(await open("a")).not.toBe(read);
 });

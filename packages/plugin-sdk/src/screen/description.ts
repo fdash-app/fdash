@@ -7,6 +7,7 @@ import {
   type ScreenMessageType,
   type ScreenRow,
 } from "@fdash-app/contracts";
+import type { AnyTextView } from "./any-text-view.ts";
 import { Arrangements } from "./arrangements.ts";
 import {
   type AtCell,
@@ -21,14 +22,13 @@ import {
   type Parts,
   type ShortcutHandler,
 } from "./part.ts";
-import type { TextView } from "./text-view.ts";
 
 /** What outlives the single drawing: how presses go, and what the user interface wants of tables. */
 export interface Known
   extends Pick<Describer, "pressState" | "refusal" | "window" | "sort" | "sorter" | "nameOf" | "isClosing"> {
   /** What stands above everything: until it is over, or until the user puts it away. */
   readonly banners: readonly TopBanner[];
-  readonly numberOf: (view: TextView) => number;
+  readonly numberOf: (view: AnyTextView) => number;
 }
 
 /** A button, or with `action` those of the rows of a table. */
@@ -50,7 +50,7 @@ export class Description implements Describer {
   readonly elements = new Map<string, ScreenElement>();
   readonly tables = new Map<string, RowsInView>();
   /** The views of texts, by the elements that show them. */
-  readonly views = new Map<TextView, string>();
+  readonly views = new Map<AnyTextView, string>();
   /** What the log tells the author, by what it is about. */
   readonly advice = new Map<string, string>();
   readonly #listeners = new Map<string, Listener>();
@@ -119,17 +119,15 @@ export class Description implements Describer {
     this.elements.set(element.id, now);
   }
 
-  view(view: TextView, id: string): number {
+  view(view: AnyTextView, id: string): number {
     if ((this.views.get(view) ?? id) !== id)
-      throw new Error(
-        "A view of a text stands in one place; `textView(text)` makes another one of the same text",
-      );
+      throw new Error("A view of a text stands in one place; make another one of the same text");
     this.views.set(view, id);
     return this.#known.numberOf(view);
   }
 
   /** The number of a view, wherever that stands. */
-  numberOf(view: TextView): number {
+  numberOf(view: AnyTextView): number {
     return this.#known.numberOf(view);
   }
 
@@ -297,7 +295,7 @@ export class Description implements Describer {
 
 /** The element with the key by which `focus` finds it. */
 function withKey(element: ScreenElement, key: string): ScreenElement {
-  if (element.type === "textView") return { ...element, key };
+  if (element.type === "textView" || element.type === "textEdit") return { ...element, key };
   return isField(element) ? { ...element, keyed: true, key } : element;
 }
 

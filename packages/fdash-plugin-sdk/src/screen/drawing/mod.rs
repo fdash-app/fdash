@@ -111,9 +111,9 @@ impl Drawing {
         match shown.find(|(_, known, _)| *known == number) {
             None => self.views.push((view.clone(), number, id.to_owned())),
             Some((_, _, place)) if place == id => {}
-            Some(_) => self.fail(
-                "A view of a text stands in one place; `text_view(&text)` makes another one of the same text",
-            ),
+            Some(_) => {
+                self.fail("A view of a text stands in one place; make another one of the same text")
+            }
         }
         number
     }
@@ -181,7 +181,10 @@ impl Drawing {
             if is_field(says.get("type")) {
                 says.insert("keyed".to_owned(), true.into());
                 says.insert("key".to_owned(), key.into());
-            } else if says.get("type").is_some_and(|kind| kind == "textView") {
+            } else if says
+                .get("type")
+                .is_some_and(|kind| kind == "textView" || kind == "textEdit")
+            {
                 says.insert("key".to_owned(), key.into());
             }
         }

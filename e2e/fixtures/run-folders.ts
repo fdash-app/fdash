@@ -14,7 +14,7 @@ export const E2E_PORT = Number(process.env.FDASH_E2E_PORT ?? 18081);
 export const PLUGIN_REPOSITORY = `http://127.0.0.1:${E2E_PORT + 10_000}/fdash-plugins.json`;
 
 /** Everything one run writes, by port, so runs side by side never share a file. */
-const RUN = resolve(".test-tmp/e2e", String(E2E_PORT));
+export const RUN = resolve(".test-tmp/e2e", String(E2E_PORT));
 
 /** The browsing specs' fixed tree (roots `media` and `archive`). */
 export const SMOKE_ROOT = resolve(RUN, "root");

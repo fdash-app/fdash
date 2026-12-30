@@ -35,7 +35,7 @@ export interface ViewersView {
   /** The menu of the tab for its header, in a window that has no strip to open it from. */
   readonly menu?: FrameMenu;
   /** How numbers and sizes are written. */
-  readonly formats: Pick<Formatters, "size" | "count">;
+  readonly formats: Pick<Formatters, "size" | "count" | "date">;
   /** Whether a tab is still open; `onTabs` tells of every change. */
   readonly hasTab: (tabId: string) => boolean;
   readonly onTabs: (listener: () => void) => () => void;
@@ -80,7 +80,7 @@ export function tabsOf(
   store: WorkspaceStore,
 ): Pick<ViewersView, "textPlace" | "fileLeft" | "hasTab" | "onTabs"> {
   return {
-    hasTab: (tabId) => findTab(store.getState(), tabId) !== undefined,
+    hasTab: store.hasTab,
     onTabs: store.subscribe,
     textPlace: (tabId, element, path) => {
       const tab = findTab(store.getState(), tabId);

@@ -1,4 +1,4 @@
-import { API_PREFIX, API_VERSION, type VfsPathDto } from "@fdash-app/contracts";
+import { API_PREFIX, API_VERSION, type VfsPathDto, type WsClientMessage } from "@fdash-app/contracts";
 import {
   type CoreSignal,
   type EventSequence,
@@ -21,6 +21,11 @@ export function eventsUrl(pageUrl: string, baseUrl = ""): string {
   url.hash = "";
   return url.href;
 }
+
+type InUse = Exclude<WsClientMessage, { readonly type: "hello" }>;
+
+/** The most that the core takes in one message. */
+const MOST_IN_USE = 200;
 
 /** The parts of a browser `WebSocket` the stream uses (a fake in tests). */
 export interface SocketLike {
@@ -56,7 +61,8 @@ export class BrowserEventStream implements EventStream {
   #sequence: EventSequence = INITIAL_EVENT_SEQUENCE;
   #attempt = 0;
   #timer: unknown;
-  #mountsInUse: readonly VfsPathDto[] = [];
+  /** What this client shows, one message of each type. */
+  readonly #inUse = new Map<InUse["type"], { readonly message: InUse; readonly isEmpty: boolean }>();
   #ready = false;
   #stopWakeUp: (() => void) | undefined;
 
@@ -69,8 +75,16 @@ export class BrowserEventStream implements EventStream {
   }
 
   reportMountsInUse(paths: readonly VfsPathDto[]): void {
-    this.#mountsInUse = paths;
-    if (this.#ready) this.#sendMounts();
+    this.#report({ type: "mounts.inUse", paths: [...paths] }, paths.length === 0);
+  }
+
+  reportChangedFilesInUse(ids: readonly string[]): void {
+    this.#report({ type: "changedFiles.inUse", ids: ids.slice(0, MOST_IN_USE) }, ids.length === 0);
+  }
+
+  #report(message: InUse, isEmpty: boolean): void {
+    this.#inUse.set(message.type, { message, isEmpty });
+    if (this.#ready) this.#send(message);
   }
 
   subscribe(listener: (signal: CoreSignal) => void): () => void {
@@ -116,17 +130,17 @@ export class BrowserEventStream implements EventStream {
     }
     if (outcome.versions !== undefined) {
       this.#attempt = 0;
-      // The server forgets a connection's mounts when it ends: report them again after `welcome`.
+      // The server forgets what a connection showed when it ends: report it again after `welcome`.
       this.#ready = true;
-      if (this.#mountsInUse.length > 0) this.#sendMounts();
+      for (const { message, isEmpty } of this.#inUse.values()) if (!isEmpty) this.#send(message);
       this.#emit({ type: "connection", connected: true });
       for (const listener of this.#versionListeners) listener(outcome.versions);
     }
     for (const signal of outcome.signals) this.#emit(signal);
   }
 
-  #sendMounts(): void {
-    this.#socket?.send(JSON.stringify({ type: "mounts.inUse", paths: this.#mountsInUse }));
+  #send(message: InUse): void {
+    this.#socket?.send(JSON.stringify(message));
   }
 
   #scheduleReconnect(): void {

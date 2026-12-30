@@ -9,6 +9,7 @@ import {
   leftIn,
   type TextPlace,
   type TextPlaceOf,
+  withoutViews,
   withTextPlace,
 } from "./stored-text-places.ts";
 import type { KindTab } from "./tab-kind.ts";
@@ -30,6 +31,14 @@ export function textPlaceIn(tab: KindTab | undefined, of: TextPlaceOf): LeftText
 /** How the text of a file was left last in this tab, whichever element showed it. */
 export function fileLeftIn(tab: KindTab | undefined, path: VfsPathDto): LeftText {
   return lastLeftIn(placesIn(tab), path);
+}
+
+/** What a tab that is duplicated gives its copy, which edits its texts in views of its own. */
+export function duplicatedKind(tab: KindTab): KindTab {
+  const [page, viewer] = [pageData(tab), viewerData(tab)];
+  if (page?.texts !== undefined) return withPage({ ...page, texts: withoutViews(page.texts) });
+  if (viewer?.texts !== undefined) return withViewer({ ...viewer, texts: withoutViews(viewer.texts) });
+  return { kindId: tab.kindId, kindData: tab.kindData };
 }
 
 export function keepTextPlace(

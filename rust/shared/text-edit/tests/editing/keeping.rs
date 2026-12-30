@@ -1,6 +1,6 @@
 //! Saves, a restart, a file that another program changed.
 
-use fdash_file_changes::Changes;
+use fdash_file_changes::{Changes, sha256};
 use fdash_text_edit::{EditStep, EditedText};
 
 use super::support::{charset, input, open, text, type_in};
@@ -63,6 +63,42 @@ fn a_restored_text_goes_on_with_undo_groups_and_encoding() {
 }
 
 #[test]
+fn a_letter_and_its_byte_name_the_same_place() {
+    let edited = open("utf-8", "\u{feff}aé\r\nb".as_bytes());
+    for (unit, byte) in [(0, 3), (1, 4), (2, 6), (3, 8), (4, 9)] {
+        assert_eq!(edited.byte_of(unit), byte);
+        assert_eq!(edited.unit_at(byte), unit);
+    }
+    assert_eq!((edited.unit_at(0), edited.unit_at(99)), (0, 4));
+    assert_eq!(edited.byte_of(99), 9);
+}
+
+#[test]
+fn a_file_is_found_among_the_texts_that_were() {
+    let mut edited = open("utf-8", b"a");
+    type_in(&mut edited, "b");
+    let saved = edited.last_number();
+    type_in(&mut edited, "c");
+    let last = edited.last_number();
+    for (file, step) in [
+        ("a", Some(0)),
+        ("ab", Some(saved)),
+        ("abc", Some(last)),
+        ("abX", None),
+    ] {
+        assert_eq!(edited.step_of(file.as_bytes(), 0), step);
+    }
+    // An older text of its own is not that of a later save.
+    edited.saved(saved).unwrap();
+    assert_eq!(edited.step_of(b"a", saved), None);
+    assert_eq!(edited.step_of(b"ab", saved), Some(saved));
+    for (number, then) in [(0, "a"), (saved, "ab"), (edited.last_number(), "abc")] {
+        assert_eq!(edited.digest_after(number), Some(sha256(then.as_bytes())));
+    }
+    assert_eq!(edited.digest_after(99), None);
+}
+
+#[test]
 fn one_step_stands_for_all_since_the_save() {
     let mut edited = open("utf-8", b"one two three");
     input(&mut edited, "one 2 three", 5);
@@ -85,8 +121,10 @@ fn a_text_kept_over_a_foreign_change_is_one_step_and_undo_leads_to_the_file() {
     let mut edited = open("windows-1250", b"a\r\nb\r\n");
     input(&mut edited, "a\nmine→\nb\n", 7);
     let theirs = b"a\r\nb\r\ntheirs\n";
+    let last = edited.last_number();
     let step = edited.keep_over(theirs.to_vec()).unwrap();
-    assert_eq!(in_core(theirs, 0, &[step]), edited.bytes());
+    assert_eq!(step.step.number, last + 1);
+    assert_eq!(in_core(theirs, last, &[step]), edited.bytes());
     assert_eq!(text(&edited), "a\nmine→\nb\n");
     assert_eq!(edited.lacking(), ['→']);
     edited.undo().unwrap();

@@ -76,7 +76,13 @@ export function blocksOf(
 }
 
 /** What may stand beside a splitter in a column: parts with a height of their own that scroll by themselves. */
-const MOVABLE: ReadonlySet<ScreenElement["type"]> = new Set(["row", "column", "table", "textView"]);
+const MOVABLE: ReadonlySet<ScreenElement["type"]> = new Set([
+  "row",
+  "column",
+  "table",
+  "textView",
+  "textEdit",
+]);
 
 /** The least height of a part that the user makes smaller, unless the author says so. */
 const LEAST_DOWN = 6;
@@ -111,6 +117,7 @@ export function fills(screen: ScreenDescription, id: string): boolean {
 const FILLING: ReadonlySet<ScreenElement["type"]> = new Set([
   "table",
   "textView",
+  "textEdit",
   "details",
   "spacer",
   "splitter",

@@ -19,6 +19,11 @@ export async function stayWhenAsked(page: Page, leaving: () => Promise<void>): P
   expect(await asked).toBe("beforeunload");
 }
 
+/** The user wants to load the page again, and stays when the browser asks. */
+export const stayInsteadOfReload = (page: Page): Promise<void> =>
+  // Playwright's own reload waits for a page that never comes.
+  stayWhenAsked(page, () => page.evaluate("location.reload()"));
+
 /** The page goes without a question. */
 export async function goWithoutQuestion(page: Page, leaving: () => Promise<void>): Promise<void> {
   const asked: string[] = [];

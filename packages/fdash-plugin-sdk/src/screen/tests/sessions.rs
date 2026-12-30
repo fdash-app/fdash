@@ -121,6 +121,11 @@ fn reader() {
 }
 
 #[test]
+fn draft() {
+    replay::<samples::draft::Draft>("draft");
+}
+
+#[test]
 fn rename() {
     replay::<samples::rename::Rename>("rename");
 }

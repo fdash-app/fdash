@@ -94,6 +94,8 @@ export interface CoreClient extends RouteCalls {
   onServerVersions(listener: (versions: ServerVersions) => void): void;
   /** The locations inside mounts the tabs show (`mounts.inUse`), sent again after a reconnect. */
   reportMountsInUse(paths: readonly VfsPathDto[]): void;
+  /** The kept changed files that this window edits (`changedFiles.inUse`), sent again after a reconnect. */
+  reportChangedFilesInUse(ids: readonly string[]): void;
   /**
    * Lists a whole folder in parts (ADR-0057): `onItem` gets every line of the answer as it comes. It is complete only
    * after `end` or `same`; an answer that was cut off has neither.

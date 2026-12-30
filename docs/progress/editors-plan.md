@@ -21,7 +21,7 @@ of 0.15.0 and corrected on 2026-12-29. Steps 1 to 3 are built.
 | 3    | 5   | **Edit (F4)**                                                                                                             | M    | nothing        | F4 and its key in the bar once an editor is there                    | yes           |
 | 3    | 7a  | **The crate `file-changes`**                                                                                              | S    | nothing        | nothing                                                              | yes           |
 | 4    | 7b  | **Changed files in the core** and the save                                                                                | L    | 2, 7a          | nothing                                                              | no            |
-| 5    | 8a  | **The editable text,** a text area, web app and both SDKs                                                                 | L    | 7b             | nothing                                                              | no            |
+| 5    | 8a  | **The editable text,** a text area, web app and both SDKs (done)                                                          | L    | 7b             | nothing                                                              | no            |
 | 6    | 9   | **The text editor** as a plugin in Rust. **Gate:** the owner's yes to the look, on a computer and on a phone              | M    | 3, 5, 8a       | F4 edits texts up to 256 KiB                                         | with a review |
 | 7    | 9b  | **Replace**                                                                                                               | S    | 9              | replace, replace all                                                 | yes           |
 | any  | 6   | **Trial of typing** into an editable region on the owner's phones. **Gate** for 8b alone                                  | S    | nothing        | nothing                                                              | the page, yes |
@@ -80,7 +80,19 @@ Opening, and the median time from a key to the painted letter, in ms:
 - The region was a `contenteditable="plaintext-only"` with a `div` for a line, in blocks of 1,000 lines with `content-visibility`.
 - Finding the difference after a key took 3 ms (median) for 256 KiB on the "phone".
 - A hidden copy of the text with the same width gives the exact place of a character in a text area: 24 ms on the computer, 95 ms on the "phone" for 250 KB. Chromium does not scroll to a selection that a script sets.
-- Not measured: what a save costs from the key to "Saved", Safari, Firefox, a real phone.
+- **As built** (step 8a, 2026-12-30, headless Chromium on Windows, the debug build of the core; medians of 5 openings, 15 keys, 5 saves), in ms. "Phone" is the processor slowed four times.
+
+| Size                               | 8 KiB     | 64 KiB    | 256 KiB       |
+| ---------------------------------- | --------- | --------- | ------------- |
+| F4 to the painted text, first time | 52        | 65        | 206           |
+| F4 to the painted text, median     | 56        | 86        | 524           |
+| A key                              | 10        | 11        | 10            |
+| Ctrl+Shift+S to saved              | 60        | 62        | 59            |
+| "Phone": opening first / median    | 160 / 173 | 297 / 422 | 1,167 / 3,059 |
+| "Phone": a key / a save            | 18 / 156  | 23 / 186  | 38 / 181      |
+
+- A long text that is opened again soon takes longer each time, until the browser cleans up: Chromium does so with a bare text area on an empty page too (256 KiB: 124, 469, 809, ... ms). Going back to a text that is still open takes 9 to 13 ms.
+- Not measured: Safari, Firefox, a real phone.
 
 ## Step 5: Edit (F4)
 
@@ -158,6 +170,9 @@ An event `changedFile.changed` (the file without its text, saved up to, why not,
 
 **What:** `ui.textEdit` / `text_edit(&file)`, an element that edits an opened file; read-only it is the text view of today.
 
+**Done.** Where it was built otherwise than planned: the state of a changed text is a folder, `packages/web-core/src/changed-texts/` ([Changed files](../architecture/changed-files.md) "The page"), used by `screens/`; the lines over the text and the question at closing are here already, not in step 9; `toUtf8` is an act beside the others;
+the first steps go to the core at once, not after a second; Shift+Tab leaves the text, as Alt+F10 does only where there are two panels; fdash itself disables the buttons of save, undo, redo and "to UTF-8". Not built: a button "View" at a text that is too large, which shows read-only right below.
+
 - **Contracts:** `screens/screen-text.ts`: the element (file, wrap, read-only); its facts for the plugin (changed, can undo, can redo, encoding, line ends, line and column, too large, elsewhere), sent as those of the text view and never with text; acts as data beside those of find: `save` (with `directly`), `undo`, `redo`, `goToLine`. Plugin API patch, both SDKs and their test harness.
 - **`rust/shared/text-edit`:** before and after to steps, letters to bytes over the line table of `text-model` (a text area turns CR LF and a lone CR into LF, the bytes keep them), encoding back for each `Charset` of the page, line end by majority, groups of undo (a word, a paste). A wasm module of its own, built as `text-web` with a size limit in `tooling/rust/`, set at the first build an eighth over its size.
 - **ui-kit:** a primitive `TextEditArea` around `<textarea>`: value, selection, input, the mirror that says where a character stands. Raw text areas elsewhere are not added.
@@ -175,7 +190,7 @@ An event `changedFile.changed` (the file without its text, saved up to, why not,
 
 - Header: Save, undo, redo, find; in the menu wrap, go to line, encoding ("Change to UTF-8"). Below: line and column, encoding, line ends, "Saved". Shortcuts in the manifest: `save` Ctrl+S, `find` Ctrl+F, `goToLine` Ctrl+G; undo and redo have fixed names.
 - `editors` for the text types of the text viewer; `permissions.changes: "direct"` (from step 3).
-- Lines over the text, drawn by fdash for every editor: changed by another, unsaved from another time, edited elsewhere, too large (with "View"), not saved and why.
+- The lines over the text come from step 8a.
 - A command "Unsaved changes" of fdash, shown while there are some, lists them with Open and Discard.
 - The owner sees pictures of both layouts and themes, and tries it on a phone, before it is merged. Documents: `docs/plugins.md`, the changelog, what fdash keeps on the disk.
 - **Tests:** harness of the SDK; e2e on both layouts: edit and save, close with each answer, restart of page and server with unsaved changes, foreign change with both answers, a file gone, read-only, 256 KiB and one byte more, the plugin's process killed while typing and saving; `pnpm test:rust-plugins`.

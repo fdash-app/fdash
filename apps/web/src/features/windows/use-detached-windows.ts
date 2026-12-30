@@ -34,6 +34,7 @@ const REASONS: Readonly<Record<DetachFailure, string>> = {
   closed: "tabMenu.windowClosed",
   silent: "tabMenu.windowSilent",
   busy: "tabMenu.windowBusy",
+  unkept: "tabMenu.windowUnkept",
   refused: "tabMenu.windowRefused",
 };
 
@@ -65,6 +66,7 @@ export function useDetachedWindows(options: DetachedWindowsOptions): {
         },
         carrier: {
           pack: (tabId) => carrier()?.pack(tabId) ?? Promise.resolve(NO_LUGGAGE),
+          isFree: (tabId) => carrier()?.isFree(tabId) ?? true,
           stay: (tabId) => carrier()?.stay(tabId),
           release: (tabId) => carrier()?.release(tabId),
         },

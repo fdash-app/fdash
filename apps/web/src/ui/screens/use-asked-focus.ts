@@ -3,7 +3,7 @@ import { type KeyboardEvent, type MouseEvent, type RefObject, useEffect } from "
 import { useDrawing } from "./drawing.ts";
 
 /** Gives the focus to a field when its plugin asks for that or the user presses its shortcut, once, and selects the text in it. */
-export function useAskedFocus(id: string, control: RefObject<HTMLElement | null>): void {
+export function useAskedFocus(id: string, control: RefObject<Pick<HTMLElement, "focus"> | null>): void {
   const { typing } = useDrawing();
   // After every drawing: a wish draws the screen again.
   useEffect(() => {

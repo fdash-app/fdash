@@ -1,4 +1,4 @@
-import type { ErrorBody, JobDto } from "@fdash-app/contracts";
+import type { ErrorBody, JobDto, PlanDto } from "@fdash-app/contracts";
 import {
   DEFAULT_INPUT,
   type Keymap,
@@ -28,6 +28,7 @@ export interface DetachedScreenDeps {
   /** Every job the core has told of. */
   readonly jobs: readonly JobDto[];
   readonly preview: ShownPlan | null;
+  readonly showPlan: (plan: PlanDto) => boolean;
   readonly openDialogs: OpenDialogs;
   readonly keymap: Keymap;
   /** How a list of the tab's folder would look. */
@@ -61,6 +62,7 @@ export function useDetachedScreen(deps: DetachedScreenDeps): ScreensView {
     rowsOfTab: () => undefined,
     jobs: deps.jobs,
     preview: deps.preview,
+    showPlan: deps.showPlan,
     openDialogs: deps.openDialogs,
     platform,
     input: shape.input,

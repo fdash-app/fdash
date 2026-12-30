@@ -1,5 +1,6 @@
 /** Where the texts of a described screen were left, as a tab keeps it. */
 import {
+  IdSchema,
   type TextEncodingDto,
   TextEncodingSchema,
   type VfsPathDto,
@@ -20,6 +21,8 @@ export interface LeftText {
   readonly byte: number;
   /** The encoding that the user chose, `null`: the one that the bytes tell; without it the user chose nothing. */
   readonly encoding?: TextEncodingDto | null;
+  /** The name of the view that edits it, the same after the page was loaded again, so that it goes on with what it left unsaved. */
+  readonly view?: string;
 }
 
 export interface TextPlace extends TextPlaceOf, LeftText {}
@@ -77,15 +80,29 @@ export function withTextPlace(
   return [...places.filter((other) => !isSame(other)), place].slice(-MOST_PLACES);
 }
 
+/** The same places for a copy of the tab: the views in it are others, so they have no name yet. */
+export function withoutViews(places: readonly TextPlace[]): readonly TextPlace[] {
+  return places.map(({ view: _, ...place }) => place);
+}
+
 /** What was stored of them; the rest of the tab is good without. */
 export function decodeTextPlaces(raw: unknown): { readonly texts?: readonly TextPlace[] } {
   if (!Array.isArray(raw)) return {};
-  const texts = raw.filter(isRecord).flatMap(({ element, path, byte, encoding }) => {
+  const texts = raw.filter(isRecord).flatMap(({ element, path, byte, encoding, view }) => {
     const read = VfsPathSchema.nullable().safeParse(path);
     const chosen = TextEncodingSchema.nullable().safeParse(encoding);
+    const named = IdSchema.safeParse(view);
     const isPlace = typeof element === "string" && typeof byte === "number" && Number.isSafeInteger(byte);
     return isPlace && read.success
-      ? [{ element, path: read.data, byte, ...(chosen.success ? { encoding: chosen.data } : {}) }]
+      ? [
+          {
+            element,
+            path: read.data,
+            byte,
+            ...(chosen.success ? { encoding: chosen.data } : {}),
+            ...(named.success ? { view: named.data } : {}),
+          },
+        ]
       : [];
   });
   return texts.length === 0 ? {} : { texts };

@@ -594,4 +594,20 @@
     background: var(--fd-list-bg);
     color: var(--fd-fg);
   }
+
+  /*
+   * The colours of selected text, which everything inherits. Only here: with such a rule on any other
+   * element around a text area, Chromium takes seconds to style one with a long text again.
+   */
+  html::selection {
+    background-color: var(--fd-text-selection-bg);
+    color: var(--fd-text-selection-fg);
+  }
+  /* A browser that lacks the newer kinds of marked text is taken for one that does not inherit them. */
+  @supports not selector(::search-text) {
+    ::selection {
+      background-color: var(--fd-text-selection-bg);
+      color: var(--fd-text-selection-fg);
+    }
+  }
 }

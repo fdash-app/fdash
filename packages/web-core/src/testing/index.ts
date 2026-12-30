@@ -1,5 +1,7 @@
 /** In-memory fakes of web-core ports for tests (not part of the production entry). */
 export { fakeBrowseContext } from "./fake-browse-context.ts";
+export { FakeChangedFiles } from "./fake-changed-files.ts";
+export { FakeEditLogic, fakeDigest } from "./fake-edit-logic.ts";
 export { folderIn } from "./folder-in.ts";
 export { MemoryNavigationHistory } from "./memory-navigation-history.ts";
 export { MemoryWindowHost } from "./memory-window-host.ts";

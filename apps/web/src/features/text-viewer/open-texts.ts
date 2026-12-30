@@ -30,10 +30,18 @@ interface Kept extends OpenText {
 const texts = new Map<string, Kept>();
 let unwatch: (() => void) | undefined;
 
+const slotOf = (tabId: string, view: number | undefined) => JSON.stringify([tabId, view]);
+
 function close(slot: string): void {
   texts.get(slot)?.session.end();
   texts.delete(slot);
 }
+
+/**
+ * Ends the text that was read in this place, as it is edited there now. Going back to the reader it would be shown as it was: at its
+ * old place in the text, and with what the file had before.
+ */
+export const closeText = ({ tabId, view }: TextSlot): void => close(slotOf(tabId, view));
 
 /** A text ends with its tab, and its memory goes with it. */
 function watch({ hasTab, onTabs }: Pick<ViewersView, "hasTab" | "onTabs">): void {
@@ -63,7 +71,7 @@ export async function openText(
   tabs: Pick<ViewersView, "hasTab" | "onTabs">,
   isAwaited: () => boolean,
 ): Promise<OpenText | undefined> {
-  const slot = JSON.stringify([tabId, view]);
+  const slot = slotOf(tabId, view);
   const kept = takeUp(slot, key);
   if (kept !== undefined) return kept;
   const logic = await TextLogic.start();

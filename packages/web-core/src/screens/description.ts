@@ -129,6 +129,7 @@ export function childrenOf(element: ScreenElement): readonly string[] {
     case "image":
     case "snippets":
     case "textView":
+    case "textEdit":
     case "textPlace":
     case "spacer":
     case "separator":

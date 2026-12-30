@@ -1,7 +1,7 @@
 /**
  * Closing tabs with changes that are not saved (ADR-0061, decision 1). Whatever makes a tab go, a command, a key, a tab set or the
  * window it is in, goes through {@link UnsavedTabs}, which asks first; nothing that closes tabs has to know of it. The question
- * is about what the user wants: the changes are kept in any case until they say otherwise.
+ * is about what the user wants: the changes are kept until they say otherwise.
  */
 import { workspaceReducer } from "./workspace.ts";
 import {
@@ -13,10 +13,16 @@ import {
   type WorkspaceState,
 } from "./workspace-state.ts";
 
-/** What can be done with the changes of one tab. Both answer whether it was done; the tab then has none that are not saved. */
+/**
+ * What can be done with the changes of one tab, each answering whether it was done: after `save` and `discard` the tab has none that are
+ * not saved, after `keep` they are all where they outlive it.
+ */
 export interface UnsavedChanges {
   readonly save: () => Promise<boolean>;
+  readonly keep: () => Promise<boolean>;
   readonly discard: () => Promise<boolean>;
+  /** Whether `keep` has nothing to do now. */
+  readonly isKept: () => boolean;
 }
 
 /** `keep`: the tab closes, and the changes are there when its file is opened again. */
@@ -70,6 +76,16 @@ export class UnsavedTabs {
     this.#close(() => allTabs(this.#deps.state()).filter((tab) => this.#changes.has(tab.id)), close);
   }
 
+  /** Before a tab goes to another window, which takes up what is kept: `false` when something is only here, and the tab has to stay. */
+  async keep(tabId: string): Promise<boolean> {
+    return (await this.#changes.get(tabId)?.keep()) ?? true;
+  }
+
+  /** The same at this moment. */
+  isKept(tabId: string): boolean {
+    return this.#changes.get(tabId)?.isKept() ?? true;
+  }
+
   readonly question = (): UnsavedQuestion | null => this.#question;
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -112,11 +128,8 @@ export class UnsavedTabs {
     answer: UnsavedAnswer | null,
   ): Promise<void> {
     if (this.#question === null || this.#question.isBusy) return;
-    if (answer === null || answer === "keep") {
+    if (answer === null) {
       this.#ask(null);
-      if (answer === null) return;
-      asked.go();
-      this.#forgetGone();
       return;
     }
     this.#ask({ ...this.#question, isBusy: true });
@@ -128,8 +141,13 @@ export class UnsavedTabs {
     } finally {
       this.#ask(null);
     }
-    // Asked again when something was typed meanwhile. What could not be done is said by the tab, which stays.
-    if (areDone.every(Boolean)) this.#close(asked.leaving, asked.go);
+    // What could not be done is said by the tab, which stays.
+    if (!areDone.every(Boolean)) return;
+    if (answer === "keep") {
+      asked.go();
+      this.#forgetGone();
+    } // Asked again when something was typed meanwhile.
+    else this.#close(asked.leaving, asked.go);
   }
 
   #ask(question: UnsavedQuestion | null): void {

@@ -20,6 +20,8 @@ export interface EventStream {
   onVersions(listener: (versions: ServerVersions) => void): void;
   /** Sends `mounts.inUse` now and after every reconnect. */
   reportMountsInUse(paths: readonly VfsPathDto[]): void;
+  /** The same with `changedFiles.inUse`. */
+  reportChangedFilesInUse(ids: readonly string[]): void;
 }
 
 export interface HttpCoreClientOptions {
@@ -97,6 +99,7 @@ export function createHttpCoreClient(options: HttpCoreClientOptions = {}): CoreC
     },
     subscribe: (listener) => events?.subscribe(listener) ?? (() => undefined),
     reportMountsInUse: (paths) => events?.reportMountsInUse(paths),
+    reportChangedFilesInUse: (ids) => events?.reportChangedFilesInUse(ids),
     readListing: (query, onItem, { signal } = {}) =>
       caller.read(routes.listDirectoryParts, { query, signal }, onItem),
     streamUrl,

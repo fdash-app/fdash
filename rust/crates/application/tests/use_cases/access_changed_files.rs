@@ -18,7 +18,7 @@ fn kept() -> ChangedFileId {
 
 probe!(ListChangedFiles, |it, owner| Seen::count(
     it.execute(owner).await,
-    Vec::len
+    |kept| kept.files.len()
 ));
 probe!(KeepChangedFile, |it, owner| {
     let new = NewChanges {
@@ -54,9 +54,10 @@ probe!(SaveChangedFile, |it, owner| {
         up_to: 1,
         plugin_id: PLUGIN.to_owned(),
         is_direct: true,
+        shown: None,
     };
     Seen::of(it.execute(owner, &kept(), save).await)
 });
 probe!(DiscardChangedFile, |it, owner| Seen::of(
-    it.execute(owner, &kept(), Some(KEPT)).await
+    it.execute(owner, &kept(), Some(KEPT), None).await
 ));

@@ -9,11 +9,13 @@ use fdash_application::ports::{
     WorkerEvent, WorkerExitReason, WorkerResult,
 };
 use fdash_application::testing::{FixedAccessPolicy, TestCore, test_manifest, test_path};
-use fdash_application::use_cases::{MoreSteps, NewChanges, SaveOutcome, SaveRequest, UseCaseDeps};
+use fdash_application::use_cases::{
+    KeptChangedFiles, MoreSteps, NewChanges, SaveOutcome, SaveRequest, UseCaseDeps,
+};
 use fdash_application::{ChangedFileChange, ChangedFileEnd, CoreEvent, NotSavedReason};
 use fdash_domain::{
     ChangedFileId, DomainError, DomainErrorCode, EditPiece, FileEdit, Job, JobId, JobStep,
-    JobStepStatus, Operation, StepRef,
+    JobStepStatus, Operation, StepRef, UserIdentity,
 };
 use fdash_encodings::TextEncoding;
 use fdash_file_changes::{Changes, Step, StepKind, sha256};
@@ -138,11 +140,31 @@ impl Editing {
     }
 
     pub(crate) fn save(&self, file: &ChangedFile, up_to: u64) -> Result<SaveOutcome, DomainError> {
+        self.save_as(file, up_to, None)
+    }
+
+    /// A save by a view that says which text it shows.
+    pub(crate) fn save_shown(
+        &self,
+        file: &ChangedFile,
+        up_to: u64,
+        shown: &str,
+    ) -> Result<SaveOutcome, DomainError> {
+        self.save_as(file, up_to, Some(sha256(shown.as_bytes())))
+    }
+
+    fn save_as(
+        &self,
+        file: &ChangedFile,
+        up_to: u64,
+        shown: Option<[u8; 32]>,
+    ) -> Result<SaveOutcome, DomainError> {
         let request = SaveRequest {
             claim: file.claim.id.clone(),
             up_to,
             plugin_id: PLUGIN.to_owned(),
             is_direct: true,
+            shown,
         };
         let save = &self.test.use_cases.save_changed_file;
         self.test
@@ -431,7 +453,7 @@ fn a_second_view_neither_begins_anew_nor_goes_on_without_the_claim() {
     );
     assert_eq!(reason(editing.save(&file, 1)), "claimed");
     let discard = &test.use_cases.discard_changed_file;
-    let discarded = discard.execute(owner, &file.id, Some(&file.claim.id));
+    let discarded = discard.execute(owner, &file.id, Some(&file.claim.id), None);
     assert_eq!(reason(test.run(discarded)), "claimed");
     assert_eq!(editing.add(&taken, vec![typed(2, 4, "f")]), Ok(2));
     assert_eq!(editing.text(&file), "abcdf");
@@ -446,7 +468,10 @@ fn another_user_neither_sees_nor_changes_what_is_kept() {
     let claim = file.claim.id.clone();
     assert_eq!(
         test.run(cases.list_changed_files.execute(&guest)),
-        Ok(vec![])
+        Ok(KeptChangedFiles {
+            files: vec![],
+            in_use: vec![]
+        })
     );
     let more = MoreSteps {
         claim: claim.clone(),
@@ -457,6 +482,7 @@ fn another_user_neither_sees_nor_changes_what_is_kept() {
         up_to: 1,
         plugin_id: PLUGIN.to_owned(),
         is_direct: true,
+        shown: None,
     };
     let refusals = [
         code(&test.run(cases.get_changed_file.execute(&guest, id))),
@@ -464,8 +490,14 @@ fn another_user_neither_sees_nor_changes_what_is_kept() {
         code(&test.run(cases.claim_changed_file.execute(&guest, id, "x".to_owned()))),
         code(&test.run(cases.add_changed_steps.execute(&guest, id, more))),
         code(&test.run(cases.save_changed_file.execute(&guest, id, save))),
-        code(&test.run(cases.discard_changed_file.execute(&guest, id, Some(&claim)))),
-        code(&test.run(cases.discard_changed_file.execute(&guest, id, None))),
+        code(
+            &test.run(
+                cases
+                    .discard_changed_file
+                    .execute(&guest, id, Some(&claim), None),
+            ),
+        ),
+        code(&test.run(cases.discard_changed_file.execute(&guest, id, None, None))),
     ];
     assert_eq!(refusals, [Some(DomainErrorCode::NotFound); 7]);
     assert_eq!(editing.text(&file), "abcd");
@@ -613,13 +645,29 @@ fn discards_what_a_view_or_the_list_no_longer_wants() {
         let file = editing.keep(vec![typed(1, 3, "d")]);
         let claim = with_claim.then_some(file.claim.id.as_str());
         let _ = editing.told();
-        let discarded = discard.execute(owner, &file.id, claim);
+        let discarded = discard.execute(owner, &file.id, claim, None);
         editing.test.run(discarded).unwrap();
         assert_eq!(editing.kept(&file), None);
         let ended: Vec<_> = editing.told().iter().map(|it| it.ended).collect();
         assert_eq!(ended, [Some(ChangedFileEnd::Discarded)]);
         assert_eq!(editing.on_disk().as_deref(), Some("abc"));
     }
+}
+
+#[test]
+fn steps_that_nobody_has_seen_are_not_discarded() {
+    let editing = Editing::new();
+    let discard = &editing.test.use_cases.discard_changed_file;
+    let owner = &editing.test.owner;
+    let file = editing.keep(vec![typed(1, 3, "d")]);
+    assert_eq!(editing.add(&file, vec![typed(2, 4, "e")]), Ok(2));
+    let claim = Some(file.claim.id.as_str());
+    let seen = discard.execute(owner, &file.id, claim, Some(1));
+    assert_eq!(reason(editing.test.run(seen)), "claimed");
+    assert_eq!(editing.text(&file), "abcde");
+    let all = discard.execute(owner, &file.id, claim, Some(2));
+    editing.test.run(all).unwrap();
+    assert_eq!(editing.kept(&file), None);
 }
 
 #[test]
@@ -633,8 +681,14 @@ fn what_an_open_view_shows_never_expires() {
     let others = editing.files.show(guest().id, vec![file.id.clone()]);
     core.clock.advance(1000);
     let expire = || editing.test.run(editing.files.expire_unused());
+    let in_use = |user: &UserIdentity| {
+        let list = editing.test.use_cases.list_changed_files.execute(user);
+        editing.test.run(list).unwrap().in_use
+    };
     assert_eq!(expire(), 0);
+    assert_eq!(in_use(&editing.test.owner), std::slice::from_ref(&file.id));
     drop(shown);
+    assert_eq!(in_use(&editing.test.owner), []);
     assert_eq!(expire(), 0, "used until a moment ago");
     core.clock.advance(1);
     let _ = editing.told();

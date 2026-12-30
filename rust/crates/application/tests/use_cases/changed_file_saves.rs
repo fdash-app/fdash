@@ -113,7 +113,7 @@ fn the_same_save_again_is_the_same_job_and_a_later_one_waits() {
     assert_eq!(editing.test.core.workers.workers.len(), 1);
     // Nor can the text go away under the job.
     let discard = &editing.test.use_cases.discard_changed_file;
-    let discarded = discard.execute(&editing.test.owner, &file.id, None);
+    let discarded = discard.execute(&editing.test.owner, &file.id, None, None);
     assert_eq!(reason(editing.test.run(discarded)), "saving");
     editing.work(&first);
     assert_eq!(editing.save(&file, 1), Ok(SaveOutcome::Saved));
@@ -374,11 +374,52 @@ fn a_discarded_preview_keeps_the_text() {
     test.run(discard).unwrap();
     let _ = editing.told();
     let list = &test.use_cases.list_changed_files;
-    let kept = test.run(list.execute(owner)).unwrap();
+    let kept = test.run(list.execute(owner)).unwrap().files;
     assert_eq!(kept.len(), 1);
     assert_eq!(kept[0].saving, None);
     assert_eq!(editing.not_saved(), [Reason::Cancelled]);
     assert_eq!(editing.text(&file), "abcd");
+}
+
+#[test]
+fn a_view_hears_of_the_end_of_a_preview_without_asking() {
+    for is_discarded in [true, false] {
+        let editing = Editing::with(PluginChanges::Preview, |core| core.coordinator.clone());
+        let file = editing.keep(vec![typed(1, 3, "d")]);
+        let Ok(SaveOutcome::Plan(plan)) = editing.save(&file, 1) else {
+            panic!("not previewed");
+        };
+        let _ = editing.told();
+        let (test, owner, id) = (&editing.test, &editing.test.owner, &plan.plan.id);
+        if is_discarded {
+            test.run(test.use_cases.discard_plan.execute(owner, id))
+                .unwrap();
+        } else {
+            test.core.clock.advance(24 * 60 * 60_000);
+            let submit = &test.use_cases.submit_plan;
+            let refused = test.run(submit.execute(owner, id, &PlanChoices::default()));
+            assert_eq!(refused.unwrap_err().code, DomainErrorCode::PlanExpired);
+        }
+        test.core.tasks.settle();
+        assert_eq!(editing.not_saved(), [Reason::Cancelled]);
+        assert_eq!(editing.kept(&file).unwrap().saving, None);
+        assert_eq!(editing.text(&file), "abcd");
+    }
+}
+
+#[test]
+fn a_text_that_is_not_the_one_the_view_shows_is_never_written() {
+    let editing = Editing::new();
+    let file = editing.keep(vec![typed(1, 3, "d"), typed(2, 4, "e")]);
+    let refused = editing.save_shown(&file, 2, "abcd");
+    assert_eq!(reason(refused), "textDiffers");
+    assert_eq!(editing.kept(&file).unwrap().saving, None);
+    assert_eq!(editing.on_disk().as_deref(), Some("abc"));
+    // It is that of the step to save, whatever came since.
+    assert!(matches!(
+        editing.save_shown(&file, 1, "abcd"),
+        Ok(SaveOutcome::Job(_))
+    ));
 }
 
 #[test]
@@ -449,11 +490,11 @@ fn a_save_whose_end_cannot_be_noted_hides_no_text() {
     assert_eq!(editing.text(&file), "abcde");
     let list = &editing.test.use_cases.list_changed_files;
     let list = || editing.test.run(list.execute(&editing.test.owner));
-    assert_eq!(list().unwrap(), [editing.kept(&file).unwrap()]);
+    assert_eq!(list().unwrap().files, [editing.kept(&file).unwrap()]);
     let logged = editing.test.core.logger.records.all();
     assert_ne!(logged.len(), 0);
     store.set_full(false);
-    assert_eq!(list().unwrap()[0].original.step, 1);
+    assert_eq!(list().unwrap().files[0].original.step, 1);
 }
 
 #[test]
@@ -569,6 +610,7 @@ fn a_plan_that_is_just_being_confirmed_gives_way_to_no_other_save() {
             up_to: 2,
             plugin_id: PLUGIN.to_owned(),
             is_direct: false,
+            shown: None,
         };
         let later = async {
             for _ in 0..head_start {

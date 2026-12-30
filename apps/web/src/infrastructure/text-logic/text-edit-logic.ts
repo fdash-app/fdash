@@ -20,6 +20,10 @@ interface Exports {
   units_length(): number;
   line_of(unit: number): number;
   column_of(unit: number): number;
+  step_of(saved: number): number;
+  digest_after(number: number): number;
+  unit_at(byte: number): number;
+  byte_of(unit: number): number;
   start_of_line(line: number): number;
 }
 
@@ -66,10 +70,13 @@ export class TextEditLogic {
   #tell(told: TextEditToldDto): TextEditedDto {
     const message = encoder.encode(JSON.stringify(told));
     this.#put(message, this.#calls.input(message.length));
-    const from = this.#calls.tell();
-    const answer = new Uint8Array(this.#calls.memory.buffer, from, this.#calls.output_length());
-    if (answer.length === 0) throw new Error(`The logic of the editable text does not take "${told.tell}"`);
-    return JSON.parse(decoder.decode(answer)) as TextEditedDto;
+    const answer = this.#answer(this.#calls.tell());
+    if (answer === "") throw new Error(`The logic of the editable text does not take "${told.tell}"`);
+    return JSON.parse(answer) as TextEditedDto;
+  }
+
+  #answer(from: number): string {
+    return decoder.decode(new Uint8Array(this.#calls.memory.buffer, from, this.#calls.output_length()));
   }
 
   open({ bytes, encoding, upper, number, steps }: TextToEdit): TextEditedDto {
@@ -93,6 +100,18 @@ export class TextEditLogic {
     return this.#tell({ tell: "keepOver" });
   }
 
+  /** The step after which these bytes of a file were the text: `saved`, that of the last save, or the latest one since. */
+  stepOf(bytes: Uint8Array, saved: number): number | undefined {
+    this.#put(bytes, this.#calls.file(bytes.length));
+    const step = this.#calls.step_of(saved);
+    return step < 0 ? undefined : step;
+  }
+
+  /** The SHA-256 of the text as it was after the step `number`; empty when nobody knows that any more. */
+  digestAfter(number: number): string {
+    return this.#answer(this.#calls.digest_after(number));
+  }
+
   tell(told: Told): TextEditedDto {
     return this.#tell(told);
   }
@@ -110,6 +129,15 @@ export class TextEditLogic {
   /** The line and the letter in it of a place, both counted from 1. */
   placeOf(unit: number): { readonly line: number; readonly column: number } {
     return { line: this.#calls.line_of(unit), column: this.#calls.column_of(unit) };
+  }
+
+  /** The letter that a byte of the file belongs to, and the first byte of a letter. */
+  unitAt(byte: number): number {
+    return this.#calls.unit_at(byte);
+  }
+
+  byteOf(unit: number): number {
+    return this.#calls.byte_of(unit);
   }
 
   /** Where a line begins, counted from 1; the last one for a higher number. */

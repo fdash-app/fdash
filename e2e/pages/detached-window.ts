@@ -30,9 +30,9 @@ export class DetachedWindow {
   }
 
   /** Moves the shown tab `name` of the right panel, where a viewer of the left one's list opens, to a window. */
-  static async open(app: FdashApp, mainPage: Page, name: string): Promise<DetachedWindow> {
+  static async open(app: FdashApp, mainPage: Page, name: string, tab = name): Promise<DetachedWindow> {
     const opened = mainPage.waitForEvent("popup");
-    await DetachedWindow.ask(app, name);
+    await DetachedWindow.ask(app, name, tab);
     return new DetachedWindow(await opened);
   }
 
@@ -55,9 +55,9 @@ export class DetachedWindow {
     return new DetachedWindow(page);
   }
 
-  /** Chooses the command without waiting for a window. */
-  static async ask(app: FdashApp, name: string): Promise<void> {
-    await app.right.openTabMenu(name);
+  /** Chooses the command without waiting for a window. `tab`: how the tab is called when it says more than its name. */
+  static async ask(app: FdashApp, name: string, tab = name): Promise<void> {
+    await app.right.openTabMenu(tab);
     await app.menus.choose(`Tab ${name}`, "Move to a new window");
   }
 

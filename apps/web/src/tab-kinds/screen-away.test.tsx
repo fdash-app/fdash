@@ -17,6 +17,7 @@ import { FrameDeskProvider } from "../features/frames/frame-desk-context.ts";
 import { ScreensProvider } from "../features/screens/screens-context.ts";
 import { ViewersProvider, type ViewersView } from "../features/viewers/viewers-context.ts";
 import { WorkspaceStore } from "../features/workspace/workspace-store.ts";
+import { fakeChangedTexts } from "../test-support/fake-changed-texts.ts";
 import { renderWithApp } from "../test-support/render.tsx";
 import { ScreenTab } from "./screen-view.tsx";
 
@@ -64,6 +65,7 @@ async function show(...elements: ScreenElement[]) {
   const context = {
     screenOf: () => SCREEN,
     open,
+    changed: fakeChangedTexts(),
     input: "fine" as const,
     keymap: buildKeymap({}),
   };

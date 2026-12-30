@@ -74,8 +74,8 @@ mod user_data_store;
 pub use add_changed_steps::{AddChangedSteps, MoreSteps};
 pub use catalog::UseCases;
 pub use changed_files::{
-    ChangedFileContent, ClaimChangedFile, DiscardChangedFile, GetChangedFile, ListChangedFiles,
-    ReadChangedOriginal,
+    ChangedFileContent, ClaimChangedFile, DiscardChangedFile, GetChangedFile, KeptChangedFiles,
+    ListChangedFiles, ReadChangedOriginal,
 };
 pub use create_upload_job::{CreateUploadJob, CreateUploadOutcome};
 pub use deps::{UseCaseDeps, UseCaseLimits};

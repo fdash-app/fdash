@@ -13,6 +13,7 @@ import { contentElements, ScreenPictureSchema, ScreenPictureShapeSchema } from "
 import { ScreenElementIdSchema } from "./screen-element-id.ts";
 import { SCREEN_LIMITS } from "./screen-limits.ts";
 import { ScreenKeyActSchema, screenTextElement, screenTextPlaceElement } from "./screen-text.ts";
+import { screenTextEditElement } from "./screen-text-edit.ts";
 import { ScreenToneSchema } from "./screen-tone.ts";
 
 export {
@@ -359,6 +360,7 @@ export const ScreenElementSchema = z.discriminatedUnion("type", [
   ...contentElements,
   screenTextElement,
   screenTextPlaceElement,
+  screenTextEditElement,
   ...arrangementElements,
 ]);
 

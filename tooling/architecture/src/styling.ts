@@ -27,23 +27,30 @@ const STATEMENT_AT_RULES = new Set(["import", "source", "custom-variant"]);
 const BLOCK_AT_RULES: Readonly<Record<string, RegExp>> = {
   theme: /^(inline)?$/,
   layer: /^base$/,
-  supports: /^\(\s*height:\s*100dvh\s*\)$/,
+  supports: /^(\(\s*height:\s*100dvh\s*\)|not selector\(::search-text\))$/,
 };
+/** A rule for selected text on every element makes a browser that inherits it take seconds for a long text: only where none does. */
+const EVERY_SELECTION = { selector: "::selection", within: "@supports not selector(::search-text)" };
 /**
- * Element and attribute selectors the theme may style: the page base, and the input, density and
+ * Element and attribute selectors the theme may style: the page base with the selected text, and the input, density and
  * theme switches set by `UiRoot` (alone or combined, e.g. coarse input with comfortable density).
  */
-const THEME_SELECTOR = /^(html|body|#root|:root|(\[data-(input|density|theme)(="[a-z]+")?\])+)$/;
+const THEME_SELECTOR =
+  /^(html|body|#root|:root|html::selection|(\[data-(input|density|theme)(="[a-z]+")?\])+)$/;
 
 /** Violations of the theme rules in the text of `theme.css` (empty when it complies). */
 export function themeCssViolations(css: string): string[] {
   const text = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const violations: string[] = [];
   let buffer = "";
+  /** The preludes of the blocks that are open. */
+  const blocks: string[] = [];
   for (const char of text) {
     if (char === "{" || char === ";") {
       const prelude = buffer.trim();
       buffer = "";
+      const around = blocks.at(-1);
+      if (char === "{") blocks.push(prelude);
       if (prelude.startsWith("@")) {
         const [, name = "", rest = ""] = /^@([\w-]+)\s*([\s\S]*)$/.exec(prelude) ?? [];
         const allowed =
@@ -51,12 +58,14 @@ export function themeCssViolations(css: string): string[] {
         if (!allowed) violations.push(`at-rule not allowed: ${prelude}`);
       } else if (char === "{") {
         for (const selector of prelude.split(",").map((part) => part.trim())) {
+          if (selector === EVERY_SELECTION.selector && around === EVERY_SELECTION.within) continue;
           if (/\.[A-Za-z_-]/.test(selector)) violations.push(`class selector: ${selector}`);
           else if (!THEME_SELECTOR.test(selector)) violations.push(`selector not allowed: ${selector}`);
         }
       }
     } else if (char === "}") {
       buffer = "";
+      blocks.pop();
     } else {
       buffer += char;
     }

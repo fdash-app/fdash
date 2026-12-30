@@ -51,7 +51,14 @@ export type { ScreenClientDeps } from "./screen-client-deps.ts";
 export type { ScreenHost } from "./screen-host.ts";
 export type { ScreenPhase, ScreenSnapshot } from "./screen-phase.ts";
 export { ScreenSession } from "./screen-session.ts";
-export type { ByKey, TextAnswer, TextHand, TextNews } from "./screen-texts.ts";
+export {
+  actOf,
+  type ByKey,
+  type TextAnswer,
+  type TextElement,
+  type TextHand,
+  type TextNews,
+} from "./screen-texts.ts";
 export type { ScreenView } from "./screen-view.ts";
 export {
   repeatsHeld,
@@ -74,6 +81,7 @@ export {
 export { type ColumnAway, isFitColumn, type TableRoom, tableRoom } from "./table-room.ts";
 export { pastedCells, type RowClick, rowClick } from "./table-selection.ts";
 export type { TableView } from "./table-view.ts";
+export { type UsefulActs, usefulActs, withTextActs } from "./text-acts.ts";
 export { type TextMeaning, textMeaning } from "./text-meaning.ts";
 export type { TypedAt } from "./typed-ahead.ts";
 export type { UserAction } from "./user-action.ts";

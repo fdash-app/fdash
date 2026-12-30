@@ -23,7 +23,9 @@ function setup() {
   const acts = [first, second].map((tabId) => {
     const changes = {
       save: vi.fn(() => Promise.resolve(false)),
+      keep: vi.fn(() => Promise.resolve(true)),
       discard: vi.fn(() => Promise.resolve(true)),
+      isKept: () => true,
     };
     changes.discard.mockImplementation(() => {
       store.unsaved.tell(tabId, null);

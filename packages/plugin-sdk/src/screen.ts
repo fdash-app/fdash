@@ -11,6 +11,7 @@ export type {
   ScreenTextRange,
   ScreenTextSearch,
 } from "@fdash-app/contracts";
+export type { AnyTextView } from "./screen/any-text-view.ts";
 export type {
   AreaOptions,
   BarPart,
@@ -48,6 +49,8 @@ export type {
   TableOptions,
   TextColumn,
 } from "./screen/table-options.ts";
+export { type TextEdit, type TextEditState, textEdit } from "./screen/text-edit.ts";
+export type { TextEditOptions } from "./screen/text-edit-part.ts";
 export { type TextView, textView } from "./screen/text-view.ts";
 export type { TextViewOptions } from "./screen/text-view-part.ts";
 export { type Card, type Fact, type Snippet, ui } from "./screen/ui.ts";

@@ -202,14 +202,17 @@ pub static CHANGED_FILE_SAVING_SCHEMA: Schema = Schema::Object { others: OtherFi
 #[derive(Debug, Clone, PartialEq)]
 pub struct ChangedFiles {
     pub items: Vec<ChangedFileDto>,
+    pub in_use: Vec<common::Id>,
 }
 
 wire_object!(ChangedFiles = CHANGED_FILES_SCHEMA, [], {
     required items "items",
+    required in_use "inUse",
 });
 
 pub static CHANGED_FILES_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "items", required: true, schema: &Schema::List { item: &CHANGED_FILE_SCHEMA, checks: &[] } },
+    Field { name: "inUse", required: true, schema: &Schema::List { item: &common::ID_SCHEMA, checks: &[] } },
 ] };
 
 /// `ChangedStepSchema`.
@@ -285,14 +288,17 @@ pub static CLAIM_CHANGED_FILE_REQUEST_SCHEMA: Schema = Schema::Object { others: 
 #[derive(Debug, Clone, PartialEq)]
 pub struct DiscardChangedFileQuery {
     pub claim: Option<common::Id>,
+    pub last_step: Option<String>,
 }
 
 wire_object!(DiscardChangedFileQuery = DISCARD_CHANGED_FILE_QUERY, [], {
     optional claim "claim",
+    optional last_step "lastStep",
 });
 
 pub static DISCARD_CHANGED_FILE_QUERY: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "claim", required: false, schema: &common::ID_SCHEMA },
+    Field { name: "lastStep", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_3, message: None }] } },
 ] };
 
 /// `KeepChangedFileRequestSchema`.
@@ -363,6 +369,7 @@ pub static NOT_SAVED_REASON_SCHEMA: Schema = Schema::Values(&[Literal::Text("cha
 pub struct SaveChangedFileRequest {
     pub claim: common::Id,
     pub last_step: u64,
+    pub sha256: Option<String>,
     pub plugin: String,
     pub directly: bool,
 }
@@ -370,6 +377,7 @@ pub struct SaveChangedFileRequest {
 wire_object!(SaveChangedFileRequest = SAVE_CHANGED_FILE_REQUEST_SCHEMA, [], {
     required claim "claim",
     required last_step "lastStep",
+    optional sha256 "sha256",
     required plugin "plugin",
     required directly "directly",
 });
@@ -377,6 +385,7 @@ wire_object!(SaveChangedFileRequest = SAVE_CHANGED_FILE_REQUEST_SCHEMA, [], {
 pub static SAVE_CHANGED_FILE_REQUEST_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "claim", required: true, schema: &common::ID_SCHEMA },
     Field { name: "lastStep", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "sha256", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_2, message: None }] } },
     Field { name: "plugin", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] } },
     Field { name: "directly", required: true, schema: &Schema::Bool },
 ] };
@@ -436,3 +445,4 @@ pub static SAVE_CHANGED_FILE_RESPONSE_SAVED_SCHEMA: Schema = Schema::Object { ot
 
 static PATTERN_1: Pattern = Pattern::new("^[a-z0-9][a-z0-9-]{0,63}$");
 static PATTERN_2: Pattern = Pattern::new("^[0-9a-f]{64}$");
+static PATTERN_3: Pattern = Pattern::new("^(?:0|[1-9][0-9]{0,15})$");

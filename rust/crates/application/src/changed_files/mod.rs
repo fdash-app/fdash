@@ -9,7 +9,7 @@ mod steps;
 use std::fmt;
 use std::sync::Arc;
 
-use fdash_domain::{ChangedFileId, DomainError, Job, JobId, UserId};
+use fdash_domain::{ChangedFileId, DomainError, Job, JobId, PlanId, UserId};
 use futures_util::FutureExt as _;
 use tokio::sync::OwnedMutexGuard;
 
@@ -149,15 +149,28 @@ impl ChangedFiles {
 
     /// To be told of every job that has ended or was interrupted. It answers at once: the coordinator calls it in a turn.
     pub fn job_ended(&self, job: &Job) {
-        let (files, id) = (self.clone(), job.id.clone());
-        let end = async move { files.end_save_of(&id).await };
+        self.end_save_of(job.id.clone());
+    }
+
+    /// To be told of a plan that waits for its confirmation no longer and has no job. It answers at once, as the caller may hold the
+    /// lock of the plan, which a save asks for with that of the file.
+    pub(crate) fn plan_gone(&self, plan: &PlanId) {
+        // Both are the id of the save.
+        if let Ok(id) = JobId::parse(plan.as_str()) {
+            self.end_save_of(id);
+        }
+    }
+
+    fn end_save_of(&self, id: JobId) {
+        let files = self.clone();
+        let end = async move { files.note_end_of(&id).await };
         self.0.deps.tasks.spawn(end.boxed());
     }
 
-    async fn end_save_of(&self, job: &JobId) {
+    async fn note_end_of(&self, id: &JobId) {
         let ended = async {
             let saving = self.store().saving().await?;
-            let is_its = |file: &&ChangedFile| file.saving.as_ref().is_some_and(|it| it.id == *job);
+            let is_its = |file: &&ChangedFile| file.saving.as_ref().is_some_and(|it| it.id == *id);
             match saving.iter().find(is_its) {
                 Some(file) => self.end_save(&file.id).await,
                 None => Ok(()),
@@ -165,7 +178,7 @@ impl ChangedFiles {
         };
         if let Err(error) = ended.await {
             let fields = [
-                ("jobId", job.as_str().into()),
+                ("jobId", id.as_str().into()),
                 ("error", error_field(&error)),
             ];
             let message = "Cannot note the end of a save";
@@ -238,6 +251,13 @@ impl ChangedFiles {
     /// Says which ones a client of the user shows, until what it returns is dropped.
     pub fn show(&self, owner: UserId, ids: Vec<ChangedFileId>) -> ShownChangedFiles {
         InUse::show(&self.0.in_use, owner, ids)
+    }
+
+    /// Those that the clients of the user show.
+    pub(crate) fn in_use(&self, owner: &UserId) -> Vec<ChangedFileId> {
+        let shown = self.0.in_use.shown().into_iter();
+        let own = shown.filter(|(user, _)| user == owner);
+        own.flat_map(|(_, ids)| ids).collect()
     }
 
     fn log_lost(&self, id: Option<&ChangedFileId>, error: &DomainError) {

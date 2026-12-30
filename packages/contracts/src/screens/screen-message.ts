@@ -7,6 +7,7 @@ import { SHORTCUT_NAME_PATTERN } from "../plugins/shortcuts.ts";
 import { ScreenElementIdSchema } from "./screen-elements.ts";
 import { SCREEN_LIMITS } from "./screen-limits.ts";
 import { ScreenTextNewsSchema } from "./screen-text.ts";
+import { ScreenTextEditNewsSchema } from "./screen-text-edit.ts";
 
 const Key = z.string().max(SCREEN_LIMITS.key);
 const n = z.int().positive();
@@ -152,13 +153,15 @@ export const ScreenMessageSchema = z.discriminatedUnion("type", [
   }),
   /**
    * How a view of a text is now, whenever that changed; while one waits for its answer the next is held back. `news` is absent until
-   * something of the text is seen. `problem`: why nothing more of it is read, in the words that the user sees.
+   * something of the text is seen. `problem`: why nothing more of it is read or it was not saved, in the words that the user sees.
    */
   z.object({
     type: z.literal("textView"),
     n,
     view: z.int().positive(),
     news: ScreenTextNewsSchema.optional(),
+    /** Of a `textEdit` alone, once its text is there. */
+    edit: ScreenTextEditNewsSchema.optional(),
     problem: z.string().optional(),
   }),
   /** The answer to a call of the plugin: a result, or an error. */

@@ -5581,6 +5581,9 @@
               "news": {
                 "$ref": "#/types/ScreenTextNews"
               },
+              "edit": {
+                "$ref": "#/types/ScreenTextEditNews"
+              },
               "problem": {
                 "type": "string"
               }
@@ -5950,6 +5953,140 @@
       "TextEncoding": {
         "type": "string",
         "enum": ["utf-8", "windows-1250", "iso-8859-2", "windows-1252", "utf-16le", "utf-16be"]
+      },
+      "ScreenTextEditNews": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "const": "editing"
+              },
+              "isChanged": {
+                "type": "boolean",
+                "const": true
+              },
+              "isSaving": {
+                "type": "boolean",
+                "const": true
+              },
+              "canUndo": {
+                "type": "boolean",
+                "const": true
+              },
+              "canRedo": {
+                "type": "boolean",
+                "const": true
+              },
+              "encoding": {
+                "$ref": "#/types/TextEncoding"
+              },
+              "lineEnd": {
+                "type": "string",
+                "enum": ["lf", "crlf", "cr"]
+              },
+              "hasMixedLineEnds": {
+                "type": "boolean",
+                "const": true
+              },
+              "line": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "column": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "search": {
+                "$ref": "#/types/ScreenTextSearch"
+              }
+            },
+            "required": ["state", "encoding", "lineEnd", "line", "column", "size"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "const": "elsewhere"
+              },
+              "isChanged": {
+                "type": "boolean",
+                "const": true
+              },
+              "isSaving": {
+                "type": "boolean",
+                "const": true
+              },
+              "canUndo": {
+                "type": "boolean",
+                "const": true
+              },
+              "canRedo": {
+                "type": "boolean",
+                "const": true
+              },
+              "encoding": {
+                "$ref": "#/types/TextEncoding"
+              },
+              "lineEnd": {
+                "type": "string",
+                "enum": ["lf", "crlf", "cr"]
+              },
+              "hasMixedLineEnds": {
+                "type": "boolean",
+                "const": true
+              },
+              "line": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "column": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "search": {
+                "$ref": "#/types/ScreenTextSearch"
+              }
+            },
+            "required": ["state", "encoding", "lineEnd", "line", "column", "size"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "const": "readOnly"
+              }
+            },
+            "required": ["state"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "const": "tooLarge"
+              }
+            },
+            "required": ["state"]
+          }
+        ]
       },
       "FrameJob": {
         "type": "object",
@@ -6776,9 +6913,15 @@
             "items": {
               "$ref": "#/types/ChangedFile"
             }
+          },
+          "inUse": {
+            "type": "array",
+            "items": {
+              "$ref": "#/types/Id"
+            }
           }
         },
-        "required": ["items"]
+        "required": ["items", "inUse"]
       },
       "ChangedFile": {
         "type": "object",
@@ -7020,6 +7163,10 @@
             "minimum": 0,
             "maximum": 9007199254740991
           },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
           "plugin": {
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
@@ -7075,6 +7222,10 @@
         "properties": {
           "claim": {
             "$ref": "#/types/Id"
+          },
+          "lastStep": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,15})$"
           }
         }
       },

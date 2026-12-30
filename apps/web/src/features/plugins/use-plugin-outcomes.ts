@@ -163,6 +163,7 @@ export function usePluginOutcomes(deps: PluginOutcomeDeps) {
      */
     invokeForPage,
     preview,
+    showPlan,
     decide,
     dropPlan,
     /** What the plugins ask now, for a tab that is to leave the window. */

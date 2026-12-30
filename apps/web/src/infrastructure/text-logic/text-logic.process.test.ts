@@ -393,8 +393,14 @@ describe("the logic of the editable text as the web app calls it", () => {
     expect(saved).toMatchObject({ isChanged: false, canUndo: true });
     expect(saved.saved).not.toBe(opened.saved);
     logic.typed("ab c\n", 4);
+    expect(logic.stepOf(Buffer.from("ab \r\n"), 2)).toBe(2);
+    expect(logic.stepOf(Buffer.from("theirs"), 2)).toBeUndefined();
+    expect(logic.digestAfter(2)).toBe(saved.saved);
+    expect(logic.digestAfter(99)).toBe("");
+    const { lastNumber } = logic.tell({ tell: "oneStep" });
     const over = logic.keepOver(Buffer.from("theirs"));
-    expect(over).toMatchObject({ lastNumber: 1, isChanged: true });
+    expect(over).toMatchObject({ lastNumber: lastNumber + 1, isChanged: true });
+    expect(over.steps).toMatchObject([{ number: lastNumber + 1 }]);
     expect(logic.text()).toBe("ab c\n");
     expect(logic.tell({ tell: "undo" }).shown).toBeDefined();
     expect(logic.text()).toBe("theirs");
@@ -409,6 +415,7 @@ describe("the logic of the editable text as the web app calls it", () => {
     expect(logic.typed("a\nb\ud83d\ude00", 5).lacking).toEqual([]);
     expect(logic.placeOf(5)).toEqual({ line: 2, column: 3 });
     expect(logic.startOfLine(2)).toBe(2);
+    expect([logic.byteOf(2), logic.unitAt(2)]).toEqual([2, 2]);
   });
 
   it("refuses what is none of the contract", () => {

@@ -17,6 +17,7 @@ mod remembered;
 mod rows;
 mod same_ids;
 mod sessions;
+mod text_edits;
 mod text_steps;
 mod texts;
 mod viewer;
@@ -26,6 +27,7 @@ mod who;
 #[path = "../../../samples/src"]
 mod samples {
     pub mod contacts;
+    pub mod draft;
     pub mod duplicates;
     pub mod facts;
     pub mod greeting;

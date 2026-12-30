@@ -124,6 +124,19 @@ describe.each(PLUGINS)("a described screen of a plugin in %s", { timeout: 60_000
     events.close();
   });
 
+  it("hears how an edited text is, and nothing of what is typed", async () => {
+    const { events, session, said } = await opened();
+    const place = { encoding: "utf-8", lineEnd: "crlf", line: 2, column: 5, size: 40 };
+    const facts = { state: "editing", ...place, isChanged: true, canUndo: true };
+    const told = { n: 1, type: "textView", view: 1, edit: facts };
+    const refused = { ...told, n: 2, edit: { state: "readOnly" }, problem: "The file is read-only" };
+    expect((await say(session, told, refused)).status).toBe(204);
+    expect(await Promise.all([2, 3].map(said))).toEqual([told, refused]);
+    await refusal(await say(session, { ...told, n: 3, edit: { state: "typed" } }), 400, "VALIDATION_ERROR");
+    await close(session);
+    events.close();
+  });
+
   it("hears the name of a shortcut, not its keys", async () => {
     const { events, session, said } = await opened();
     const find = { n: 1, type: "shortcut", id: "root", seen: 1, name: "find" };

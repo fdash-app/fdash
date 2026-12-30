@@ -45,7 +45,7 @@ function show(options: Partial<ViewersView> = {}, outside = false) {
     pageOf: () => undefined,
     run,
     commandOn: (_tabId: string, id: string) => COMMANDS[id],
-    formats: { size: String, count: String },
+    formats: { size: String, count: String, date: String },
     hasTab: () => true,
     onTabs: () => () => undefined,
     fileLeft: () => ({ byte: 0 }),

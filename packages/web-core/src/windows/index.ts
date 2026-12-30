@@ -11,7 +11,7 @@ export {
   type DetachedWindowsDeps,
   type DetachFailure,
 } from "./detached-windows.ts";
-export { NO_LUGGAGE, type TabCarrier } from "./tab-carrier.ts";
+export { NO_LUGGAGE, type PackFailure, type TabCarrier } from "./tab-carrier.ts";
 export {
   DETACHED_MENU_STATE,
   DETACHED_WINDOW_COMMANDS,

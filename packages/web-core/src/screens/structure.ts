@@ -30,7 +30,8 @@ export function structureProblem({ elements }: Elements): string | undefined {
     if (element === undefined || open.has(id)) return { ids: new Set([id]), levels: 1 };
     open.add(id);
     // Two elements with one view would scroll and search the same text.
-    const ids = new Set(element.type === "textView" ? [id, `textView ${element.view}`] : [id]);
+    const isText = element.type === "textView" || element.type === "textEdit";
+    const ids = new Set(isText ? [id, `textView ${element.view}`] : [id]);
     let levels = 0;
     for (const together of drawnTogether(element)) {
       const here = new Set([id]);

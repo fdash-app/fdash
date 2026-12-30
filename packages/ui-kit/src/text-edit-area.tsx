@@ -48,7 +48,7 @@ export interface TextEditAreaProps {
   readonly onUndo: () => void;
   readonly onRedo: () => void;
   readonly onKeyDown?: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
-  readonly ref?: Ref<TextEditHandle>;
+  readonly ref?: Ref<TextEditHandle | null>;
 }
 
 /**
@@ -75,15 +75,16 @@ export function TextEditArea(props: TextEditAreaProps) {
       }),
     [control],
   );
-  useImperativeHandle(
+  useImperativeHandle<TextEditHandle | null, TextEditHandle | null>(
     ref,
-    () => ({
-      show: (text, selection) => control?.show(text, selection),
-      whenComposed: (act) => control?.whenComposed(act),
-      reveal: (selection) => control?.reveal(selection),
-      selection: () => control?.selection ?? { from: 0, to: 0 },
-      focus: () => control?.focus(),
-    }),
+    () =>
+      control && {
+        show: (text, selection) => control.show(text, selection),
+        whenComposed: (act) => control.whenComposed(act),
+        reveal: (selection) => control.reveal(selection),
+        selection: () => control.selection,
+        focus: () => control.focus(),
+      },
     [control],
   );
   // The rows are others then, and the place of the cursor with them.

@@ -21,6 +21,7 @@ import {
 import type { ScreenTask } from "./screen-tasks.ts";
 import type { ShowOptions } from "./show.ts";
 import { table } from "./table.ts";
+import { textEditPart } from "./text-edit-part.ts";
 import { textPlacePart, textViewPart } from "./text-view-part.ts";
 import { defined, flag } from "./wire.ts";
 
@@ -203,6 +204,7 @@ export const ui = {
 
   table,
   textView: textViewPart,
+  textEdit: textEditPart,
   textPlace: textPlacePart,
 
   /**

@@ -371,4 +371,5 @@ when a marked one would be gone, the user is asked first (`UnsavedDialog`: Save,
 stays). So whatever closes tabs asks, also Undo of a tab set or a plugin that closes its tab, and does not know of it. One question is for all
 tabs that would close. When one cannot be saved, none closes. When something was typed while they were saved, it asks again. Code that goes on after the
 change passes `applied` to `dispatch`. A tab that moves to a window of its own is not asked about; that window asks with `closeWindow`.
+Only what fdash keeps goes along, so a tab with something else stays, and a notice says why (`TabCarrier.pack` answers `unkept`).
 The browser's own button of a window asks its own question (`Platform.onLeaving`), and the changes are kept.

@@ -21,13 +21,22 @@ impl UseCaseDeps {
     }
 }
 
+/// All that is kept of a user.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeptChangedFiles {
+    /// The last one changed first.
+    pub files: Vec<ChangedFile>,
+    /// Those that an open client shows now.
+    pub in_use: Vec<ChangedFileId>,
+}
+
 use_case! {
     /// What the user has changed and not saved, the last one changed first.
     ListChangedFiles
 }
 
 impl ListChangedFiles {
-    pub async fn execute(&self, identity: &UserIdentity) -> Result<Vec<ChangedFile>, DomainError> {
+    pub async fn execute(&self, identity: &UserIdentity) -> Result<KeptChangedFiles, DomainError> {
         let deps = &self.deps;
         deps.check_changed_files(identity, AccessAction::Read)
             .await?;
@@ -43,7 +52,11 @@ impl ListChangedFiles {
                 kept.extend(files.settled_or_stored(file).await);
             }
         }
-        Ok(kept)
+        let in_use = files.in_use(&identity.id);
+        Ok(KeptChangedFiles {
+            files: kept,
+            in_use,
+        })
     }
 }
 
@@ -137,7 +150,8 @@ impl ClaimChangedFile {
 }
 
 use_case! {
-    /// Forgets the changes of a file. A view names its claim; the list of all changes needs none.
+    /// Forgets the changes of a file. A view names its claim; the list of all changes needs none. With `last_step` only when nothing
+    /// was typed after it.
     DiscardChangedFile
 }
 
@@ -147,6 +161,7 @@ impl DiscardChangedFile {
         identity: &UserIdentity,
         id: &ChangedFileId,
         claim: Option<&str>,
+        last_step: Option<u64>,
     ) -> Result<(), DomainError> {
         let deps = &self.deps;
         deps.check_changed_files(identity, AccessAction::Write)
@@ -158,6 +173,10 @@ impl DiscardChangedFile {
             Some(claim) => files.claimed(owner, id, claim).await?,
             None => files.owned(owner, id).await?,
         };
+        if last_step.is_some_and(|last| last != file.last_step) {
+            let message = "Another view went on with this file";
+            return Err(conflict("claimed", message, []));
+        }
         let Some(file) = files.settled(file).await? else {
             return Ok(());
         };

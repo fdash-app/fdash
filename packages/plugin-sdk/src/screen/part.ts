@@ -5,8 +5,8 @@ import type {
   ScreenRow,
   ScreenSort,
 } from "@fdash-app/contracts";
+import type { AnyTextView } from "./any-text-view.ts";
 import type { SortedRows } from "./sorted-rows.ts";
-import type { TextView } from "./text-view.ts";
 
 /**
  * What a handler may answer: nothing, or a promise, which fdash shows as work until it ends. Not any value, so that
@@ -39,9 +39,9 @@ export interface Describer {
     narrow: Parts,
   ): { readonly wide: string[]; readonly narrow: string[] };
   /** The number of a view of a text, which the element `id` shows; it stands in one place. */
-  view(view: TextView, id: string): number;
+  view(view: AnyTextView, id: string): number;
   /** Its number, wherever it stands. */
-  numberOf(view: TextView): number;
+  numberOf(view: AnyTextView): number;
   /** A short name of what details are about; never the same for two. */
   nameOf(keys: string | number | readonly (string | number)[]): string;
   listen<T extends ScreenMessageType>(id: string, type: T, listener: Listener<T>): void;

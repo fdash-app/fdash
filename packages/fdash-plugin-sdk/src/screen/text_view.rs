@@ -1,5 +1,5 @@
 //! A view of a text: what the user sees of it, and what the plugin does with it.
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, Ref, RefCell};
 use std::ops::Range;
 use std::rc::Rc;
 use std::task::{Poll, Waker};
@@ -149,7 +149,7 @@ pub enum TextSearch {
 }
 
 impl TextSearch {
-    fn told(search: &Value) -> Option<Self> {
+    pub(super) fn told(search: &Value) -> Option<Self> {
         let number = |name: &str| search.get(name).and_then(Value::as_u64);
         let percent = percent_of(search);
         Some(match text(search, "state") {
@@ -200,6 +200,8 @@ pub(crate) struct Inner {
     text: Box<dyn AnyText>,
     /// `ScreenTextNews` of the contracts, as fdash told last.
     news: RefCell<Value>,
+    /// `ScreenTextEditNews` of the contracts, for a [`TextEdit`](super::TextEdit).
+    edit: RefCell<Value>,
     problem: RefCell<Option<String>>,
     /// What waits to be sent.
     acts: RefCell<Vec<Asked>>,
@@ -220,6 +222,7 @@ pub fn text_view<File: ShownFile>(text: &Text<File>) -> TextView {
     TextView(Rc::new(Inner {
         text: Box::new(text.clone()),
         news: RefCell::default(),
+        edit: RefCell::default(),
         problem: RefCell::default(),
         acts: RefCell::default(),
         shared: RefCell::default(),
@@ -330,11 +333,23 @@ impl TextView {
         }
     }
 
-    fn key_act(&self, name: &'static str) -> KeyAct {
-        KeyAct {
-            view: self.clone(),
-            name,
-        }
+    pub(super) fn key_act(&self, name: &'static str) -> KeyAct {
+        self.key(json!({ "do": name }))
+    }
+
+    /// `act`: `ScreenKeyAct` of the contracts without its view.
+    pub(super) fn key(&self, act: Value) -> KeyAct {
+        let view = self.clone();
+        KeyAct { view, act }
+    }
+
+    /// What fdash told last of a text to edit.
+    pub(super) fn edit(&self) -> Ref<'_, Value> {
+        self.0.edit.borrow()
+    }
+
+    pub(super) fn told(&self, name: &str) -> Option<Value> {
+        self.0.news.borrow().get(name).cloned()
     }
 
     fn act(&self, act: Value) -> TextAct {
@@ -404,18 +419,21 @@ impl<S: 'static> Handled<S> for TextAct {
 #[must_use = "nothing happens until a button has it with `.does(...)`, the handler answers it, or work has `.await?` after it"]
 pub struct KeyAct {
     view: TextView,
-    name: &'static str,
+    act: Value,
 }
 
 impl KeyAct {
     /// `ScreenKeyAct` of the contracts. `number`: that of its view.
     pub(crate) fn tell(&self, number: impl FnOnce(&TextView) -> u64) -> Value {
-        json!({ "view": number(&self.view), "do": self.name })
+        let mut act = self.act.clone();
+        if let Some(says) = act.as_object_mut() {
+            says.insert("view".to_owned(), number(&self.view).into());
+        }
+        act
     }
 
     fn into_act(self) -> TextAct {
-        let act = json!({ "do": self.name });
-        self.view.act(act)
+        self.view.act(self.act)
     }
 }
 
@@ -541,6 +559,13 @@ impl TextView {
         if let Some(news) = message.get("news") {
             self.0.news.replace(news.clone());
             self.0.text.hear(news);
+        }
+        if let Some(edit) = message.get("edit") {
+            self.0.edit.replace(edit.clone());
+            // One that is edited has no news of a view.
+            if edit.get("lineEnd").is_some() {
+                self.0.news.take();
+            }
         }
         let problem = message.get("problem").and_then(Value::as_str);
         self.0.problem.replace(problem.map(str::to_owned));

@@ -11,6 +11,7 @@ import { FakeFiles } from "../testing/fake-files.ts";
 import { FakeScreenFiles } from "../testing/fake-screen-files.ts";
 import { numbered, type Said, TestSession } from "../testing/test-session.ts";
 import { contacts } from "./samples/contacts.ts";
+import { draft } from "./samples/draft.ts";
 import { duplicates } from "./samples/duplicates.ts";
 import { greeting } from "./samples/greeting.ts";
 import { hardCases } from "./samples/hard-cases.ts";
@@ -62,6 +63,7 @@ describe.each([
   ["shelf", shelf],
   ["remarks", remarks],
   ["reader", reader],
+  ["draft", draft],
 ])("the session '%s'", (name, definition) => {
   it("answers the messages with the updates written down", async () => {
     const file = await read(name);

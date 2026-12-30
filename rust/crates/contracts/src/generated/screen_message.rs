@@ -3,7 +3,7 @@
 
 use crate::schema::{Bound, Field, LengthCheck, Literal, NumberCheck, OtherFields, Pattern, Schema, TaggedOption, TextCheck};
 use fdash_json::{Json, Record, WireText};
-use super::{common, frame_protocol, plugin_runtime_schemas, screen_element_id, screen_text};
+use super::{common, frame_protocol, plugin_runtime_schemas, screen_element_id, screen_text, screen_text_edit};
 
 /// `ScreenAroundSchema`.
 #[derive(Debug, Clone, PartialEq)]
@@ -473,6 +473,7 @@ pub struct ScreenMessageTextView {
     pub n: u64,
     pub view: u64,
     pub news: Option<screen_text::ScreenTextNews>,
+    pub edit: Option<screen_text_edit::ScreenTextEditNews>,
     pub problem: Option<WireText>,
 }
 
@@ -480,6 +481,7 @@ wire_object!(ScreenMessageTextView = SCREEN_MESSAGE_TEXT_VIEW_SCHEMA, ["type" = 
     required n "n",
     required view "view",
     optional news "news",
+    optional edit "edit",
     optional problem "problem",
 });
 
@@ -488,6 +490,7 @@ pub static SCREEN_MESSAGE_TEXT_VIEW_SCHEMA: Schema = Schema::Object { others: Ot
     Field { name: "n", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
     Field { name: "view", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
     Field { name: "news", required: false, schema: &screen_text::SCREEN_TEXT_NEWS_SCHEMA },
+    Field { name: "edit", required: false, schema: &screen_text_edit::SCREEN_TEXT_EDIT_NEWS_SCHEMA },
     Field { name: "problem", required: false, schema: &Schema::Text { format: None, checks: &[] } },
 ] };
 

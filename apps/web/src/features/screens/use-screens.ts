@@ -1,4 +1,4 @@
-import type { JobDto } from "@fdash-app/contracts";
+import type { JobDto, PlanDto } from "@fdash-app/contracts";
 import {
   allTabs,
   deviceKind,
@@ -17,6 +17,7 @@ import {
   type WorkspaceState,
 } from "@fdash-app/web-core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useChangedTexts } from "../changed-texts/use-changed-texts.ts";
 import { useCoreClient } from "../core-client-context.tsx";
 import type { ShownPlan } from "../plugins/use-plan-preview.ts";
 import { schedule } from "../schedule.ts";
@@ -39,6 +40,8 @@ export interface ScreensDeps {
   readonly jobs: readonly JobDto[];
   /** The plan the user is asked about now. */
   readonly preview: ShownPlan | null;
+  /** Asks the user about a plan; `false`: they are asked about another one. */
+  readonly showPlan: (plan: PlanDto) => boolean;
   readonly openDialogs: Pick<OpenDialogs, "set">;
   readonly shell: ScreenShell;
   readonly platform: Pick<Platform, "newId" | "deviceScreen" | "onLeaving" | "onWindowSignal">;
@@ -135,5 +138,9 @@ export function useScreens(deps: ScreensDeps): ScreensView {
     open.previewChanged(preview === null ? null : { planId: preview.plan.id, isAgreed });
     openDialogs.set("preview", preview !== null);
   }, [open, preview, isStarted, openDialogs]);
-  return useMemo(() => ({ screenOf, open, input, keymap }), [screenOf, open, input, keymap]);
+  const changed = useChangedTexts({ store, platform: deps.platform, showPlan: deps.showPlan });
+  return useMemo(
+    () => ({ screenOf, open, changed, input, keymap }),
+    [screenOf, open, changed, input, keymap],
+  );
 }

@@ -163,7 +163,7 @@ export class ShownScreen {
 
   /** Throws when `focus` finds no field or text with the key: in the open dialog, if there is one. */
   focus(key: string): void {
-    const canHave = (one: ScreenElement) => one.type === "textView" || FIELDS.has(one.type);
+    const canHave = (one: ScreenElement) => isText(one) || FIELDS.has(one.type);
     const { inFront } = this.#front;
     const found = inFront.some((one) => canHave(one) && fieldKey(one) === key && !isOff(one));
     if (!found)
@@ -335,6 +335,8 @@ function textsOf(value: unknown): string[] {
   return [...texts.map(([, one]) => String(one)), ...inside.flatMap(([, one]) => textsOf(one))];
 }
 
+const isText = (element: ScreenElement) => element.type === "textView" || element.type === "textEdit";
+
 /** What `focus` calls a field or a text. */
 const fieldKey = (element: ScreenElement) =>
-  element.type === "textView" || "keyed" in element ? element.key : undefined;
+  element.type === "textView" || element.type === "textEdit" || "keyed" in element ? element.key : undefined;

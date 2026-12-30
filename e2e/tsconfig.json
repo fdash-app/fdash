@@ -2,18 +2,23 @@
   "extends": "../tooling/tsconfig/node.json",
   "compilerOptions": {
     "noEmit": true,
+    "rootDir": "..",
+    "rewriteRelativeImportExtensions": false,
+    "allowImportingTsExtensions": true,
     "tsBuildInfoFile": "../.test-tmp/e2e.tsbuildinfo"
   },
-  "references": [{ "path": "../packages/contracts" }],
+  "references": [
+    { "path": "../packages/contracts" },
+    { "path": "../tooling/bench" },
+    { "path": "../tooling/dev" }
+  ],
   "include": [
     ".",
     "../playwright.config.ts",
     "../playwright.electron.config.ts",
-    "../tooling/dev/src/repository-core.ts",
     "../packages/web-core/src/gestures/gesture-constants.ts",
     "../packages/web-core/src/layout/layout-policy.ts",
     "../packages/web-core/src/status/status-messages.ts",
-    "../packages/ui-kit/src/density.ts",
-    "../tooling/bench/src/process-descendants.ts"
+    "../packages/ui-kit/src/density.ts"
   ]
 }

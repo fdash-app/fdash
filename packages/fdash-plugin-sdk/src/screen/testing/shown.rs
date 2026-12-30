@@ -227,7 +227,8 @@ impl Shown {
         self.for_keys().1.into_iter().any(|one| {
             let kind = text(one, "type");
             let can_have = FIELDS.contains(&kind) && is_on(one, "keyed");
-            let is_free = kind == "textView" || can_have && !is_on(one, "disabled");
+            let is_free =
+                ["textView", "textEdit"].contains(&kind) || can_have && !is_on(one, "disabled");
             is_free && text(one, "key") == key
         })
     }

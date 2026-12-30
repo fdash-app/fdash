@@ -18,10 +18,15 @@ const ENCLOSED = "enclosed";
 /** So long a handle rests before the region is one to read again; an end that was lost comes back later, as that ends the dragging. */
 const [REST_MS, LOST_MS] = [500, 1000];
 
-/** For the root: only what is in the current region can be selected. A text field keeps its own selection. */
+/**
+ * For the root: only what is in the current region can be selected. A text field keeps its own selection. No rule is for every element:
+ * the browser would compute all of them again each time, also each line of a text area, which takes seconds for a long text.
+ */
 export const ONLY_IN_REGION = cn(
-  "data-has-selecting:[&_:not([data-selecting],[data-selecting]_*,input,textarea)]:select-none!",
+  "data-has-selecting:select-none",
+  "data-has-selecting:[&_.select-text:where(:not([data-selecting],input))]:select-none",
   "data-has-selecting:[&_[data-selecting]]:select-text",
+  "data-has-selecting:[&_[data-selecting]_.select-text]:select-text",
   "data-has-selecting:[&_[data-selecting=enclosed]]:[-webkit-user-modify:read-write-plaintext-only]",
 );
 

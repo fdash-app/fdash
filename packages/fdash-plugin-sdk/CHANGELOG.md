@@ -22,7 +22,8 @@ A plugin built with an earlier version 0.7 of this crate runs on without a chang
 - **Changes without the preview**, when the owner allows it: `"permissions": { "changes": "direct" }` in the manifest and `submit_plan(plan).directly()` for each plan, from commands, tasks and screens. A plan that deletes files or replaces them unasked is always previewed. See "Changes without the preview" in the [guide](https://github.com/fdash-app/fdash/blob/main/docs/plugins.md).
 - A command of your manifest can have a `shortTitle`, shown inside the submenu of its category ("New" and then "Text file"); everywhere else the whole `title` shows.
 - The category `new` is one of fdash's own, for commands that make something new. "New folder" is in it.
-- **Editors:** a manifest can name `contributes.editors`, each with a `screen`, found and chosen as viewers are. The user opens one with "Edit" (F4) or "Open with"; it takes a viewer's place in the same tab, at the same place in a text. A screen cannot save the file yet.
+- **Editors:** a manifest can name `contributes.editors`, each with a `screen`, found and chosen as viewers are. The user opens one with "Edit" (F4) or "Open with"; it takes a viewer's place in the same tab, at the same place in a text.
+- **`ui.text_edit`, a text to edit:** `text_edit(&open_text(&file))` and `ui.text_edit("Notes", &self.edit)`. fdash keeps what is typed over a crash and a restart, undoes it, saves the file, marks the tab, asks before it closes and never writes over somebody else's change. The plugin gives `self.edit.save()`, `undo()` and the like to its buttons with `.does(...)` and hears facts such as `is_changed()`, never the text. In a test: `see_edit`. See "Texts to edit" in the [guide](https://github.com/fdash-app/fdash/blob/main/docs/plugins.md).
 
 ### Changed
 

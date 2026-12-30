@@ -1438,6 +1438,9 @@
           "news": {
             "$ref": "#/types/ScreenTextNews"
           },
+          "edit": {
+            "$ref": "#/types/ScreenTextEditNews"
+          },
           "problem": {
             "type": "string"
           }
@@ -3697,6 +3700,140 @@
         "type": "string",
         "enum": ["utf-8", "windows-1250", "iso-8859-2", "windows-1252", "utf-16le", "utf-16be"]
       },
+      "ScreenTextEditNews": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "const": "editing"
+              },
+              "isChanged": {
+                "type": "boolean",
+                "const": true
+              },
+              "isSaving": {
+                "type": "boolean",
+                "const": true
+              },
+              "canUndo": {
+                "type": "boolean",
+                "const": true
+              },
+              "canRedo": {
+                "type": "boolean",
+                "const": true
+              },
+              "encoding": {
+                "$ref": "#/types/TextEncoding"
+              },
+              "lineEnd": {
+                "type": "string",
+                "enum": ["lf", "crlf", "cr"]
+              },
+              "hasMixedLineEnds": {
+                "type": "boolean",
+                "const": true
+              },
+              "line": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "column": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "search": {
+                "$ref": "#/types/ScreenTextSearch"
+              }
+            },
+            "required": ["state", "encoding", "lineEnd", "line", "column", "size"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "const": "elsewhere"
+              },
+              "isChanged": {
+                "type": "boolean",
+                "const": true
+              },
+              "isSaving": {
+                "type": "boolean",
+                "const": true
+              },
+              "canUndo": {
+                "type": "boolean",
+                "const": true
+              },
+              "canRedo": {
+                "type": "boolean",
+                "const": true
+              },
+              "encoding": {
+                "$ref": "#/types/TextEncoding"
+              },
+              "lineEnd": {
+                "type": "string",
+                "enum": ["lf", "crlf", "cr"]
+              },
+              "hasMixedLineEnds": {
+                "type": "boolean",
+                "const": true
+              },
+              "line": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "column": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "search": {
+                "$ref": "#/types/ScreenTextSearch"
+              }
+            },
+            "required": ["state", "encoding", "lineEnd", "line", "column", "size"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "const": "readOnly"
+              }
+            },
+            "required": ["state"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "const": "tooLarge"
+              }
+            },
+            "required": ["state"]
+          }
+        ]
+      },
       "ErrorBody": {
         "type": "object",
         "properties": {
@@ -4772,6 +4909,9 @@
             "$ref": "#/types/screenTextPlaceElement"
           },
           {
+            "$ref": "#/types/screenTextEditElement"
+          },
+          {
             "type": "object",
             "properties": {
               "type": {
@@ -5128,7 +5268,11 @@
           },
           "do": {
             "type": "string",
-            "enum": ["findNext", "findPrevious", "stopSearch", "goToEnd"]
+            "enum": ["findNext", "findPrevious", "stopSearch", "goToEnd", "save", "undo", "redo", "toUtf8"]
+          },
+          "directly": {
+            "type": "boolean",
+            "const": true
           }
         },
         "required": ["view", "do"]
@@ -5363,6 +5507,60 @@
           }
         },
         "required": ["type", "id", "view"]
+      },
+      "screenTextEditElement": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "textEdit"
+          },
+          "id": {
+            "$ref": "#/types/ScreenElementId"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "key": {
+            "type": "string",
+            "maxLength": 8000
+          },
+          "view": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "path": {
+            "$ref": "#/types/VfsPath"
+          },
+          "encoding": {
+            "$ref": "#/types/TextEncoding"
+          },
+          "wrap": {
+            "type": "boolean",
+            "const": true
+          },
+          "readOnly": {
+            "type": "boolean",
+            "const": true
+          },
+          "search": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "maxLength": 20000
+              },
+              "matchCase": {
+                "type": "boolean",
+                "const": true
+              }
+            },
+            "required": ["text"]
+          }
+        },
+        "required": ["type", "id", "label", "view", "path"]
       },
       "ScreenRow": {
         "type": "object",
@@ -5741,7 +5939,7 @@
                 "maximum": 9007199254740991
               },
               "act": {
-                "$ref": "#/types/ScreenTextAct"
+                "$ref": "#/types/ScreenTextViewAct"
               }
             },
             "required": ["name", "id", "view", "act"]
@@ -5763,7 +5961,7 @@
           }
         ]
       },
-      "ScreenTextAct": {
+      "ScreenTextViewAct": {
         "oneOf": [
           {
             "type": "object",
@@ -5869,6 +6067,50 @@
               }
             },
             "required": ["do", "range"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "do": {
+                "type": "string",
+                "const": "save"
+              },
+              "directly": {
+                "type": "boolean",
+                "const": true
+              }
+            },
+            "required": ["do"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "do": {
+                "type": "string",
+                "const": "undo"
+              }
+            },
+            "required": ["do"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "do": {
+                "type": "string",
+                "const": "redo"
+              }
+            },
+            "required": ["do"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "do": {
+                "type": "string",
+                "const": "toUtf8"
+              }
+            },
+            "required": ["do"]
           }
         ]
       },

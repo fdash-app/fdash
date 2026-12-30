@@ -10,16 +10,19 @@ use super::{common, screen_element_id, text_scans};
 pub struct ScreenKeyAct {
     pub view: u64,
     pub r#do: ScreenKeyActDo,
+    pub directly: bool,
 }
 
 wire_object!(ScreenKeyAct = SCREEN_KEY_ACT_SCHEMA, [], {
     required view "view",
     required r#do "do",
+    flag directly "directly" (Literal::Bool(true)),
 });
 
 pub static SCREEN_KEY_ACT_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "view", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
     Field { name: "do", required: true, schema: &SCREEN_KEY_ACT_DO_SCHEMA },
+    Field { name: "directly", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
 ] };
 
 wire_values!(
@@ -28,9 +31,13 @@ ScreenKeyActDo = SCREEN_KEY_ACT_DO_SCHEMA {
     FindPrevious = "findPrevious",
     StopSearch = "stopSearch",
     GoToEnd = "goToEnd",
+    Save = "save",
+    Undo = "undo",
+    Redo = "redo",
+    ToUtf8 = "toUtf8",
 });
 
-pub static SCREEN_KEY_ACT_DO_SCHEMA: Schema = Schema::Values(&[Literal::Text("findNext"), Literal::Text("findPrevious"), Literal::Text("stopSearch"), Literal::Text("goToEnd")]);
+pub static SCREEN_KEY_ACT_DO_SCHEMA: Schema = Schema::Values(&[Literal::Text("findNext"), Literal::Text("findPrevious"), Literal::Text("stopSearch"), Literal::Text("goToEnd"), Literal::Text("save"), Literal::Text("undo"), Literal::Text("redo"), Literal::Text("toUtf8")]);
 
 /// `ScreenTextActSchema`.
 #[derive(Debug, Clone, PartialEq)]

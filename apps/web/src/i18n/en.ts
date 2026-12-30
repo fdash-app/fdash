@@ -229,6 +229,8 @@ export const EN = {
     windowSilent: "The new window did not load. The tab stayed here.",
     windowBusy:
       "The plugin is still working on something, waits for an answer or is not reached. The tab stayed here. Try again in a moment.",
+    windowUnkept:
+      "fdash has not got everything that was typed in this tab. The tab stayed here. Look at the message above the text, and try again.",
     windowRefused:
       "The new window cannot show this tab. The tab stayed here. Load fdash again and try once more.",
     leftPanel: "left panel",
@@ -356,6 +358,8 @@ export const EN = {
     attachAlone: "The main window does not answer. Open fdash again: this tab is among its tabs.",
     attachBusy:
       "The plugin is still working on something, waits for an answer or is not reached. Try again in a moment.",
+    attachUnkept:
+      "fdash has not got everything that was typed here. Look at the message above the text, and try again.",
     /** The button at the start of its title bar, which opens the menu of the tab. */
     menu: "Menu",
     settingsOpen: "The settings of the plugin are open in fdash's main window.",
@@ -379,6 +383,51 @@ export const EN = {
       automaticAs: "Automatic ({{encoding}})",
     },
     said: SAID_IN_TEXTS,
+  },
+  /** What fdash says itself of a text that is edited, for every editor (ADR-0061). */
+  textEdit: {
+    /** Read out after the name of the text. */
+    description: "Tab writes a tab. Shift+Tab leaves the text.",
+    place: "Line {{line}}, column {{column}}",
+    notice: {
+      notOpened: "The file cannot be opened: {{why}}",
+      notReached: "fdash cannot be reached. The file opens when the connection is back.",
+      notThere: "The file is not there.",
+      tooLarge: "The file is larger than {{most}}. It can only be read.",
+      otherTime: "Here are unsaved changes from {{when}}.",
+      elsewhere: "Another tab or window edits this file.",
+      changed: "Another program changed the file.",
+      changedNoText: "Another program changed the file, and it cannot be edited any more.",
+      taken: "Another tab or window went on with this file. What you typed last is only here.",
+      discarded: "The changes were discarded in another place. The text here is not saved.",
+      lacking: "{{encoding}} lacks these letters, so they cannot be saved: {{letters}}",
+      tooLong: "The text is longer than {{most}}. It is neither kept nor saved until it is shorter.",
+      notKept: "What you type is only in this window: {{why}}",
+      notKeptAway: "fdash cannot be reached. What you type is only in this window until it is.",
+      notSaved: "The file was not saved: {{why}}",
+      gone: "The file was deleted or moved. Saving writes it again.",
+      goneOnlyHere: "The file was deleted or moved. What you typed is only in this window.",
+    },
+    notSaved: {
+      changed: "another program changed it.",
+      gone: "its folder is not there.",
+      readOnly: "it may not be written.",
+      inUse: "another program holds it.",
+      noSpace: "the disk is full.",
+      cancelled: "it was cancelled.",
+      interrupted: "fdash was stopped.",
+      failed: "the jobs say why.",
+    },
+    act: {
+      goOn: "Continue",
+      editHere: "Edit here",
+      discard: "Discard",
+      load: "Load the new version",
+      keep: "Keep my text",
+      toUtf8: "Change to UTF-8",
+      save: "Save",
+      retry: "Retry",
+    },
   },
   /** What fdash says itself in a screen that a plugin describes. */
   screens: {

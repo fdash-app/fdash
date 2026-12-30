@@ -1,5 +1,12 @@
-import type { ScreenElementOf, TextEncodingDto, TextToldDto } from "@fdash-app/contracts";
-import type { ScreenSession, TextAnswer, TextNews } from "@fdash-app/web-core";
+import type {
+  ScreenElementOf,
+  ScreenTextAct,
+  ScreenTextEditNews,
+  ScreenTextViewAct,
+  TextEncodingDto,
+  TextToldDto,
+} from "@fdash-app/contracts";
+import type { ScreenSession, TextAnswer, TextElement, TextNews } from "@fdash-app/web-core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { loadPart } from "../../ui/text-viewer/load-text-part.ts";
 import type { Say } from "../../ui/text-viewer/said.ts";
@@ -36,6 +43,26 @@ const optionsOf = ({ wrap, lineNumbers, breakLinesAfter }: Element) => ({
   lineNumbers: lineNumbers === true,
   ...(breakLinesAfter === undefined ? {} : { breakLinesAfter }),
 });
+
+/** One that is edited, as it is read while it cannot be edited. */
+export function readOnly(element: TextElement): Element {
+  if (element.type === "textView") return element;
+  const { id, label, view, key, path, encoding, wrap, search } = element;
+  return {
+    type: "textView",
+    id,
+    label,
+    view,
+    source: { from: "file", path, ...(encoding === undefined ? {} : { encoding }) },
+    ...(key === undefined ? {} : { key }),
+    ...(wrap === undefined ? {} : { wrap }),
+    ...(search === undefined ? {} : { search }),
+  };
+}
+
+const EDITING: ReadonlySet<ScreenTextViewAct["do"]> = new Set(["save", "undo", "redo", "toUtf8"]);
+/** Whether it is something that is done with a text that is only read, too. */
+const isRead = (act: ScreenTextViewAct): act is ScreenTextAct => !EDITING.has(act.do);
 
 /** What the plugin says of the view, which does nothing where it says the same as before. */
 const toldOf = ({ search, follow }: Element): readonly TextToldDto[] => [
@@ -102,9 +129,11 @@ export function useScreenText(options: {
   /** The session that hears of it; `undefined` while the plugin hears nothing. */
   readonly plugin: ScreenSession | undefined;
   readonly say: Say;
+  /** Told with the news of a text that would be edited: why it is only read. */
+  readonly edit?: ScreenTextEditNews | undefined;
   readonly strings: { readonly closed: string; readonly broke: (why: string) => string };
 }) {
-  const { load, element, tabId, pluginId, plugin, strings } = options;
+  const { load, element, tabId, pluginId, plugin, edit, strings } = options;
   const { view, source } = element;
   const client = useCoreClient();
   const tabs = useViewersView();
@@ -203,6 +232,7 @@ export function useScreenText(options: {
       const { note } = frame;
       const told: TextNews = {
         ...(news === null ? {} : { news }),
+        ...(edit === undefined ? {} : { edit }),
         ...(note?.isFailure === true ? { problem: latest.current.say(note.said) } : {}),
       };
       texts.tell(view, told);
@@ -210,7 +240,8 @@ export function useScreenText(options: {
     const unsubscribe = session.subscribe(tell);
     const undrawn = texts.drawn(view, (act, element) => {
       // The act may come in the same update, and before that is drawn.
-      tellAll?.(element);
+      tellAll?.(readOnly(element));
+      if (!isRead(act)) return undefined;
       if (act.do === "goToLine") return goToLine(session, act.line, () => latest.current.say);
       session.tell({ tell: "act", act });
       return undefined;
@@ -220,7 +251,7 @@ export function useScreenText(options: {
       unsubscribe();
       undrawn();
     };
-  }, [session, tellAll, texts, view]);
+  }, [session, tellAll, texts, view, edit]);
 
   const why = failed === undefined ? undefined : strings.broke(failed);
   useEffect(() => {

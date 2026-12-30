@@ -2,7 +2,7 @@ import { z } from "zod";
 import { VfsPathSchema } from "../common.ts";
 import { ScreenElementIdSchema, ScreenElementSchema, ScreenRowSchema } from "./screen-elements.ts";
 import { SCREEN_LIMITS } from "./screen-limits.ts";
-import { ScreenTextActSchema } from "./screen-text.ts";
+import { ScreenTextViewActSchema } from "./screen-text-edit.ts";
 
 /**
  * What a plugin asks of fdash for its screen. The answer comes back as the message `answer` with the same `id`. Data
@@ -79,7 +79,7 @@ export const ScreenCallSchema = z.discriminatedUnion("name", [
     name: z.literal("textView"),
     id: z.int().nonnegative(),
     view: z.int().positive(),
-    act: ScreenTextActSchema,
+    act: ScreenTextViewActSchema,
   }),
   /** Closes the tab of the screen. */
   z.object({ name: z.literal("close"), id: z.int().nonnegative() }),

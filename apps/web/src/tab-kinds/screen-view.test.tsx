@@ -23,6 +23,7 @@ import { FrameDeskProvider } from "../features/frames/frame-desk-context.ts";
 import { ScreensProvider } from "../features/screens/screens-context.ts";
 import { ViewersProvider } from "../features/viewers/viewers-context.ts";
 import { WorkspaceStore } from "../features/workspace/workspace-store.ts";
+import { fakeChangedTexts } from "../test-support/fake-changed-texts.ts";
 import { renderWithApp } from "../test-support/render.tsx";
 import { ViewerView } from "./viewer/viewer-view.tsx";
 
@@ -106,6 +107,7 @@ function show({
   const screens = {
     screenOf: () => SCREEN,
     open,
+    changed: fakeChangedTexts(),
     input: "fine" as const,
     keymap: buildKeymap({
       ...{ "panel.focusOther": ["Tab"], "entry.view": ["F3"], "tab.close": ["Alt+W"] },
@@ -120,7 +122,7 @@ function show({
     pageOf: () => undefined,
     run: () => undefined,
     commandOn: () => ({ titleKey: "commands.tab.detach", icon: "detachTab" as const }),
-    formats: { size: String, count: String },
+    formats: { size: String, count: String, date: String },
     hasTab: () => true,
     onTabs: () => () => undefined,
     fileLeft: () => ({ byte: 0 }),

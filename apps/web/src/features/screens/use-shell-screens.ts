@@ -57,6 +57,7 @@ export function useShellScreens(deps: ShellScreensDeps): {
     rowsOfTab: shellState.rowsOfTab,
     jobs: knownJobs,
     preview: shell.plugins.preview,
+    showPlan: shell.plugins.showPlan,
     openDialogs,
     platform,
     input: shellState.shape.input,
@@ -64,7 +65,13 @@ export function useShellScreens(deps: ShellScreensDeps): {
     shell: screenShell({ shellState, startTask, isAttended }),
   });
   shellState.screenReset.current = screenReset(shellState.t, screens.open, shellState.notices.setNotice);
-  shellState.carrier.current = useTabCarrier({ open: screens.open, tabJobs, openDialogs, desk: deps.desk });
+  shellState.carrier.current = useTabCarrier({
+    open: screens.open,
+    tabJobs,
+    openDialogs,
+    desk: deps.desk,
+    unsaved: store.unsaved,
+  });
   return { screens, startTask };
 }
 

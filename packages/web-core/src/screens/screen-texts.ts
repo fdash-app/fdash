@@ -2,9 +2,10 @@ import type {
   ErrorBody,
   ScreenElementOf,
   ScreenKeyAct,
-  ScreenTextAct,
+  ScreenTextEditNews,
   ScreenTextLine,
   ScreenTextNews,
+  ScreenTextViewAct,
 } from "@fdash-app/contracts";
 import type { ScreenDescription } from "./description.ts";
 import { Latest } from "./latest.ts";
@@ -14,8 +15,13 @@ import type { ShownFile } from "./shown-file.ts";
 /** How a view of a text is: what is told of it once something is seen, and why nothing more of it is read. */
 export interface TextNews {
   readonly news?: ScreenTextNews;
+  /** Of one that is edited. */
+  readonly edit?: ScreenTextEditNews;
   readonly problem?: string;
 }
+
+/** An element with a text that fdash draws itself. */
+export type TextElement = ScreenElementOf<"textView" | "textEdit">;
 
 /** What came of an act: `null`, or the line that was gone to. */
 export type TextAnswer = { readonly result: ScreenTextLine | null } | { readonly error: ErrorBody };
@@ -24,13 +30,10 @@ export type TextAnswer = { readonly result: ScreenTextLine | null } | { readonly
  * Does something with the text it draws; only going to a line has an answer of its own, once it is there. `element`: what the plugin
  * said of the view together with the act, which is perhaps not drawn yet.
  */
-export type TextHand = (
-  act: ScreenTextAct,
-  element: ScreenElementOf<"textView">,
-) => Promise<TextAnswer> | undefined;
+export type TextHand = (act: ScreenTextViewAct, element: TextElement) => Promise<TextAnswer> | undefined;
 
 interface Waiting {
-  readonly act: ScreenTextAct;
+  readonly act: ScreenTextViewAct;
   readonly answer: (answer: TextAnswer) => void;
 }
 
@@ -64,6 +67,10 @@ const LEFT: TextAnswer = {
 const refused = async (code: ErrorBody["code"], message: string): Promise<TextAnswer> => ({
   error: { code, message },
 });
+
+/** What a button or a field with an act does with its text. */
+export const actOf = ({ do: what, directly }: ScreenKeyAct): ScreenTextViewAct =>
+  what === "save" && directly === true ? { do: what, directly } : { do: what };
 
 /** The views of texts in a screen, by their numbers: what the plugin does with them, and what it is told of them. */
 export class ScreenTexts {
@@ -122,12 +129,12 @@ export class ScreenTexts {
   }
 
   /** Does something with a view of the screen, or keeps it until the view is drawn. */
-  act(view: number, act: ScreenTextAct): Promise<TextAnswer> {
+  act(view: number, act: ScreenTextViewAct): Promise<TextAnswer> {
     const done = this.#begin(view, act);
     return act.do === "goToLine" ? this.#whileShown(view, done) : done;
   }
 
-  #begin(view: number, act: ScreenTextAct): Promise<TextAnswer> {
+  #begin(view: number, act: ScreenTextViewAct): Promise<TextAnswer> {
     const element = this.#elementOf(view);
     if (element === undefined) return refused("NOT_FOUND", "The screen does not show this view of a text");
     const hand = this.#hands.get(view);
@@ -168,12 +175,13 @@ export class ScreenTexts {
       if (!isHeld) this.#byUser = [...this.#byUser, one];
     }
     // What was for the file before is not for this one, and a text that is gone meanwhile needs nothing any more.
-    else if (!this.#shownFile.isAfter(one.seen)) void this.act(act.view, { do: act.do });
+    else if (!this.#shownFile.isAfter(one.seen)) void this.act(act.view, actOf(act));
   }
 
-  #elementOf(view: number): ScreenElementOf<"textView"> | undefined {
+  #elementOf(view: number): TextElement | undefined {
     for (const element of this.#elements.values())
-      if (element.type === "textView" && element.view === view) return element;
+      if ((element.type === "textView" || element.type === "textEdit") && element.view === view)
+        return element;
     return undefined;
   }
 

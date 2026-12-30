@@ -103,6 +103,35 @@ pub extern "C" fn column_of(unit: usize) -> usize {
     with(|page| page.place_of(unit).column)
 }
 
+/// The step after which the file had its text, `saved` or a later one; -1 when there is none. The file stays for the next message.
+#[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
+pub extern "C" fn step_of(saved: usize) -> i32 {
+    let step = FILE.with_borrow(|file| with(|page| page.step_of(file, saved as u64)));
+    step.and_then(|step| i32::try_from(step).ok()).unwrap_or(-1)
+}
+
+/// The SHA-256 of the text as it was after a step, as an answer of [`tell`] is read; an empty one for a step that nobody knows any more.
+#[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
+pub extern "C" fn digest_after(number: usize) -> *const u8 {
+    let digest = with(|page| page.digest_after(number as u64));
+    OUTPUT.with_borrow_mut(|output| {
+        *output = digest.map_or_default(|digest| page::hex(&digest));
+        output.as_ptr()
+    })
+}
+
+/// The letter that a byte belongs to.
+#[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
+pub extern "C" fn unit_at(byte: usize) -> usize {
+    with(|page| page.unit_at(byte))
+}
+
+/// The first byte of a letter.
+#[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
+pub extern "C" fn byte_of(unit: usize) -> usize {
+    with(|page| page.byte_of(unit))
+}
+
 /// The place where a line begins.
 #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
 pub extern "C" fn start_of_line(line: usize) -> usize {

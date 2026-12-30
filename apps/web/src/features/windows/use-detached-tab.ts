@@ -113,6 +113,7 @@ export function useDetachedTab({ owner, store, luggage, platform, shape }: Detac
     shape,
     jobs: data.knownJobs,
     preview: outcomes.preview,
+    showPlan: outcomes.showPlan,
     openDialogs: outcomes.openDialogs,
     keymap: everyKey,
     isAttended,
@@ -125,7 +126,7 @@ export function useDetachedTab({ owner, store, luggage, platform, shape }: Detac
   });
   usePlanAnswered({ t, jobs: data.knownJobs, plugins: outcomes, post });
   const { openDialogs } = outcomes;
-  const carrier = useTabCarrier({ open: screens.open, tabJobs, openDialogs, desk });
+  const carrier = useTabCarrier({ open: screens.open, tabJobs, openDialogs, desk, unsaved: store.unsaved });
   // Before anything of the tab is drawn or opened.
   useState(() => carrier.receive(tab.id, luggage));
 
@@ -145,7 +146,8 @@ export function useDetachedTab({ owner, store, luggage, platform, shape }: Detac
     isPacking.current = true;
     const packed = await packTab(carrier, store);
     isPacking.current = false;
-    if (packed === undefined) post(t("viewers.attachBusy"), "error");
+    if (packed === "unkept") post(t("viewers.attachUnkept"), "error");
+    else if (packed === "busy") post(t("viewers.attachBusy"), "error");
     else owner.attach(packed.tab, packed.luggage);
   }, [carrier, owner, store, post, t]);
 

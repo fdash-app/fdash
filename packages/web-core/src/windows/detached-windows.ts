@@ -1,6 +1,6 @@
 import type { CarriedJob, DetachedTab, DetachedToApp, TabLuggage } from "@fdash-app/contracts";
 import type { OpenedWindow, WindowHost } from "../ports/window-host.ts";
-import { NO_LUGGAGE, type TabCarrier } from "./tab-carrier.ts";
+import { NO_LUGGAGE, type PackFailure, type TabCarrier } from "./tab-carrier.ts";
 
 /** How long a new window may take to show its tab; then it is closed and the tab stays where it is. */
 export const DETACH_LIMIT_MS = 15_000;
@@ -21,8 +21,7 @@ export type DetachFailure =
   | "closed"
   /** The window did not show the tab in time. */
   | "silent"
-  /** The plugin of the tab did not answer everything in time, or was not reached. */
-  | "busy"
+  | PackFailure
   /** The window cannot show this tab (another version of fdash). */
   | "refused";
 
@@ -50,7 +49,7 @@ export interface DetachedTabsOwner {
 export interface DetachedWindowsDeps {
   readonly host: WindowHost;
   readonly owner: DetachedTabsOwner;
-  readonly carrier: Pick<TabCarrier, "pack" | "stay" | "release">;
+  readonly carrier: Pick<TabCarrier, "pack" | "isFree" | "stay" | "release">;
   readonly newId: () => string;
   /** Milliseconds since the epoch. */
   readonly now: () => number;
@@ -60,7 +59,7 @@ export interface DetachedWindowsDeps {
 
 /** Where the tab is shown: in the app's window until the new window shows it. */
 type Shown =
-  | { readonly in: "app"; readonly tabId: string; luggage?: Promise<TabLuggage | undefined> }
+  | { readonly in: "app"; readonly tabId: string; luggage?: Promise<TabLuggage | PackFailure> }
   | { readonly in: "window"; readonly tab: DetachedTab };
 
 interface Entry {
@@ -171,6 +170,12 @@ export class DetachedWindows {
         return;
       case "shown":
         if (shown.in === "window") return;
+        if (!carrier.isFree(shown.tabId)) {
+          // Something was typed here until the other window came.
+          this.#close(windowId);
+          this.#stayed(shown.tabId, "unkept");
+          return;
+        }
         entry.cancelWait();
         entry.shown = { in: "window", tab };
         carrier.release(shown.tabId);
@@ -223,9 +228,9 @@ export class DetachedWindows {
       return;
     }
     const tab = owner.tab(tabId);
-    if (luggage === undefined || tab === undefined) {
+    if (typeof luggage === "string" || tab === undefined) {
       this.#close(windowId);
-      this.#stayed(tabId, "busy");
+      this.#stayed(tabId, typeof luggage === "string" ? luggage : "busy");
       return;
     }
     entry.jobs = luggage.jobs;

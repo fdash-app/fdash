@@ -19,7 +19,7 @@ import {
   type WorkspaceAction,
   type WorkspaceState,
 } from "../../workspace/workspace-state.ts";
-import { fileLeftIn, keepTextPlace, textFileIn, textPlaceIn } from "../text-places.ts";
+import { duplicatedKind, fileLeftIn, keepTextPlace, textFileIn, textPlaceIn } from "../text-places.ts";
 import { VIEWER_TAB_COMMANDS } from "./commands.ts";
 import {
   followShownFile,
@@ -459,6 +459,17 @@ describe("where the user is in the texts of its screen", () => {
     // That the bytes tell it is a choice too.
     keepTextPlace(it.context(), "v1", of, { encoding: null });
     expect(textPlaceIn(tabOf(it), of)).toMatchObject({ byte: 5, encoding: null });
+  });
+
+  it("is taken along by a copy without the name of the view, under which the core knows the tab", () => {
+    const it = app();
+    it.open("a.txt");
+    const of = { element: "text", path: file("a.txt") };
+    keepTextPlace(it.context(), "v1", of, { byte: 5, view: "one" });
+    const copy = { ...activeTab(it.state), ...duplicatedKind(activeTab(it.state)) };
+    expect(textPlaceIn(tabOf(it), of)).toMatchObject({ byte: 5, view: "one" });
+    expect(textPlaceIn(copy, of).byte).toBe(5);
+    expect(JSON.stringify(copy)).not.toContain('"one"');
   });
 
   it("belongs to the shown file for a text of the plugin's own", () => {

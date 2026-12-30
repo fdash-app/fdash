@@ -11,11 +11,13 @@ use super::kinds::{Check, Digits, Pick, Sift, Text};
 use super::menu::{Link, Menu, MenuItems};
 use super::new_fields::Splitter;
 use super::numbers::Number;
+use super::text_edit::ShownEdit;
 use super::text_view::{ShownView, text_place};
 use super::words::Picture;
 use super::{Area, Bar, Line, Row, content, inside_of, new_fields, record_of};
 use crate::screen::session::{About, Task};
 use crate::screen::table::{Rows, Table, ToEdit, ToRead, rows_of};
+use crate::screen::text_edit::{AnyTextView, TextEdit};
 use crate::screen::text_view::TextView;
 
 /// Gives a container the parts that may stand in it. Each is known by the line that calls its method, so all are `track_caller`.
@@ -55,10 +57,11 @@ macro_rules! holds {
         }
     };
     (@text_place) => {
-        /// Where the user is in the text of a view: how far, or the line at the top. fdash says it while the user scrolls, without the plugin.
+        /// Where the user is in the text of a view: how far, or the line at the top, and in one to edit the line and column of the cursor. fdash
+        /// says it by itself, without the plugin.
         #[track_caller]
-        pub fn text_place(&mut self, view: &TextView) {
-            text_place(self.0.spot(Location::caller()), view);
+        pub fn text_place(&mut self, view: &impl AnyTextView) {
+            text_place(self.0.spot(Location::caller()), view.view());
         }
     };
     (@button) => {
@@ -210,6 +213,13 @@ macro_rules! holds {
         #[track_caller]
         pub fn text_view(&mut self, label: impl Into<String>, view: &TextView) -> ShownView<S> {
             ShownView::new(self.0.spot(Location::caller()), &label.into(), view)
+        }
+
+        /// The text of a file to edit. A screen reader calls it `label`. fdash says above it what the user has to know or decide, such as that the
+        /// file changed meanwhile. See [`text_edit`](crate::screen::text_edit).
+        #[track_caller]
+        pub fn text_edit(&mut self, label: impl Into<String>, edit: &TextEdit) -> ShownEdit<S> {
+            ShownEdit::new(self.0.spot(Location::caller()), &label.into(), &edit.0)
         }
 
         /// Names with their values, to read.

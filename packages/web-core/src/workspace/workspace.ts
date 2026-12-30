@@ -4,6 +4,7 @@
  * a folder go to `reduceFolder`.
  */
 import { type FolderAction, reduceFolder, withFolder } from "../tab-kinds/folder/index.ts";
+import { duplicatedKind } from "../tab-kinds/index.ts";
 import { openerOf } from "../tab-kinds/tab-questions.ts";
 import { withShownBefore } from "./shown-before.ts";
 import { attachAll, attachTab, closeDetached, findDetached, updateDetached } from "./tab-detach.ts";
@@ -101,7 +102,7 @@ function applyAction(state: WorkspaceState, action: WorkspaceAction): WorkspaceS
         const original = panel.tabs[index];
         if (original === undefined) return panel;
         const { unsaved: _, ...same } = original;
-        const copy: TabState = { ...same, id: action.id, locked: false };
+        const copy: TabState = { ...same, ...duplicatedKind(original), id: action.id, locked: false };
         const tabs = [...panel.tabs.slice(0, index + 1), copy, ...panel.tabs.slice(index + 1)];
         return { ...panel, tabs, activeTabId: copy.id };
       });

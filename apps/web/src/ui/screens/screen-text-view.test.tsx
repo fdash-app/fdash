@@ -22,6 +22,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ScreensProvider } from "../../features/screens/screens-context.ts";
 import { useTextAhead } from "../../features/screens/use-text-ahead.ts";
 import { ViewersProvider, type ViewersView } from "../../features/viewers/viewers-context.ts";
+import { fakeChangedTexts } from "../../test-support/fake-changed-texts.ts";
 import { EMPTY_VIEW, FakeTextLogic } from "../../test-support/fake-text-logic.ts";
 import { renderWithApp } from "../../test-support/render.tsx";
 import { loadPart } from "../text-viewer/load-text-part.ts";
@@ -141,7 +142,7 @@ function show(first: ScreenElementOf<"textView"> = LOG, isAhead = false) {
     pageOf: () => undefined,
     run: () => undefined,
     commandOn: () => undefined,
-    formats: { size: String, count: String },
+    formats: { size: String, count: String, date: String },
     hasTab: () => isOpen,
     onTabs: (listener) => {
       gone.add(listener);
@@ -167,6 +168,7 @@ function show(first: ScreenElementOf<"textView"> = LOG, isAhead = false) {
   };
   const context = {
     screenOf: () => SCREEN,
+    changed: fakeChangedTexts(),
     open: new OpenScreens(() => client),
     input: "fine",
     keymap: buildKeymap({}),

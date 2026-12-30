@@ -96,7 +96,10 @@ export const ScreenTextActSchema = z.discriminatedUnion("do", [
  */
 export const ScreenKeyActSchema = z.object({
   view: z.int().positive(),
-  do: z.enum(["findNext", "findPrevious", "stopSearch", "goToEnd"]),
+  /** The last four of a `textEdit` alone. */
+  do: z.enum(["findNext", "findPrevious", "stopSearch", "goToEnd", "save", "undo", "redo", "toUtf8"]),
+  /** With `save`: without the preview, for a plugin with `permissions.changes: "direct"`. */
+  directly: z.literal(true).optional(),
 });
 
 /** The line that was gone to. `lines`: how many the text has, once all of them were counted, which is always so at the last one. */

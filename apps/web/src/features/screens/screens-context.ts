@@ -8,11 +8,14 @@ import type {
   TabState,
 } from "@fdash-app/web-core";
 import { createContext, useContext, useSyncExternalStore } from "react";
+import type { ChangedTextsView } from "../changed-texts/use-changed-texts.ts";
 
 /** The described screens of plugins in this window (ADR-0050), for the tabs that show them. */
 export interface ScreensView {
   readonly screenOf: (tab: TabState) => ScreenOption | undefined;
   readonly open: OpenScreens;
+  /** The texts that are edited in them. */
+  readonly changed: ChangedTextsView;
   /** What tables are worked in with. */
   readonly input: InputMode;
   /** With the shortcuts of the screens. */
@@ -39,6 +42,12 @@ export function useScreenKeymap(): Keymap {
   const view = useContext(ScreensContext);
   if (view === null) throw new Error("useScreenKeymap must be used inside ScreensProvider");
   return view.keymap;
+}
+
+export function useScreenChangedTexts(): ChangedTextsView {
+  const view = useContext(ScreensContext);
+  if (view === null) throw new Error("useScreenChangedTexts must be used inside ScreensProvider");
+  return view.changed;
 }
 
 /** What keeps the screen of a tab open; `undefined` until it started. */

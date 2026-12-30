@@ -219,6 +219,30 @@ describe("the sample screens in Rust", { timeout: 60_000 }, () => {
     await screen.ended;
   });
 
+  it("hears how a text is that the user edits, and lets fdash save it", async () => {
+    const screen = open("draft", sessionOf("draft"));
+    await screen.until(() => screen.elements.get("root"));
+    const { view } = [...screen.elements.values()].find(({ type }) => type === "textEdit") as {
+      view: number;
+    };
+    expect(screen.find("Save")).toMatchObject({ act: { view, do: "save" } });
+    const edit = {
+      state: "editing",
+      isChanged: true,
+      canUndo: true,
+      encoding: "iso-8859-2",
+      lineEnd: "crlf",
+    };
+    screen.say({ type: "textView", view, edit: { ...edit, line: 2, column: 5, size: 40 } } as never);
+    const texts = () =>
+      [...screen.elements.values()].flatMap((one) => (one.type === "text" ? [one.text] : []));
+    await screen.until(() => (texts().includes("editing 2:5") ? true : undefined));
+    expect(texts()).toEqual(expect.arrayContaining(["iso-8859-2 crlf", "40 bytes", "changed, undo"]));
+    expect(screen.strange).toEqual([]);
+    screen.close();
+    await screen.ended;
+  });
+
   it("refuses a screen it does not have", async () => {
     await expect(open("other", { opening: { locale: "en" } }).ended).rejects.toMatchObject({
       message: "Unknown screen 'sample-screens.other'",

@@ -309,6 +309,19 @@ fdash_plugin_sdk::export!(Hello: screens);
     `go_to_end`. fdash does it itself, also while the plugin is busy.
   - `ui.text_place(&self.view)` says where the user is, in a line, a bar or anywhere else.
   - All else is as in ["Texts in a screen"](https://github.com/fdash-app/fdash/blob/main/docs/plugins.md#texts-in-a-screen).
+- **A text to edit** is made of the text of a file, once in `open`, and shown with `ui.text_edit("Notes", &self.edit)`:
+
+  ```rust
+  let edit = text_edit(&open_text(&file));
+
+  // In `fn view`:
+  ui.button("Save").shortcut("save").does(self.edit.save());
+  ui.text_edit("Notes", &self.edit).wrap(true);
+  ```
+
+  - fdash keeps what is typed, undoes it, saves the file and says what the user has to know of it. The plugin hears facts (`is_changed`, `is_saving`, `can_undo`, `line`, `encoding`, ...), never the text.
+  - `save`, `save_directly`, `undo`, `redo` and `to_utf8` go to `.does(...)`, with `find_next`, `find_previous`, `stop_search` and `go_to_end`. fdash disables such a button while it would do nothing. `go_to_line`, `go_to` and `select` are the answer of a handler, as for a view.
+  - All else is as in ["Texts to edit"](https://github.com/fdash-app/fdash/blob/main/docs/plugins.md#texts-to-edit).
 - **The header and menus:** `ui.header(|header| ...)` fills the header of the tab as a bar; a screen without it has none, so write the title. `Self::menu(|menu| ...)` makes a menu on its own, and
   `.menu(...)` of a header, a bar or the screen puts it there. What lacks room in it goes behind "…"; `.show(Show::Always)` keeps an action in sight, the main button too, and `Show::Never` always hides it:
 

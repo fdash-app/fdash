@@ -1,12 +1,13 @@
 import { SCREEN_LIMITS, type ScreenTextEncoding } from "@fdash-app/contracts";
+import { type AnyTextView, innerView, whole } from "./any-text-view.ts";
 import { isEncoding } from "./encodings.ts";
 import { describe, keyed, type Part, type PartOptions } from "./part.ts";
 import { putRight, type State } from "./state.ts";
-import { innerView, type TextView, whole } from "./text-view.ts";
+import type { TextView } from "./text-view.ts";
 import { defined, flag } from "./wire.ts";
 
 /** A value, or the state that has it. The element only reads the state. */
-type Given<T> = T | State<T>;
+export type Given<T> = T | State<T>;
 
 export interface TextViewOptions extends PartOptions {
   /** What a screen reader calls it. */
@@ -46,10 +47,7 @@ export function textViewPart(view: TextView, options: TextViewOptions): Part<"te
     breakLinesAfter: breakLinesAfter === undefined ? undefined : lengthOf(breakLinesAfter),
     encoding: encoding === undefined ? undefined : read(encoding, isEncoding),
     follow: flag(isOn(follow)),
-    search: search && {
-      text: read(search.text, (value) => typeof value === "string"),
-      ...defined({ matchCase: flag(isOn(search.matchCase)) }),
-    },
+    search: searchOf(search),
   };
   return {
     type: "textView",
@@ -66,8 +64,11 @@ export function textViewPart(view: TextView, options: TextViewOptions): Part<"te
   };
 }
 
-/** Where the user is in the text of a view: how far, or the line at the top. fdash says it while the user scrolls, without the plugin. */
-export const textPlacePart = (view: TextView, options: PartOptions = {}): Part<"textPlace"> => {
+/**
+ * Where the user is in the text of a view: how far, or the line at the top, and in one to edit the line and column of the cursor. fdash says
+ * it by itself, without the plugin.
+ */
+export const textPlacePart = (view: AnyTextView, options: PartOptions = {}): Part<"textPlace"> => {
   innerView(view);
   return {
     type: "textPlace",
@@ -76,7 +77,13 @@ export const textPlacePart = (view: TextView, options: PartOptions = {}): Part<"
   };
 };
 
-const isOn = (given: Given<boolean> | undefined) =>
+export const searchOf = (search: TextViewOptions["search"]) =>
+  search && {
+    text: read(search.text, (value) => typeof value === "string"),
+    ...defined({ matchCase: flag(isOn(search.matchCase)) }),
+  };
+
+export const isOn = (given: Given<boolean> | undefined) =>
   given === undefined ? undefined : read<boolean>(given, (value) => typeof value === "boolean");
 
 function lengthOf(given: Given<number>): number {
@@ -86,7 +93,10 @@ function lengthOf(given: Given<number>): number {
 }
 
 /** What a state has, where the element can show it. */
-function read<T extends boolean | string | number>(given: Given<T>, canShow: (value: unknown) => boolean): T {
+export function read<T extends boolean | string | number>(
+  given: Given<T>,
+  canShow: (value: unknown) => boolean,
+): T {
   if (typeof given !== "object") return given;
   putRight(given, canShow);
   return given.get();

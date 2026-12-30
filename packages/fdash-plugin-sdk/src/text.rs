@@ -298,7 +298,7 @@ const NAMES: [(TextEncoding, &str); 6] = [
     (TextEncoding::Utf16be, "utf-16be"),
 ];
 
-fn named(encoding: &str) -> Option<TextEncoding> {
+pub(crate) fn named(encoding: &str) -> Option<TextEncoding> {
     let mut names = NAMES.iter();
     let found = names.find(|(_, name)| *name == encoding);
     found.map(|(encoding, _)| *encoding)

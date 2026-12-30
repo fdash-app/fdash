@@ -3,7 +3,7 @@
 
 use crate::schema::{Bound, Field, LengthCheck, Literal, NumberCheck, OtherFields, Schema, TaggedOption, TextCheck};
 use fdash_json::{Json, Record, WireText};
-use super::{common, screen_element_id, screen_elements, screen_text};
+use super::{common, screen_element_id, screen_elements, screen_text_edit};
 
 /// `ScreenCallSchema`.
 #[derive(Debug, Clone, PartialEq)]
@@ -241,7 +241,7 @@ pub static SCREEN_CALL_SHOWING_SCHEMA: Schema = Schema::Object { others: OtherFi
 pub struct ScreenCallTextView {
     pub id: u64,
     pub view: u64,
-    pub act: screen_text::ScreenTextAct,
+    pub act: screen_text_edit::ScreenTextViewAct,
 }
 
 wire_object!(ScreenCallTextView = SCREEN_CALL_TEXT_VIEW_SCHEMA, ["name" = Literal::Text("textView")], {
@@ -254,7 +254,7 @@ pub static SCREEN_CALL_TEXT_VIEW_SCHEMA: Schema = Schema::Object { others: Other
     Field { name: "name", required: true, schema: &Schema::Values(&[Literal::Text("textView")]) },
     Field { name: "id", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "view", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
-    Field { name: "act", required: true, schema: &screen_text::SCREEN_TEXT_ACT_SCHEMA },
+    Field { name: "act", required: true, schema: &screen_text_edit::SCREEN_TEXT_VIEW_ACT_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

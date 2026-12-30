@@ -36,7 +36,7 @@ export const TextEditToldSchema = z.discriminatedUnion("tell", [
   z.object({ tell: z.literal("saved"), number: count }),
   /** Asks for one step in the place of all since the file on the disk. */
   z.object({ tell: z.literal("oneStep") }),
-  /** Another program wrote the file, which goes beside it, and the user keeps the text. The steps begin again with 1. */
+  /** Another program wrote the file, which goes beside it, and the user keeps the text. It is one step more. */
   z.object({ tell: z.literal("keepOver") }),
 ]);
 export type TextEditToldDto = z.infer<typeof TextEditToldSchema>;

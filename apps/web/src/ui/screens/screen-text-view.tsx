@@ -1,5 +1,10 @@
-import type { ScreenElementOf, TextEncodingDto, TextEncodingViewDto } from "@fdash-app/contracts";
-import { Button, cn, Select } from "@fdash-app/ui-kit";
+import type {
+  ScreenElementOf,
+  ScreenTextEditNews,
+  TextEncodingDto,
+  TextEncodingViewDto,
+} from "@fdash-app/contracts";
+import { Button, Select } from "@fdash-app/ui-kit";
 import {
   type KeyboardEvent,
   type ReactNode,
@@ -19,6 +24,7 @@ import { TextWaiting } from "../text-viewer/text-waiting.tsx";
 import { type Drawn, useDrawing } from "./drawing.ts";
 import type { PartPlace } from "./screen-blocks.tsx";
 import { handToText } from "./text-keys.ts";
+import { Note, textBox } from "./text-note.tsx";
 import { useAskedFocus } from "./use-asked-focus.ts";
 
 /** Pressed before the text is there they are done once it is. */
@@ -29,7 +35,15 @@ export function ScreenTextView({
   element,
   fills = false,
   isBelowBar = false,
-}: Drawn<ScreenElementOf<"textView">> & PartPlace) {
+  edit,
+  children,
+}: Drawn<ScreenElementOf<"textView">> &
+  PartPlace & {
+    /** Of a text that would be edited: why it is only read. */
+    readonly edit?: ScreenTextEditNews;
+    /** Stands over the text. */
+    readonly children?: ReactNode;
+  }) {
   const { t } = useTranslation();
   const { tabId, pluginId, session, typing, texts } = useDrawing();
   const { formats } = useViewersView();
@@ -42,6 +56,7 @@ export function ScreenTextView({
     drawn: typing(),
     plugin: session(),
     say,
+    edit,
     strings: { closed: t("textViewer.closed"), broke: (why) => t("textViewer.broke", { why }) },
   });
   const text = opened?.text;
@@ -53,7 +68,7 @@ export function ScreenTextView({
 
   const { view } = element;
   useEffect(
-    () => (text === undefined ? undefined : texts.show(view, text, fills)),
+    () => (text === undefined ? undefined : texts.show(view, { read: text }, fills)),
     [texts, view, text, fills],
   );
 
@@ -84,16 +99,12 @@ export function ScreenTextView({
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: it only hears the keys of the text in it.
-    <div
-      className={cn(
-        "relative flex min-w-0 flex-col border-border",
-        fills ? "min-h-0 flex-1" : "h-(--fd-fill-min-height) rounded-sm border",
-        fills && !isBelowBar && "border-t",
-      )}
-      onKeyDown={pressed}
-    >
+    <div className={textBox({ fills, isBelowBar })} onKeyDown={pressed}>
+      {children}
       {failure !== undefined ? (
-        <Note text={failure.why} onRetry={failure.retry} />
+        <Note text={failure.why}>
+          <Button onClick={failure.retry}>{t("textViewer.retry")}</Button>
+        </Note>
       ) : opened === undefined || text === undefined || TextScroller === undefined ? (
         <div
           ref={place}
@@ -140,6 +151,7 @@ function NoteOf(props: {
   readonly onRetried: () => void;
   readonly onEncoding: (encoding: TextEncodingDto | null) => void;
 }) {
+  const { t } = useTranslation();
   const { session } = props.text;
   const { frame } = useSyncExternalStore(session.subscribe, session.view);
   const encoding = props.hasOwnChoice ? null : frame.encoding;
@@ -150,10 +162,8 @@ function NoteOf(props: {
     session.tell({ tell: "retry" });
   };
   return (
-    <Note
-      text={note === null ? "" : props.say(note.said)}
-      onRetry={note?.isFailure === true ? retry : undefined}
-    >
+    <Note text={note === null ? "" : props.say(note.said)}>
+      {note?.isFailure === true ? <Button onClick={retry}>{t("textViewer.retry")}</Button> : null}
       {encoding === null ? null : <EncodingChoice {...encoding} onChoose={props.onEncoding} />}
     </Note>
   );
@@ -189,23 +199,5 @@ function EncodingChoice({
         </option>
       ))}
     </Select>
-  );
-}
-
-function Note(props: {
-  readonly text: string;
-  readonly onRetry: (() => void) | undefined;
-  readonly children?: ReactNode;
-}) {
-  const { text, onRetry, children } = props;
-  const { t } = useTranslation();
-  return (
-    <div className="flex min-h-bar flex-wrap items-center gap-2 border-b border-border bg-surface px-3 py-bar-pad text-meta">
-      <p role="status" className="m-0 min-w-0">
-        {text}
-      </p>
-      {onRetry === undefined ? null : <Button onClick={onRetry}>{t("textViewer.retry")}</Button>}
-      {children}
-    </div>
   );
 }

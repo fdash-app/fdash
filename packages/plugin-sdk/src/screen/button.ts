@@ -1,7 +1,7 @@
 import type { ScreenIcon } from "@fdash-app/contracts";
+import { keyActOf } from "./any-text-view.ts";
 import { describe, type Handled, keyed, type Part, type PartOptions, type ShortcutOptions } from "./part.ts";
 import type { ShowOptions } from "./show.ts";
-import { keyActOf } from "./text-view.ts";
 import { defined, flag } from "./wire.ts";
 
 interface EveryButtonOptions extends PartOptions, ShowOptions, ShortcutOptions {
@@ -77,8 +77,7 @@ export function button(label: string, onPress: () => Handled, options: ButtonOpt
     [inRow]: { says, onPress },
     [describe]: (id, to) => {
       // Who asks first wants the press for a handler.
-      const own = isDangerous ? undefined : keyActOf(onPress);
-      const act = own && { view: to.numberOf(own.view), do: own.do };
+      const act = isDangerous ? undefined : keyActOf(onPress, (view) => to.numberOf(view));
       to.add({
         type: "button",
         id,

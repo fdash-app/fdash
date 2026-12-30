@@ -6,7 +6,7 @@ import {
   type ScreenElement,
   type ScreenElementOf,
   type ScreenRow,
-  type ScreenTextNews,
+  type ScreenTextViewAct,
 } from "@fdash-app/contracts";
 import type { ScreenDefinition } from "../screen/define-screen.ts";
 import type { PlanState, ScreenItem } from "../screen/screen.ts";
@@ -18,6 +18,7 @@ import { ShownScreen, type TestRoom } from "./shown-screen.ts";
 import { TaskJobs } from "./task-jobs.ts";
 import { type Said, TestSession } from "./test-session.ts";
 import { TestSettings } from "./test-settings.ts";
+import { type SeenEdit, type SeenText, seenEdit, seenText } from "./text-news.ts";
 import { ViewerList } from "./viewer-list.ts";
 
 export interface OpenScreenOptions {
@@ -102,10 +103,12 @@ export interface OpenedScreen {
    * The user reads a text of `ui.textView`: how its view is now, as fdash tells it. What is left out is as at the beginning of an empty
    * text; `problem` says why it cannot be read. `goToLine` finds every line, unless `onCall` answers it.
    */
-  seeText(
-    news: Partial<ScreenTextNews> & { readonly problem?: string },
-    options?: { readonly label?: string },
-  ): Promise<void>;
+  seeText(news: SeenText, options?: { readonly label?: string }): Promise<void>;
+  /**
+   * The user edits the text of `ui.textEdit`: how it is now, as fdash tells it. What is left out is as in an empty text that nobody
+   * changed; `problem` says why it was not saved.
+   */
+  seeEdit(news: SeenEdit, options?: { readonly label?: string }): Promise<void>;
   drop(files: readonly ScreenItem[]): Promise<void>;
   /** What became of a plan that a task proposed. */
   plan(planId: string, state: PlanState): Promise<void>;
@@ -221,7 +224,8 @@ export async function openScreen(
     const [first] = said;
     const own = first && shown().actAt(first);
     if (own !== undefined) {
-      calls.push({ name: "textView", id: 0, view: own.view, act: { do: own.do } });
+      const { view, ...act } = own;
+      calls.push({ name: "textView", id: 0, view, act: act as ScreenTextViewAct });
       return;
     }
     await session.say(said);
@@ -271,13 +275,8 @@ export async function openScreen(
       say({ type: "collapse", ...shown().row(row, table), collapsed }),
     dismiss: (title) => say({ type: "dismiss", id: shown().inFront(title) }),
     moveSplitter: (value, label) => say({ type: "change", id: shown().splitter(label), value }),
-    seeText: ({ problem, ...news }, { label } = {}) =>
-      say({
-        type: "textView",
-        view: shown().element("textView", label).view,
-        news: { place: 0, size: 0, encoding: "utf-8", ...news },
-        ...(problem === undefined ? {} : { problem }),
-      }),
+    seeText: (news, { label } = {}) => say(seenText(shown().element("textView", label), news)),
+    seeEdit: (news, { label } = {}) => say(seenEdit(shown().element("textEdit", label), news)),
     drop: (dropped) => say({ type: "files", files: dropped.map(screenFile) }),
     plan: (planId, state) => say({ type: "plan", planId, state }),
     job: (job) => say({ type: "job", job }),

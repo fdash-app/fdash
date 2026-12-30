@@ -85,6 +85,31 @@ describe("BrowserEventStream", () => {
     expect(versions).toEqual([{ apiVersion: "1.0.0", build: "b1" }]);
   });
 
+  it("reports what the window shows once it is welcome, and again after a reconnect", () => {
+    const { stream, sockets, timers, record } = setup();
+    stream.subscribe(record);
+    const path = { rootId: "media", segments: ["a.iso"] };
+    stream.reportMountsInUse([path]);
+    stream.reportChangedFilesInUse(["c1"]);
+    const [mounts, files] = [
+      { type: "mounts.inUse", paths: [path] },
+      { type: "changedFiles.inUse", ids: ["c1"] },
+    ];
+    const first = sockets[0] as FakeSocket;
+    first.onopen?.();
+    expect(first.sent).toHaveLength(1);
+    first.receive(welcome("s1"));
+    expect(first.sent.slice(1)).toEqual([mounts, files]);
+    stream.reportMountsInUse([]);
+    expect(first.sent.at(-1)).toEqual({ type: "mounts.inUse", paths: [] });
+    first.onclose?.();
+    timers[0]?.run();
+    const second = sockets[1] as FakeSocket;
+    second.onopen?.();
+    second.receive(welcome("s2"));
+    expect(second.sent.slice(1)).toEqual([files]);
+  });
+
   it("reconnects with backoff, resuming from the last event, and stops with the last listener", () => {
     const { stream, sockets, timers, signals, record } = setup();
     const stop = stream.subscribe(record);

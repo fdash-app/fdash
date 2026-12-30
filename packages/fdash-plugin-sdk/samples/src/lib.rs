@@ -1,5 +1,6 @@
 //! The samples as a plugin: one component with all their screens, which any plugin id can have.
 mod contacts;
+mod draft;
 mod duplicates;
 mod facts;
 mod greeting;
@@ -31,6 +32,7 @@ impl Screens for Samples {
         let name = request.screen_id.split_once('.').map(|(_, name)| name);
         match name.unwrap_or_default() {
             "contacts" => run::<contacts::Contacts>(call, request).await,
+            "draft" => run::<draft::Draft>(call, request).await,
             "duplicates" => run::<duplicates::Duplicates>(call, request).await,
             "facts" => run::<facts::Facts>(call, request).await,
             "greeting" => run::<greeting::Greeting>(call, request).await,

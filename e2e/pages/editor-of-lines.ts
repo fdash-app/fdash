@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { DescribedScreen } from "./described-screen.ts";
+import { EditedText } from "./edited-text.ts";
 import { LargeText } from "./large-text.ts";
 
 /**
@@ -9,21 +10,22 @@ import { LargeText } from "./large-text.ts";
 export class LinesInTab {
   readonly screen: DescribedScreen;
   readonly viewed: LargeText;
-  readonly edited: LargeText;
+  readonly edited: EditedText;
 
   constructor(page: Page, file: string) {
     this.screen = new DescribedScreen(page, file);
     this.viewed = new LargeText(page, "Lines", this.screen.root);
-    this.edited = new LargeText(page, "Draft", this.screen.root);
+    this.edited = new EditedText(page, file);
   }
 
   async expectViewed(line: number): Promise<void> {
     await this.viewed.expectFirstLine(line);
-    await expect(this.edited.text).toBeHidden();
+    await expect(this.edited.area).toBeHidden();
   }
 
+  /** The cursor stands in that line. */
   async expectEdited(line: number): Promise<void> {
-    await this.edited.expectFirstLine(line);
+    await expect.poll(() => this.edited.line()).toBe(line);
     await expect(this.viewed.text).toBeHidden();
   }
 }

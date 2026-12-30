@@ -1,5 +1,7 @@
 //! A text that is edited: its letters, its bytes and the steps between them.
 
+mod on_disk;
+
 use fdash_file_changes::{Changes, Step, StepError, StepKind, sha256};
 use fdash_text_model::{Charset, TextEncoding};
 
@@ -7,7 +9,6 @@ use crate::difference::difference;
 use crate::groups::{Change, Groups};
 use crate::letters::{Letters, mark_length};
 use crate::line_ends::{LineEnd, LineEnds};
-use crate::one_step::one_step;
 use crate::places::{Place, place_of, start_of_line};
 use crate::utf8::in_utf8;
 
@@ -165,6 +166,17 @@ impl EditedText {
         start_of_line(self.units(), line)
     }
 
+    /// The letter that a byte of the text belongs to; the end for a larger number.
+    pub fn unit_at(&self, byte: usize) -> usize {
+        self.letters.unit_at(byte.saturating_sub(self.mark))
+    }
+
+    /// The first byte of a letter.
+    pub fn byte_of(&self, unit: usize) -> usize {
+        let unit = unit.min(self.units().len());
+        self.mark + self.letters.bytes_in(0..unit)
+    }
+
     /// Takes the whole text after an input. Gives the step to keep; none when the file would have the same bytes, as for a letter that
     /// the encoding lacks.
     pub fn typed(&mut self, after: &[u16], how: Typed) -> Option<EditStep> {
@@ -230,48 +242,6 @@ impl EditedText {
         self.mark = 0;
         self.with_lacking = None;
         Some(self.step(0, self.bytes.len(), came, group, Some(Charset::Utf8)))
-    }
-
-    /// The file on the disk has the text as it was after the step `number` now. Undo goes on over it.
-    pub fn saved(&mut self, number: u64) -> Result<(), StepError> {
-        self.saved = if number == self.last_number() {
-            self.bytes.clone()
-        } else {
-            self.changes.saved(number)?.original().to_vec()
-        };
-        self.digest = sha256(&self.saved);
-        self.groups.end();
-        Ok(())
-    }
-
-    /// The whole change since the save up to the step `number`, or since the file was opened, as one step instead of all of them,
-    /// numbered as the last one.
-    pub fn as_one_step(&self) -> EditStep {
-        let step = one_step(&self.saved, &self.bytes, self.last_number());
-        let encoding = (!self.recodings.is_empty()).then(|| self.encoding());
-        EditStep { step, encoding }
-    }
-
-    /// Another program wrote `file` meanwhile, and the user keeps the text. It is a change of that file now, made in one step with the
-    /// number 1, and an undo leads to the file. None when the file has just this text.
-    pub fn keep_over(&mut self, file: Vec<u8>) -> Option<EditStep> {
-        let own = one_step(&file, &self.bytes, 1);
-        let is_same = file == self.bytes;
-        // It is read as the text is, so that the bytes mean the same.
-        let mut kept = Self::open(file, &self.charset, 0, Vec::new()).ok()?;
-        kept.groups = Groups::new(own.group);
-        kept.line_ends = self.line_ends;
-        if !is_same {
-            kept.changes.apply(own.clone()).ok()?;
-        }
-        kept.bytes.clone_from(&self.bytes);
-        kept.letters.clone_from(&self.letters);
-        kept.mark = self.mark;
-        *self = kept;
-        (!is_same).then_some(EditStep {
-            step: own,
-            encoding: None,
-        })
     }
 
     pub(crate) const fn letters(&self) -> &Letters {

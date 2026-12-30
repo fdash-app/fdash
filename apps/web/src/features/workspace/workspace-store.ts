@@ -1,6 +1,7 @@
 import {
   createWorkspace,
   DEFAULT_TAB_DEFAULTS,
+  findTab,
   type KindTab,
   restoreWorkspace,
   type TabDefaults,
@@ -60,6 +61,8 @@ export class WorkspaceStore {
   }
 
   readonly getState = (): WorkspaceState => this.#state;
+
+  readonly hasTab = (tabId: string): boolean => findTab(this.#state, tabId) !== undefined;
 
   /** What asks before a tab with unsaved changes closes: every change goes through it. */
   readonly unsaved = new UnsavedTabs({

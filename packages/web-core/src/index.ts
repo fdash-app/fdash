@@ -1,4 +1,6 @@
 /** The public API of web-core, one barrel per area (each `<area>/index.ts`). */
+
+export * from "./changed-texts/index.ts";
 export * from "./clipboard/index.ts";
 export * from "./commands/index.ts";
 export * from "./errors/index.ts";

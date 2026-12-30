@@ -37,7 +37,7 @@ test("F4 opens the editor from the list, and F4 goes back to it", async ({ page,
   await expect(app.functionKey("Edit")).toBeEnabled();
   await app.left.list.press("F4");
   await file.expectEdited(1);
-  await file.edited.text.press("F4");
+  await file.edited.press("F4");
   await app.left.expectFocused();
 });
 
@@ -52,11 +52,11 @@ test("viewer and editor take each other's place at the same line", async ({ page
 
   await file.viewed.text.press("F4");
   await file.expectEdited(seen);
-  await file.edited.text.press("PageDown");
-  await expect.poll(() => file.edited.firstLine()).toBeGreaterThan(seen);
-  const edited = await file.edited.restingLine();
+  await file.edited.press("PageDown");
+  await expect.poll(() => file.edited.line()).toBeGreaterThan(seen);
+  const edited = await file.edited.line();
 
-  await file.edited.text.press("F3");
+  await file.edited.press("F3");
   await file.expectViewed(edited);
   await file.viewed.text.press("F3");
   await app.left.expectFocused();
@@ -83,6 +83,6 @@ test("a viewer in a window of its own gives its place to the editor", async ({ p
   await detached.expectViewed(1);
   await detached.viewed.text.press("F4");
   await detached.expectEdited(1);
-  await detached.edited.text.press("F3");
+  await detached.edited.press("F3");
   await detached.expectViewed(1);
 });

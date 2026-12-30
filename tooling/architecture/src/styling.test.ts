@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { readSources } from "./read-sources.ts";
 import { repoPath } from "./repo-path.ts";
+import { selectionRuleViolations } from "./selection-rules.ts";
 import {
   FOCUS_RING_FILE,
   focusRingViolations,
@@ -61,6 +62,12 @@ describe("theme.css", () => {
         .fd-row { color: red; }
         html .button, #root { color: red; }
         main > div { padding: 0; }
+        html::selection { color: red; }
+        [data-theme]::selection { color: red; }
+        ::selection { color: red; }
+        @supports not selector(::search-text) { ::selection { color: red; } }
+        @supports (height: 100dvh) { ::selection { color: red; } }
+        body { ::selection { color: red; } }
         @layer components { button { border: 0; } }
         @utility hit { padding: 0; }
         @apply p-2;
@@ -69,6 +76,10 @@ describe("theme.css", () => {
       "class selector: .fd-row",
       "class selector: html .button",
       "selector not allowed: main > div",
+      "selector not allowed: [data-theme]::selection",
+      "selector not allowed: ::selection",
+      "selector not allowed: ::selection",
+      "selector not allowed: ::selection",
       "at-rule not allowed: @layer components",
       "selector not allowed: button",
       "at-rule not allowed: @utility hit",
@@ -187,6 +198,22 @@ describe("focus rings (m6-accessibility item 2)", () => {
       focusRingViolations("packages/ui-kit/src/x.tsx", source, { "packages/ui-kit/src/x.tsx": "test" }),
     ).toHaveLength(3);
     expect(focusRingViolations(FOCUS_RING_FILE, source)).toEqual([]);
+  });
+});
+
+describe("colours of selected text", () => {
+  it("are the theme's alone", async () => {
+    const files = sources(["apps/web/src", "packages/ui-kit/src"], /\.tsx?$/);
+    expect(
+      (await readSources(files)).flatMap(({ file, source }) => selectionRuleViolations(file, source)),
+    ).toEqual([]);
+  });
+
+  it("fails on every variant that colours them, and allows other classes", () => {
+    const found = (classes: string) => selectionRuleViolations("a.tsx", `cn("p-1 ${classes}")`);
+    expect(found("selection:bg-a")).toEqual(["a.tsx: selection:bg-a"]);
+    expect(found("[&_*::selection]:bg-a")).toEqual(["a.tsx: [&_*::selection]:bg-a"]);
+    expect(found("bg-text-selection-bg")).toEqual([]);
   });
 });
 

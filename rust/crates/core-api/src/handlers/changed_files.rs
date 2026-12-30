@@ -15,9 +15,12 @@ use crate::wire::{from_path_dto, sha256_from_text, text_encoding_from_dto};
 
 pub(super) async fn list(api: &Context, input: Input) -> Handled {
     let list = &api.use_cases.list_changed_files;
-    let files = list.execute(input.caller()?).await?;
-    let items = files.iter().map(changed_file_to_dto).collect();
-    Ok(Reply::new(ChangedFiles { items }))
+    let kept = list.execute(input.caller()?).await?;
+    let in_use = kept.in_use.iter().map(|id| id.as_str().into());
+    Ok(Reply::new(ChangedFiles {
+        items: kept.files.iter().map(changed_file_to_dto).collect(),
+        in_use: in_use.collect(),
+    }))
 }
 
 pub(super) async fn keep(api: &Context, mut input: Input) -> Handled {
@@ -79,6 +82,7 @@ pub(super) async fn save(api: &Context, mut input: Input) -> Handled {
         up_to: request.last_step,
         plugin_id: request.plugin,
         is_direct: request.directly,
+        shown: request.sha256.map(|it| sha256_from_text(&it)).transpose()?,
     };
     let save = &api.use_cases.save_changed_file;
     let outcome = save.execute(input.caller()?, &id, request).await?;
@@ -87,9 +91,11 @@ pub(super) async fn save(api: &Context, mut input: Input) -> Handled {
 
 pub(super) async fn discard(api: &Context, mut input: Input) -> Handled {
     let id = id_of(&mut input)?;
-    let claim = input.query::<DiscardChangedFileQuery>()?.claim;
+    let DiscardChangedFileQuery { claim, last_step } = input.query()?;
+    // Its digits are checked, and all of them fit.
+    let last_step = last_step.and_then(|digits| digits.parse().ok());
     let discard = &api.use_cases.discard_changed_file;
-    let discarded = discard.execute(input.caller()?, &id, claim.as_deref());
+    let discarded = discard.execute(input.caller()?, &id, claim.as_deref(), last_step);
     discarded.await?;
     Ok(Reply::empty())
 }

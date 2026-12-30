@@ -20,6 +20,19 @@ impl UseCaseDeps {
         };
         self.access.check(identity, action, resource).await
     }
+
+    /// The pending plan. A save whose plan nobody finds any more is over, and its views hear that at once.
+    pub(super) async fn pending_plan(
+        &self,
+        identity: &UserIdentity,
+        id: &PlanId,
+    ) -> Result<StoredPlan, DomainError> {
+        let found = self.plans.get(id, &identity.id).await;
+        if found.is_err() {
+            self.changed_files.plan_gone(id);
+        }
+        found
+    }
 }
 
 use_case! {
@@ -35,7 +48,7 @@ impl GetPlan {
     ) -> Result<StoredPlan, DomainError> {
         let deps = &self.deps;
         deps.check_plan(identity, AccessAction::Read, id).await?;
-        deps.plans.get(id, &identity.id).await
+        deps.pending_plan(identity, id).await
     }
 }
 
@@ -50,6 +63,7 @@ impl DiscardPlan {
         deps.check_plan(identity, AccessAction::Control, id).await?;
         let _lock = deps.plan_locks.lock(id).await;
         deps.plans.delete(id, &identity.id).await;
+        deps.changed_files.plan_gone(id);
         Ok(())
     }
 }

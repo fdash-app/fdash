@@ -43,7 +43,7 @@ impl SubmitPlan {
         {
             return chosen_alike(existing, choices);
         }
-        let stored = deps.plans.get(plan_id, &identity.id).await?;
+        let stored = deps.pending_plan(identity, plan_id).await?;
         let operations = stored.plan.operations.len();
         let mut chosen = choices.excluded.iter().chain(&choices.separate_links);
         if chosen.any(|index| *index >= operations) {

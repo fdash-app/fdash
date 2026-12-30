@@ -26,7 +26,7 @@ describe("a page that takes files", () => {
       pageOf: () => undefined,
       run: () => undefined,
       commandOn: () => undefined,
-      formats: { size: String, count: String },
+      formats: { size: String, count: String, date: String },
       hasTab: () => true,
       onTabs: () => () => undefined,
       fileLeft: () => ({ byte: 0 }),

@@ -1,5 +1,5 @@
 import type { TabLuggage } from "@fdash-app/contracts";
-import { activeTab, NO_LUGGAGE, switchViewer, type TabCarrier } from "@fdash-app/web-core";
+import { activeTab, NO_LUGGAGE, type PackFailure, switchViewer, type TabCarrier } from "@fdash-app/web-core";
 import { expect, it } from "vitest";
 import { WorkspaceStore } from "../workspace/workspace-store.ts";
 import { packTab } from "./pack-tab.ts";
@@ -12,17 +12,23 @@ function windowWithTab() {
     kindData: { viewerId: "log.log", path: PATH, opener: null, state: null },
   });
   const stayed: string[] = [];
-  let answer: (luggage: TabLuggage | undefined) => void = () => undefined;
+  let answer: (luggage: TabLuggage | PackFailure) => void = () => undefined;
   const carrier: TabCarrier = {
     pack: () =>
       new Promise((resolve) => {
         answer = resolve;
       }),
+    isFree: () => true,
     stay: (tabId) => stayed.push(tabId),
     release: () => undefined,
     receive: () => undefined,
   };
-  return { store, stayed, packed: packTab(carrier, store), answer: (left?: TabLuggage) => answer(left) };
+  return {
+    store,
+    stayed,
+    packed: packTab(carrier, store),
+    answer: (left: TabLuggage | PackFailure) => answer(left),
+  };
 }
 
 it("gives the tab with what came of it", async () => {
@@ -37,12 +43,12 @@ it("keeps the tab when its viewer was changed meanwhile: the luggage is that of 
   const { id } = activeTab(store.getState());
   switchViewer({ workspace: store.getState(), dispatch: store.dispatch }, id, "text.text", false);
   answer(NO_LUGGAGE);
-  expect(await packed).toBeUndefined();
+  expect(await packed).toBe("busy");
   expect(stayed).toEqual([id]);
 });
 
 it("keeps the tab while its plugin has not answered", async () => {
   const { stayed, packed, answer } = windowWithTab();
-  answer();
-  expect([await packed, stayed]).toEqual([undefined, []]);
+  answer("busy");
+  expect([await packed, stayed]).toEqual(["busy", []]);
 });

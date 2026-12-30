@@ -11,7 +11,7 @@ import { fileTypeTable, resolveFileType } from "../../plugins/file-types.ts";
 import { isRecord } from "../../workspace/is-record.ts";
 import { pluginOfId } from "../plugin-of-id.ts";
 import { decodePlace } from "../stored-place.ts";
-import { decodeTextPlaces, type TextPlace } from "../stored-text-places.ts";
+import { decodeTextPlaces, type TextPlace, withoutViews } from "../stored-text-places.ts";
 import type { KindTab, TabDataCodec, TabKind } from "../tab-kind.ts";
 
 /** What a viewer's tab knows. */
@@ -96,7 +96,7 @@ export const VIEWER_KIND: TabKind<ViewerData> = {
       ...["entry.view", "entry.edit"].flatMap((id) => chordsOf(id).map((chord) => [chord, id] as const)),
       ["Escape", "viewer.close"],
     ]),
-  copy: (data) => data,
+  copy: ({ texts, ...data }) => ({ ...data, ...(texts === undefined ? {} : { texts: withoutViews(texts) }) }),
 };
 
 export function withViewer(data: ViewerData): KindTab {

@@ -9,7 +9,10 @@ import {
   ageChanges,
   allChanges,
   answerOf,
+  changesInUse,
   changesOf,
+  conflict,
+  ended,
   firstSteps,
   keepChanges,
   keptText,
@@ -38,22 +41,7 @@ describe("a changed file", { timeout: 60_000 }, () => {
     await writeFile(join(core().media, name), "abc");
     return { name, file: await keepChanges(core(), name, "abc", [step(1, 3, 0, "d")]) };
   }
-  const conflict = async (response: Response, reason: string) => {
-    const { details } = await refusal(response, 409, "CONFLICT");
-    expect(details).toMatchObject({ reason });
-    return details;
-  };
   const isGone = async (response: Response) => refusal(response, 404, "NOT_FOUND");
-  /** The end of a save as every view hears it. */
-  const ended = (events: EventClient, file: ChangedFileDto, id?: string) =>
-    events.next(
-      "changedFile.changed",
-      ({ payload }) =>
-        payload.file.id === file.id &&
-        (payload.savedUpTo !== undefined ||
-          (payload.notSaved !== undefined && payload.notSaved.id === (id ?? payload.notSaved.id))),
-    );
-
   it("is kept with its steps and saved by a job", async () => {
     const events = await EventClient.welcomed(core());
     const { name, file } = await edited();
@@ -309,7 +297,13 @@ describe("a changed file that nobody comes back to", { timeout: 60_000 }, () => 
     expect((await allChanges(core())).map(({ id }) => id).sort()).toEqual([shown, other].sort());
     await untilLeft(shown);
     expect(await keptText(core(), shown)).toBe("abcd");
+    // A list says which of them a client shows.
+    expect(await changesInUse(core())).toEqual([shown]);
     events.close();
+    await until(
+      () => changesInUse(core()),
+      (ids) => ids.length === 0,
+    );
     await ageChanges(core(), 31);
     await untilLeft();
     expect(await onDisk(core(), "shown.txt")).toBe("abc");

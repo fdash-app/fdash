@@ -23,6 +23,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { useSyncExternalStore } from "react";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { ScreensProvider } from "../../features/screens/screens-context.ts";
+import { fakeChangedTexts } from "../../test-support/fake-changed-texts.ts";
 import { renderWithApp } from "../../test-support/render.tsx";
 import { ScreenBoundary } from "./screen-boundary.tsx";
 import { ScreenDrawing } from "./screen-drawing.tsx";
@@ -104,7 +105,7 @@ function showOn(input: InputMode, ...elements: ScreenElement[]) {
   };
   update(elements);
   const open = new OpenScreens(() => client);
-  const context = { screenOf: () => SCREEN, open, input, keymap: KEYMAP };
+  const context = { screenOf: () => SCREEN, open, changed: fakeChangedTexts(), input, keymap: KEYMAP };
   const subscribe = (draw: () => void) => {
     drawn.add(draw);
     return () => drawn.delete(draw);
@@ -1125,7 +1126,7 @@ describe("a described screen", () => {
     const PARTS: {
       readonly [T in Exclude<
         ScreenElementType,
-        "screen" | "separator" | "spacer" | "splitter" | "textView" | "textPlace"
+        "screen" | "separator" | "spacer" | "splitter" | "textView" | "textEdit" | "textPlace"
       >]: ScreenElementOf<T>;
     } = {
       text: { type: "text", id: "part", text: "Here", announce: true },

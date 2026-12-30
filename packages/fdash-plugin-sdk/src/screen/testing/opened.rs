@@ -202,7 +202,8 @@ impl<S: Screen> Opened<S> {
     #[track_caller]
     pub(crate) fn say(&mut self, message: Value) {
         if let Some(act) = self.shown.act_at(&message) {
-            let does = json!({ "do": act.get("do") });
+            let mut does = act.clone();
+            does.as_object_mut().and_then(|does| does.remove("view"));
             self.calls
                 .push(json!({ "name": "textView", "id": 0, "view": act.get("view"), "act": does }));
             return;
@@ -308,13 +309,45 @@ impl<S: Screen> Opened<S> {
             ("encoding".to_owned(), "utf-8".into()),
         ]);
         all.extend(news.as_object().cloned().unwrap_or_default());
-        let problem = all.remove("problem");
-        let view = self.element("textView", label);
-        let mut message = json!({ "type": "textView", "view": view.get("view"), "news": all });
-        if let (Some(problem), Some(says)) = (problem, message.as_object_mut()) {
-            says.insert("problem".to_owned(), problem);
-        }
-        self.say(message);
+        self.see("textView", label, "news", all);
+    }
+
+    /// The user edits the text of `ui.text_edit`: how it is now, as `ScreenTextEditNews` of the contracts says it, such as
+    /// `json!({ "isChanged": true, "line": 3 })`. What is left out is as in an empty text that nobody changed; `problem` says why it was not
+    /// saved.
+    #[track_caller]
+    pub fn see_edit(&mut self, label: &str, news: Value) {
+        let news = news.as_object().cloned().unwrap_or_default();
+        let is_read = news.get("state").and_then(Value::as_str);
+        let is_read = is_read.is_some_and(|state| ["readOnly", "tooLarge"].contains(&state));
+        let beginning = match is_read {
+            true => json!({}),
+            false => json!({
+                "state": "editing", "encoding": "utf-8", "lineEnd": "lf", "line": 1, "column": 1, "size": 0,
+            }),
+        };
+        let mut all = beginning.as_object().cloned().unwrap_or_default();
+        all.extend(news);
+        self.see("textEdit", label, "edit", all);
+    }
+
+    /// `news` of a view, with the `problem` that the message has beside it.
+    #[track_caller]
+    fn see(&mut self, element: &str, label: &str, name: &str, mut news: Map<String, Value>) {
+        let problem = news.remove("problem");
+        let mut message = Map::from_iter([
+            ("type".to_owned(), "textView".into()),
+            (
+                "view".to_owned(),
+                self.element(element, label)
+                    .get("view")
+                    .cloned()
+                    .unwrap_or_default(),
+            ),
+            (name.to_owned(), news.into()),
+        ]);
+        message.extend(problem.map(|problem| ("problem".to_owned(), problem)));
+        self.say(message.into());
     }
 
     /// The user drops files of a panel onto the screen.

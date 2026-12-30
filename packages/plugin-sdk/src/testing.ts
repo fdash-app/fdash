@@ -24,4 +24,5 @@ export type { HarnessMount } from "./testing/harness-mount.ts";
 export { manifestProblem } from "./testing/manifest-check.ts";
 export { type OpenedScreen, type OpenScreenOptions, openScreen } from "./testing/open-screen.ts";
 export type { ScreenPreviews } from "./testing/screen-previews.ts";
+export type { SeenEdit, SeenText } from "./testing/text-news.ts";
 export { utf8Bytes as textBytes, utf8Text as bytesText } from "./utf8.ts";

@@ -55,13 +55,10 @@ export interface ShownText {
   readonly hear: (news: ScreenTextNews) => void;
 }
 const shown = new WeakMap<Text, ShownText>();
-export function shownText(text: Text): ShownText {
+export function shownText(text: Text, by: string): ShownText {
   const found = shown.get(text);
   if (found !== undefined) return found;
-  throw pluginError(
-    "invalidInput",
-    "textView takes the text of a file that the screen opened, or an own text",
-  );
+  throw pluginError("invalidInput", `${by} takes the text of a file that the screen opened, or an own text`);
 }
 
 const ENCODINGS: Readonly<Record<pluginRuntime.TextEncoding, TextEncoding>> = {

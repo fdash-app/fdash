@@ -8,7 +8,7 @@ use super::numbers::Number;
 use super::words::Picture;
 use super::{Area, Bar, Link, Menu};
 use crate::screen::session::Task;
-use crate::screen::text_view::TextView;
+use crate::screen::text_edit::AnyTextView;
 
 mod sealed {
     pub trait Sealed {}
@@ -24,7 +24,7 @@ pub trait Controls<S: 'static>: sealed::Sealed {
     #[track_caller]
     fn text(&mut self, text: impl Into<String>) -> ShownText<S>;
     #[track_caller]
-    fn text_place(&mut self, view: &TextView);
+    fn text_place(&mut self, view: &impl AnyTextView);
     #[track_caller]
     fn button(&mut self, label: impl Into<String>) -> NewButton<S>;
     fn menu(&mut self, menu: Menu<'_, S>);
@@ -70,7 +70,7 @@ macro_rules! controls {
             }
 
             #[track_caller]
-            fn text_place(&mut self, view: &TextView) {
+            fn text_place(&mut self, view: &impl AnyTextView) {
                 self.text_place(view);
             }
 

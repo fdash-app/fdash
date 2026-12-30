@@ -241,7 +241,10 @@ export class ModuleTypes {
       const use = this.#use(option, `${base(type)}${variant}`);
       rows.push(`    TaggedOption { values: &[${literals}], schema: ${use.table} },`);
       const isUnit =
-        option.kind === "object" && object.fields.every(({ node }) => singleValue(node) !== undefined);
+        option.kind === "object" &&
+        object.fields.every(
+          ({ node, presence }) => singleValue(node) !== undefined && presence !== "optional",
+        );
       members.push(isUnit ? `    ${variant},` : `    ${variant}(${use.type}),`);
       const row = isUnit ? `${variant}: ${use.type}, [${literals}]` : `${variant}: [${literals}]`;
       (isUnit ? units : holders).push(row);

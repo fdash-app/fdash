@@ -32,7 +32,7 @@ function setup() {
         if (isDone) unsaved.tell(tabId, null);
         return isDone;
       });
-    const changes = { save: act(), discard: act() };
+    const changes = { save: act(), keep: vi.fn(async () => isDone), discard: act(), isKept: () => isDone };
     unsaved.tell(tabId, changes);
     return changes;
   };
@@ -103,12 +103,20 @@ describe("tabs with unsaved changes", () => {
 
   it("close and leave the changes where they are to keep them for later", async () => {
     const { unsaved, edit, ids, answer } = setup();
-    const { save, discard } = edit("l2");
+    const { save, keep, discard } = edit("l2");
     const applied = vi.fn();
     unsaved.dispatch({ type: "closeTab", tabId: "l2" }, applied);
     await answer("keep");
     expect(ids()).not.toContain("l2");
-    expect([save, discard, applied].map((each) => each.mock.calls.length)).toEqual([0, 0, 1]);
+    expect([save, keep, discard, applied].map((each) => each.mock.calls.length)).toEqual([0, 1, 0, 1]);
+  });
+
+  it("stay when they cannot be kept, as while fdash is not reached", async () => {
+    const { unsaved, edit, ids, answer } = setup();
+    edit("l2", false);
+    unsaved.dispatch({ type: "closeTab", tabId: "l2" });
+    await answer("keep");
+    expect(ids()).toContain("l2");
   });
 
   it.each(["save", "discard"] as const)("close once each of them could %s", async (given) => {
@@ -134,10 +142,19 @@ describe("tabs with unsaved changes", () => {
     expect(findTab(state(), "r2")?.unsaved).toBe(true);
   });
 
+  it("say whether their tab can go to another window, which has only what is kept", async () => {
+    const { unsaved, edit } = setup();
+    expect([await unsaved.keep("l2"), unsaved.isKept("l2")]).toEqual([true, true]);
+    const changes = edit("l2", false);
+    expect([await unsaved.keep("l2"), unsaved.isKept("l2")]).toEqual([false, false]);
+    expect(changes.keep).toHaveBeenCalledTimes(1);
+  });
+
   it("are asked about again when something was typed while they were saved", async () => {
     const { unsaved, ids, asked, answer } = setup();
     // What is saved is not the last that was typed.
-    unsaved.tell("l2", { save: () => Promise.resolve(true), discard: () => Promise.resolve(true) });
+    const done = () => Promise.resolve(true);
+    unsaved.tell("l2", { save: done, keep: done, discard: done, isKept: () => true });
     unsaved.dispatch({ type: "closeTab", tabId: "l2" });
     await answer("save");
     expect(asked()).toEqual(["l2"]);

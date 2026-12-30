@@ -69,8 +69,35 @@ impl<T, G: Given<T>> Given<T> for Option<G> {
 /// The text of a view, to scroll, select and copy in, while its options are given. It fills the room there is, as a table does.
 pub struct ShownView<S> {
     spot: SpotOf<S>,
-    /// Nothing without a search.
-    search: Map<String, Value>,
+    search: Search,
+}
+
+/// What is looked for in a text, while it is said.
+#[derive(Default)]
+pub(super) struct Search(Map<String, Value>);
+
+impl Search {
+    pub fn text(&mut self, text: impl Given<String>) {
+        match text.read() {
+            Some(text) => drop(self.0.insert("text".to_owned(), text.into())),
+            None => drop(self.0.remove("text")),
+        }
+    }
+
+    pub fn match_case(&mut self, is_on: impl Given<bool>) {
+        match is_on.read() {
+            Some(true) => drop(self.0.insert("matchCase".to_owned(), true.into())),
+            _ => drop(self.0.remove("matchCase")),
+        }
+    }
+
+    /// Nothing without a text.
+    pub fn tell(&self) -> Value {
+        match self.0.contains_key("text") {
+            true => self.0.clone().into(),
+            false => Value::Null,
+        }
+    }
 }
 
 impl Spot {
@@ -103,7 +130,7 @@ impl<S: 'static> ShownView<S> {
             ("source", source),
         ];
         spot.add("textView", says);
-        let search = Map::new();
+        let search = Search::default();
         Self { spot, search }
     }
 
@@ -156,28 +183,18 @@ impl<S: 'static> ShownView<S> {
     /// a large one waits for [`find_next`](TextView::find_next). Nothing is found for an empty text; with `None` the search is over, and the
     /// last match is selected: `.search(self.is_searching.then_some(&self.find))`.
     pub fn search(mut self, text: impl Given<String>) -> Self {
-        match text.read() {
-            Some(text) => drop(self.search.insert("text".to_owned(), text.into())),
-            None => drop(self.search.remove("text")),
-        }
+        self.search.text(text);
         self.tell_search()
     }
 
     /// Upper and lower case count in the search.
     pub fn match_case(mut self, is_on: impl Given<bool>) -> Self {
-        match is_on.read() {
-            Some(true) => drop(self.search.insert("matchCase".to_owned(), true.into())),
-            _ => drop(self.search.remove("matchCase")),
-        }
+        self.search.match_case(is_on);
         self.tell_search()
     }
 
     fn tell_search(self) -> Self {
-        let search = match self.search.contains_key("text") {
-            true => self.search.clone().into(),
-            false => Value::Null,
-        };
-        self.spot.set("search", search);
+        self.spot.set("search", self.search.tell());
         self
     }
 }

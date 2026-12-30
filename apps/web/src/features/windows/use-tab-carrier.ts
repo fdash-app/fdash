@@ -1,4 +1,4 @@
-import type { OpenDialogs, OpenScreens, TabCarrier, TabJobs } from "@fdash-app/web-core";
+import type { OpenDialogs, OpenScreens, TabCarrier, TabJobs, UnsavedTabs } from "@fdash-app/web-core";
 import { useMemo } from "react";
 import type { FrameDesk } from "../frames/frame-desk.ts";
 import { useListPlaces } from "../panel/list-places-context.tsx";
@@ -9,11 +9,13 @@ export function useTabCarrier({
   tabJobs,
   openDialogs,
   desk,
+  unsaved,
 }: {
   readonly open: OpenScreens;
   readonly tabJobs: TabJobs;
   readonly openDialogs: OpenDialogs;
   readonly desk: Pick<FrameDesk, "leaveField">;
+  readonly unsaved: Pick<UnsavedTabs, "keep" | "isKept">;
 }): TabCarrier {
   const places = useListPlaces();
   return useMemo(
@@ -23,9 +25,14 @@ export function useTabCarrier({
           leaveFields: () => desk.leaveField(tabId),
           dialogs: openDialogs,
         });
-        if (left === undefined) return undefined;
+        if (left === undefined) return "busy";
+        if (!(await unsaved.keep(tabId))) {
+          open.stay(tabId);
+          return "unkept";
+        }
         return { ...left, places: places?.ofTab(tabId) ?? [], jobs: [...tabJobs.handOver(tabId)] };
       },
+      isFree: (tabId) => unsaved.isKept(tabId),
       stay: (tabId) => {
         open.stay(tabId);
         tabJobs.stay(tabId);
@@ -40,6 +47,6 @@ export function useTabCarrier({
         tabJobs.receive(tabId, jobs);
       },
     }),
-    [open, tabJobs, openDialogs, desk, places],
+    [open, tabJobs, openDialogs, desk, places, unsaved],
   );
 }

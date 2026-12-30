@@ -6,9 +6,11 @@ import type {
   ScreenClient,
   ScreenOption,
   ScreenView,
+  UsefulActs,
   UserAction,
 } from "@fdash-app/web-core";
 import {
+  actOf,
   arranged,
   elementOf,
   frontOf,
@@ -20,6 +22,7 @@ import {
   shortcutOf,
   shortcutOfEnter,
   standing,
+  withTextActs,
 } from "@fdash-app/web-core";
 import {
   type KeyboardEvent,
@@ -30,6 +33,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
 import { useScreenKeymap } from "../../features/screens/screens-context.ts";
@@ -100,7 +104,12 @@ export function ScreenDrawing(props: {
   const session = useCallback(() => client.session, [client]);
   const typing = useCallback(() => client.typing, [client]);
   const focusOfUser = useFocusOfUser(typing, props.view);
-  const described = props.view.screen;
+  const [texts] = useState(() => new ShownTexts());
+  const useful = useSyncExternalStore(texts.subscribe, texts.useful);
+  const described = useMemo(
+    () => withTextActs(props.view.screen, JSON.parse(useful) as UsefulActs),
+    [props.view.screen, useful],
+  );
   const { moved, splitterOf } = useSplitters(props.view, tabId, () => client.typing);
   // By what they say, as they are made anew each time.
   const borders = JSON.stringify(moved);
@@ -111,7 +120,6 @@ export function ScreenDrawing(props: {
   const view = { ...props.view, screen: stands.screen };
   const picture = useScreenPictures(screen);
   const [snippets] = useState(() => new SnippetFields());
-  const [texts] = useState(() => new ShownTexts());
   const question = useQuestion(session);
   const { header, dialog, covering } = arranged(view.screen);
   const front = frontOf(view.screen, { widthInRem: width, folded: view.folded });
@@ -127,7 +135,7 @@ export function ScreenDrawing(props: {
     const now = isAway ? undefined : session();
     if (now !== undefined) now.actInText(act, by);
     // What was typed counts only once the plugin has it.
-    else if (view.drafts.size === 0) texts.of(act.view)?.tell({ tell: "act", act: { do: act.do } });
+    else if (view.drafts.size === 0) texts.act(act.view, actOf(act));
   };
   /** `seen`: the drawing the user pressed it in, when that is not the last one. */
   const say = ({ id, row, action, held, button }: Press, seen?: number) => {
