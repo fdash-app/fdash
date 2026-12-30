@@ -24,6 +24,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - A symbolic link behaves as what it leads to: a link to a folder stands among the folders, opens and takes dropped and pasted items; a link to a file has the icon of its type and opens in a viewer (in the editor only to be read). A small arrow on the icon marks a link. Copy, move, delete and rename still act on the link itself. Opening a link that leads nowhere fdash can go says so.
 - In a narrow panel the list keeps the names readable: whole columns leave as the room gets short (first Ext, then those of plugins, then Modified, then Size; the one the list is sorted by last of all) and come back as the panel widens. The column Modified is wide enough for a whole date.
 - With "Show hidden" on, a hidden file or folder is told apart at a glance: its icon or picture is pale, and a screen reader says "hidden".
+- "Rename" has another icon, a pen over a line, so it is no longer mistaken for "Edit".
 - In the menu of a tab, "Open with another viewer" is now "Open with…", as it offers editors too.
 - On Linux only the user that runs fdash can read its database `fdash.db`.
 
