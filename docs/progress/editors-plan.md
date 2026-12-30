@@ -120,6 +120,8 @@ It decides **only** about 8b, and can be prepared at any time.
   the cursor and the selection with a finger over the edge of the window; cut, copy and paste, also 1 MiB; the keyboard does not cover the line of the cursor; Enter and Backspace held down.
 - **Passed** when the two copies never differ and a key is on the screen within 50 ms.
 - **Failed:** 8b is built for computers only, or not at all; the owner decides. A fault of the **text area** found there is a fault of 8a and mended before the release.
+- **Result, 2026-12-30** (one Android phone, Chrome 159, 2 MiB of text): the copies never differed in 75 comparisons, but a key was on the screen after 80 ms (median; 95th percentile 1.3 s, with Backspace held down), 51 of 56 later than 50 ms. **Not passed yet.** The input itself took about 2 ms; the browser had no time left to draw.
+  Before a second trial the region has to draw only what is around the screen. Also to mend: a lower handle dragged over the edge scrolls only while the keyboard is open, and Shift+ArrowDown into a block that is not drawn yet, in the frame of a scroll, can take the selection far down. Hardly any ordinary typing, correction and dictation was in the log, so the second trial needs them.
 - Meanwhile 9b, 4 and 10 go on.
 
 ## Step 7a: the crate `file-changes`

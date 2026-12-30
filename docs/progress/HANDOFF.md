@@ -36,7 +36,7 @@ Plans that begin with **Finished** or **History** are background.
 - **Released:** the server 0.9.0 to 0.15.0, the desktop app 0.1.0 to 0.6.0 (previews), [CHANGELOG.md](../../CHANGELOG.md).
 - **`dev`** is 0.15.0; the next change that ships runs `pnpm release:raise` first. 0.14.0 broke two things: the addresses without a login (`/api/v1/public/`), and plugins made for plugin API 0.6.
 - **0.15.0** brought the menu of a window of its own and plugin API 0.7.1: words for what things mean, and fewer refusals ([semantic-types-plan.md](semantic-types-plan.md)). CI is faster, and moving `main` is the release ([releasing.md](../releasing.md)).
-- **In work:** the editors, by [editors-plan.md](editors-plan.md) in its order. Its trial of typing (step 6) needs the owner's phones; only step 8b waits for it. All else needs a new yes.
+- **In work:** the editors, by [editors-plan.md](editors-plan.md) in its order. The text editor with find and replace (steps 9 and 9b) is in the betas of 0.16.0; the release waits for the owner, who tries it first. The trial of typing (step 6) did not pass yet: step 8b needs faster drawing and a second trial. Next without a phone: 4, 10, 12, 13. All else needs a new yes.
 - **Neither SDK is published**, and this release does not change that (owner, 2026-12-28); [releasing.md](../releasing.md) "SDKs" says what the Rust crate still needs.
 
 ## Branches
