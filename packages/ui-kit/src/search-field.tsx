@@ -2,6 +2,7 @@ import { type KeyboardEvent, useEffect, useRef } from "react";
 import { cn } from "./cn.ts";
 import { EMBEDDED_HOST, EmbeddedButton } from "./embedded-button.tsx";
 import { Input } from "./form.tsx";
+import { useIsHeldEnter } from "./held-enter.ts";
 import { Icon } from "./icons.tsx";
 
 export interface SearchFieldProps {
@@ -20,7 +21,7 @@ export interface SearchFieldProps {
   readonly onChange: (value: string) => void;
   /** Escape in the field, or its X. */
   readonly onClose: () => void;
-  /** Enter in the field, never one that ends an input method's composition. */
+  /** Enter in the field: never one that ends an input method's composition, nor the repeat of a held key. */
   readonly onEnter: () => void;
   /** Up or Down in the field: a move in what it filters. */
   readonly onArrow: (direction: "up" | "down") => void;
@@ -35,6 +36,7 @@ export interface SearchFieldProps {
 export function SearchField(props: SearchFieldProps) {
   const input = useRef<HTMLInputElement | null>(null);
   const { focusToken } = props;
+  const isHeld = useIsHeldEnter();
   useEffect(() => {
     const element = input.current;
     if (element === null || focusToken < 0) return;
@@ -48,7 +50,7 @@ export function SearchField(props: SearchFieldProps) {
       props.onClose();
     } else if (event.key === "Enter") {
       event.preventDefault();
-      props.onEnter();
+      if (!isHeld(event)) props.onEnter();
     } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       event.preventDefault();
       props.onArrow(event.key === "ArrowUp" ? "up" : "down");

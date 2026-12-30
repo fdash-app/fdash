@@ -32,6 +32,7 @@ import { pluginsQueryKey } from "../plugins/plugin-keys.ts";
 import type { PluginOutcomeDeps } from "../plugins/use-plugin-outcomes.ts";
 import { usePlugins } from "../plugins/use-plugins.ts";
 import { useRestartActions, useRestartState } from "../system/use-restart.ts";
+import { useShellSystemOpen } from "../system-open/use-system-open.ts";
 import { useViewers } from "../viewers/use-viewers.ts";
 import type { WorkspaceStore } from "../workspace/workspace-store.ts";
 import { coreCommandRegistry } from "./core-commands.ts";
@@ -137,7 +138,9 @@ export function useShellContext(deps: ShellContextDeps) {
     pointer: deps.input,
     onJobStarted: deps.onJobStarted,
   });
+  const system = useShellSystemOpen(t, platform, deps.status.post, () => contextRef.current());
   const viewers = useViewers({
+    system,
     t,
     plugins: plugins.list,
     input: deps.input,
@@ -158,6 +161,7 @@ export function useShellContext(deps: ShellContextDeps) {
     pageSize: deps.pageSizes.current[store.getState().activePanel],
     mountFile: mount,
     downloadFile: download,
+    ...system.context,
     refresh: async (panel) => {
       const location = folderOf(activeTab(store.getState(), panel));
       const queryKey = location === null ? rootsQueryKey : listingQueryKey(formatPathText(location));

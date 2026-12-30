@@ -35,6 +35,7 @@ function connected() {
   const core: FakeCore = new FakeCore(
     (report) => {
       if (report.type === "scheme.head") relay.answer(report);
+      if (report.type === "item.located" || report.type === "item.refused") relay.located(report);
     },
     () => relay.close(),
   );
@@ -189,5 +190,32 @@ describe("LinkRelay: requests of the scheme", () => {
     core.die();
     const ends = await Promise.all([...open.slice(4), ...later]);
     expect(new Set(ends.map(({ status }) => status))).toEqual(new Set([502]));
+  });
+});
+
+describe("LinkRelay: where an item is", () => {
+  const path = { rootId: "media", segments: ["a.txt"] };
+
+  it("answers each question with its own answer", async () => {
+    const { core, relay } = connected();
+    const answers = [relay.locate(path), relay.locate(path)];
+    await settle();
+    expect(core.ofType("item.locate")).toEqual([
+      { type: "item.locate", id: 1, path },
+      { type: "item.locate", id: 2, path },
+    ]);
+    core.tell({ type: "item.refused", id: 2, reason: "gone" });
+    core.tell({ type: "item.located", id: 1, osPath: "/a.txt", kind: "file", mayRun: false });
+    expect((await Promise.all(answers)).map((answer) => answer?.type)).toEqual([
+      "item.located",
+      "item.refused",
+    ]);
+  });
+
+  it("answers nothing once the core is gone", async () => {
+    const { core, relay } = connected();
+    const asked = relay.locate(path);
+    core.die();
+    expect([await asked, await relay.locate(path)]).toEqual([undefined, undefined]);
   });
 });

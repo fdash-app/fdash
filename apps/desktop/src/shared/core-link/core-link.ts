@@ -21,8 +21,11 @@ export interface CoreLinkEnds {
   readonly input: Readable;
 }
 
-/** What the link does not handle itself: the core's reports and the answers to scheme requests. */
-export type CoreReport = Extract<DesktopLinkCoreMessage, { type: "ready" | "failed" | "scheme.head" }>;
+/** What the link does not handle itself: the core's reports and the answers to what the app asked. */
+export type CoreReport = Extract<
+  DesktopLinkCoreMessage,
+  { type: "ready" | "failed" | "scheme.head" | "item.located" | "item.refused" }
+>;
 
 export interface CoreLinkHandlers {
   readonly onReport: (report: CoreReport) => void;
@@ -70,7 +73,10 @@ export class CoreLink {
 
   /** Sends a message that is neither about a window nor about a stream of this link. */
   send(
-    message: Extract<DesktopLinkClientMessage, { type: "start" | "shutdown" | `scheme.${string}` }>,
+    message: Extract<
+      DesktopLinkClientMessage,
+      { type: "start" | "shutdown" | "item.locate" | `scheme.${string}` }
+    >,
   ): void {
     this.#send(message);
   }
@@ -196,6 +202,8 @@ export class CoreLink {
       case "ready":
       case "failed":
       case "scheme.head":
+      case "item.located":
+      case "item.refused":
         this.#handlers.onReport(message);
     }
   }

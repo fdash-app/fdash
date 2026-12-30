@@ -103,6 +103,7 @@ export { type FormFieldInput, type FormFieldItem, FormFields, type FormFieldsPro
 export { FrameTitle } from "./frame-title.tsx";
 export { type FunctionKey, FunctionKeyBar, type FunctionKeyBarProps } from "./function-key-bar.tsx";
 export { Glyph, type IconSource } from "./glyph.tsx";
+export { heldKeyTracker } from "./held-enter.ts";
 export { HoldIndicator, type HoldIndicatorProps } from "./hold-indicator.tsx";
 export { IconButton, type IconButtonProps, TipBubble } from "./icon-button.tsx";
 export { ICON_NAMES, Icon, type IconName } from "./icons.tsx";

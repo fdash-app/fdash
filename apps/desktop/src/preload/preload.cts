@@ -34,6 +34,10 @@ contextBridge.exposeInMainWorld("fdashDesktop", {
       symbolColor: String(colors.symbolColor),
     }),
   showMainWindow: () => ipcRenderer.send("fdash:show-main-window"),
+  // Only the title of "Show in Explorer" depends on it.
+  explorer: process.platform === "win32",
+  // The main process checks the message (`DesktopOpenItemSchema`) and answers `DesktopOpenResultSchema`.
+  openItem: (asked: unknown) => ipcRenderer.invoke("fdash:open-item", asked),
   onSystemThemeChange: (listener: unknown) => {
     if (typeof listener === "function") systemThemeListeners.push(() => listener());
   },

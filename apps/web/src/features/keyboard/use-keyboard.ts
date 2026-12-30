@@ -12,6 +12,8 @@ export interface KeyboardOptions {
   readonly platform: Platform;
   readonly keymap: Keymap;
   readonly run: (commandId: string) => void;
+  /** What a command says about itself (whether a held key repeats it). */
+  readonly registry: { get(id: string): { readonly runsOnHeldKey?: boolean } | undefined };
   /** Whether a command can run now (a disabled panel switch leaves Tab to the browser). */
   readonly isEnabled: (commandId: string) => boolean;
   /** Its active tab may give keys another meaning (web-core `tabKeys`). */
@@ -33,12 +35,13 @@ export function useKeyboard(options: KeyboardOptions): void {
   useEffect(
     () =>
       platform.onKeyDown((event) => {
-        const { keymap, workspace } = latest.current;
+        const { keymap, workspace, registry } = latest.current;
         const action = keyPressAction(
           event,
           keymap,
           latest.current.isEnabled,
           tabKeys(activeTab(workspace), keymap.liveChordsOf),
+          (commandId) => registry.get(commandId)?.runsOnHeldKey !== false,
         );
         if (action.kind === "ignore") return;
         event.preventDefault();

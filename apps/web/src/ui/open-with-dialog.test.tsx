@@ -17,17 +17,22 @@ const HEX = { ...TEXT, id: "hex.view", title: "Hex", pluginId: "hex" };
 
 const NO_EDITORS: ViewerQuestion["editors"] = { viewers: [], extension: "", chosen: false };
 
-function ask(question: Omit<ViewerQuestion, "path" | "opener" | "editors">, editors = NO_EDITORS) {
-  const [choose, download] = [vi.fn(), vi.fn()];
+function ask(
+  question: Omit<ViewerQuestion, "path" | "opener" | "editors" | "system">,
+  editors = NO_EDITORS,
+  system = false,
+) {
+  const [choose, download, openWithSystem] = [vi.fn(), vi.fn(), vi.fn()];
   renderWithApp(
     <OpenWithDialog
-      question={{ ...question, editors, path: PATH, opener: "a" }}
+      question={{ ...question, editors, system, path: PATH, opener: "a" }}
       onChoose={choose}
       onDownload={download}
+      onOpenWithSystem={openWithSystem}
       onClose={() => undefined}
     />,
   );
-  return { choose, download };
+  return { choose, download, openWithSystem };
 }
 
 describe("OpenWithDialog", () => {
@@ -74,6 +79,20 @@ describe("OpenWithDialog", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Download" }));
     expect(download).toHaveBeenCalled();
     expect(choose).not.toHaveBeenCalled();
+  });
+
+  it("offers the system's program before Download where the system can open the file", () => {
+    const question = {
+      name: "photos.zip",
+      matches: { viewers: [], extension: ".zip", chosen: false },
+    };
+    const { openWithSystem } = ask(question, NO_EDITORS, true);
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Default program of the system",
+      "Download",
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Default program of the system" }));
+    expect(openWithSystem).toHaveBeenCalled();
   });
 
   it("says a file without an extension cannot be remembered", () => {

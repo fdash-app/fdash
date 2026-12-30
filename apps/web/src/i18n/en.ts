@@ -205,6 +205,15 @@ export const EN = {
     choose: "Choose this folder",
     cancel: "Cancel",
   },
+  /** Why the system did not open or show a file (desktop app). */
+  systemOpen: {
+    gone: "“{{name}}” is not there any more",
+    denied: "Access to “{{name}}” is refused",
+    unsupported: "The system cannot open “{{name}}”, which has no path of its own there",
+    noDefaultProgram: "No program is set to open “{{name}}”. Choose how to open it.",
+    refused: "The system did not open “{{name}}”",
+    defaultProgram: "Default program of the system",
+  },
   /** The places view: the roots and the sections of modules (bookmarks, saved tab sets). */
   places: {
     title: "Bookmarks",
@@ -1055,6 +1064,9 @@ export const EN = {
       view: "View",
       edit: "Edit",
       openWith: "Open with…",
+      openWithSystem: "Open in the default program",
+      revealInOs: "Show in file manager",
+      revealInExplorer: "Show in Explorer",
       copy: "Copy",
       move: "Move",
       delete: "Delete",

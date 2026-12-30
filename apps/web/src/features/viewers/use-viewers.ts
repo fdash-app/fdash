@@ -34,6 +34,7 @@ export interface ViewerDeps {
   readonly saveDefault: ViewerQuestionDeps["saveDefault"];
   /** Downloads a file ("Download" in "Open with…"). */
   readonly download: (path: VfsPathDto) => void;
+  readonly system: ViewerQuestionDeps["system"];
   readonly store: WorkspaceStore;
   /** What decides where a viewer opens, asked when it does: the window may change while the probe runs. */
   readonly openContext: () => OpenBesideContext;
@@ -48,7 +49,7 @@ export interface ViewerDeps {
  * offered) uses what is known of the type already.
  */
 export function useViewers(deps: ViewerDeps) {
-  const { t, plugins, input, saveDefault, download, store } = deps;
+  const { t, plugins, input, saveDefault, download, system, store } = deps;
   const { data: saved, isPending } = useSettings();
   const settings = saved?.settings;
   const matches = useViewerMatches(plugins, input);
@@ -61,7 +62,7 @@ export function useViewers(deps: ViewerDeps) {
     openViewer(openContext.current(), { viewerId: viewer.id, path, opener });
   }, []);
   const { ask, tabViewers, ...asked } = useViewerQuestion({
-    ...{ t, plugins, input, matches, saveDefault, download, store, show },
+    ...{ t, plugins, input, matches, saveDefault, download, system, store, show },
   });
 
   const [byName] = useState(() => new OpenedByName(() => openContext.current()));

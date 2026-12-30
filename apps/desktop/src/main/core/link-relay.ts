@@ -1,7 +1,14 @@
-import { API_PREFIX, type DesktopLinkCoreMessage, type RouteContract, routes } from "@fdash-app/contracts";
+import {
+  API_PREFIX,
+  type DesktopLinkCoreMessage,
+  type RouteContract,
+  routes,
+  type VfsPathDto,
+} from "@fdash-app/contracts";
 import type { ChannelPort } from "../../shared/channel-port.ts";
 import type { CoreLink } from "../../shared/core-link/core-link.ts";
 import type { OutgoingLinkStream } from "../../shared/core-link/outgoing-stream.ts";
+import type { ItemAnswer } from "./running-core.ts";
 import { Slots } from "./slots.ts";
 
 /**
@@ -34,6 +41,8 @@ export class LinkRelay {
   readonly #slots = new Slots(MAX_OPEN_SCHEME_REQUESTS);
   readonly #listings = new Slots(MAX_OPEN_LISTINGS);
   #nextRequest = 1;
+  readonly #questions = new Map<number, (answer: ItemAnswer | undefined) => void>();
+  #nextQuestion = 1;
   #closed = false;
 
   constructor(link: CoreLink) {
@@ -120,6 +129,21 @@ export class LinkRelay {
     else if (head.body !== undefined) void this.#link.claimStream(head.body).cancel();
   }
 
+  /** Asks the core where an item is on this machine; `undefined` when the core is gone (ADR-0062). */
+  locate(path: VfsPathDto): Promise<ItemAnswer | undefined> {
+    if (this.#closed) return Promise.resolve(undefined);
+    const id = this.#nextQuestion++;
+    const answered = new Promise<ItemAnswer | undefined>((resolve) => this.#questions.set(id, resolve));
+    this.#link.send({ type: "item.locate", id, path });
+    return answered;
+  }
+
+  /** The core answered where an item is. */
+  located(answer: ItemAnswer): void {
+    this.#questions.get(answer.id)?.(answer);
+    this.#questions.delete(answer.id);
+  }
+
   /** The link has ended: the pages see their channels close, and their requests fail. */
   close(): void {
     this.#closed = true;
@@ -127,6 +151,8 @@ export class LinkRelay {
     this.#ports.clear();
     for (const answered of this.#requests.values()) answered(undefined);
     this.#requests.clear();
+    for (const answered of this.#questions.values()) answered(undefined);
+    this.#questions.clear();
   }
 }
 

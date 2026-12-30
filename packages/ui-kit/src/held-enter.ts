@@ -10,6 +10,24 @@ export const HELD_KEY_GAP_MS = 1100;
 /** Whether the Enter key-down being handled is the repeat of a held key. */
 type IsHeldEnter = (event: Pick<Event, "timeStamp"> & { readonly repeat: boolean }) => boolean;
 
+/**
+ * The rule, fed every key-down in order: whether it is the repeat of a held key. For another key than Enter the
+ * browser's word is taken.
+ */
+export function heldKeyTracker(): (event: Pick<KeyboardEvent, "key" | "repeat" | "timeStamp">) => boolean {
+  let last = Number.NEGATIVE_INFINITY;
+  return (event) => {
+    if (event.key !== "Enter") {
+      // Another key ends the repeats of a held one, so the next Enter is a new press.
+      last = Number.NEGATIVE_INFINITY;
+      return event.repeat;
+    }
+    const isHeld = event.repeat && event.timeStamp - last <= HELD_KEY_GAP_MS;
+    last = event.timeStamp;
+    return isHeld;
+  };
+}
+
 /** Provided by `UiRoot`; without one the browser's word is taken. */
 export const HeldEnterContext = createContext<IsHeldEnter>((event) => event.repeat);
 
@@ -23,16 +41,9 @@ export function useHeldEnterWatch(document: Document | undefined): IsHeldEnter {
   const held = useRef(false);
   useEffect(() => {
     if (document === undefined) return undefined;
-    let last = Number.NEGATIVE_INFINITY;
+    const track = heldKeyTracker();
     const watch = (event: KeyboardEvent) => {
-      if (event.key !== "Enter") {
-        // Another key ends the repeats of a held one, so the next Enter is a new press.
-        held.current = false;
-        last = Number.NEGATIVE_INFINITY;
-        return;
-      }
-      held.current = event.repeat && event.timeStamp - last <= HELD_KEY_GAP_MS;
-      last = event.timeStamp;
+      held.current = track(event);
     };
     // Capturing: it runs before the handlers that ask.
     document.addEventListener("keydown", watch, true);

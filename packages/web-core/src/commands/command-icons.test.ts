@@ -17,11 +17,13 @@ import { FILE_COMMANDS } from "./file-commands.ts";
 import { layoutCommandIds, partCommandIds } from "./menu-layout.ts";
 import { APP_MENU_COMMAND_IDS, FILE_MENU_COMMAND_IDS } from "./menus.ts";
 import { SHELL_COMMANDS } from "./shell-commands.ts";
+import { SYSTEM_COMMANDS } from "./system-open.ts";
 import { PATH_MENU_COMMAND_IDS, TAB_MENU, TAB_MENU_COMMANDS } from "./tab-commands.ts";
 
 /** Every built-in command, as the app registers them. */
 const COMMANDS: readonly Command<never>[] = [
   ...BROWSE_COMMANDS,
+  ...SYSTEM_COMMANDS,
   ...FILE_COMMANDS,
   ...JOB_COMMANDS,
   ...CLIPBOARD_COMMANDS,

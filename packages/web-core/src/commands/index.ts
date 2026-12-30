@@ -51,8 +51,10 @@ export {
   menuEntries,
 } from "./menus.ts";
 export { navigateIn, parentOf, showFileFrom } from "./navigation.ts";
+export { type PlatformInfo, WEB_PLATFORM } from "./platform-info.ts";
 export { isPluginCommandId, pluginCommandId } from "./plugin-command-id.ts";
 export { type LayoutSurface, SHELL_COMMANDS, type ShellCommandContext } from "./shell-commands.ts";
+export { opensWithSystem } from "./system-open.ts";
 export {
   PATH_MENU_COMMAND_IDS,
   PLUGIN_TAB_COMMANDS,
@@ -63,8 +65,6 @@ export {
 } from "./tab-commands.ts";
 export { placeTab, type TabMoveNote, type TabPlaceContext, type TabPlacement } from "./tab-place.ts";
 export {
-  type PlatformInfo,
-  WEB_PLATFORM,
   type WhenContext,
   type WhenContextSource,
   whenContext,

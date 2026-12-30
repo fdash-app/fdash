@@ -15,6 +15,7 @@ import { inCategories } from "./command-group.ts";
 import type { Command } from "./command-registry.ts";
 import { FILE_COMMANDS } from "./file-commands.ts";
 import { SHELL_COMMANDS, type ShellCommandContext } from "./shell-commands.ts";
+import { SYSTEM_COMMANDS } from "./system-open.ts";
 import { TAB_MENU_COMMANDS, type TabMenuContext } from "./tab-commands.ts";
 
 /** What the core's commands see: the file panels, the jobs, the clipboard and the shell's services. */
@@ -27,6 +28,7 @@ export type CoreCommandContext = JobsContext &
 
 const COMMANDS: readonly Command<CoreCommandContext>[] = [
   ...BROWSE_COMMANDS,
+  ...SYSTEM_COMMANDS,
   ...FILE_COMMANDS,
   ...JOB_COMMANDS,
   ...CLIPBOARD_COMMANDS,

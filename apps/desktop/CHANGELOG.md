@@ -7,8 +7,13 @@ features and may break things, which "Breaking changes" then names first; a new 
 
 ## 0.8.0
 
+### Added
+
+- "Show in Explorer" ("Show in file manager" on Linux) in the menu of a file or folder shows it in the system's file manager. "Open in the default program" opens a file in the program of the system, also an archive, and "Open with…" offers it too.
+
 ### Changed
 
+- Enter and a double click now open a file in the program of the system, as they do elsewhere on your computer; a program starts (on Linux, a script opens as a text). Folders and archives open in fdash as before, and so do files inside an archive. F3 shows a file in the viewer of fdash and F4 edits it, as before.
 - On Windows, paths are written as Windows writes them: `\C:\Users` in the path bar, `C:\Users` in its field and from "Copy path". A path copied in Explorer can be pasted into the path bar, also with the quotes of "Copy as path", and the other way round.
 
 ## 0.7.0 - 2026-12-30

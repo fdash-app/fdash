@@ -85,7 +85,14 @@ it("runs the command of the letter on the key, and records the same", () => {
   const defaults = { "test.run": ["Ctrl+Z"] };
   const run = (input: KeyInput) =>
     keyPressAction(
-      { ...input, altWrites: false, isComposing: false, defaultPrevented: false, focus: "list" },
+      {
+        ...input,
+        altWrites: false,
+        isComposing: false,
+        isHeld: false,
+        defaultPrevented: false,
+        focus: "list",
+      },
       buildKeymap(defaults),
     );
   expect(run(press("KeyY", "z", CTRL))).toEqual({ kind: "command", commandId: "test.run" });
@@ -100,7 +107,7 @@ it("runs the command of the letter on the key, and records the same", () => {
 describe("a digit key that types a sign without Shift", () => {
   const run = (keymap: Record<string, string[]>, input: KeyInput, focus: "list" | "panel" = "list") =>
     keyPressAction(
-      { ...input, altWrites: false, isComposing: false, defaultPrevented: false, focus },
+      { ...input, altWrites: false, isComposing: false, isHeld: false, defaultPrevented: false, focus },
       buildKeymap(keymap),
     );
   const command = (commandId: string) => ({ kind: "command", commandId });

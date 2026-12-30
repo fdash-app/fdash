@@ -57,6 +57,7 @@ Each change is also marked in place with its source in parentheses: an ADR, a `d
 47. 2026-12-28: a viewer may be a described screen instead of a page (ADR-0060, plan step 8): 8.6, 8.7.
 48. 2026-12-28: a window of its own has the menu of its tab (owner decision, decisions-log 2026-12-28): 8.7.
 49. 2026-12-29: editors are plugins over a changed file that fdash keeps, a plugin may change files without a preview when its manifest asks and the user has not taken it back, and commands for new items share the category "New" (owner decisions of 2026-12-28 and 2026-12-29, ADR-0061; not all built yet, `docs/progress/editors-plan.md`): 5.3, 8.1, 8.5, 8.6, 8.8, 10.3, 11.4, 11.7, 13.
+50. 2026-12-30: in the desktop app Enter and a double click open a file in the system's program (ADR-0062): 6.1, 11.4, 14.
 
 Still pending: any row added to STATUS "To confirm afterwards" after C-118. See `docs/progress/STATUS.md` and `docs/progress/open-questions.md`.
 
@@ -387,7 +388,7 @@ interface IdGenerator { next(): string; } // time-sortable ids (UUIDv7)
 interface Logger { debug/info/warn/error(msg, fields?) }
 interface WorkerPool { start(job, spec): WorkerHandle; } // spawns, messages and kills job workers and reports their events; no scheduling policy
 interface ProcessLauncher { spawn(spec): ManagedProcess; } // ManagedProcess = MessageTransport + pid, onExit, kill; hides POSIX vs Windows process groups
-interface Platform { openWithSystem?(p: VfsPath); revealInOs?(p: VfsPath); } // native integrations, unsupported on web
+interface ItemLocator { osPath(p: VfsPath): string; } // the real path, for the desktop app alone (ADR-0062)
 ```
 
 `RootResolver` (application service, not a port) is the only way use cases and the job coordinator reach a root: configured roots through `RootRegistry`, mounted roots opened on demand through `PluginVfsProviderFactory` (nested mounts open their parents first, holding them while the nested one opens) and kept alive by the mount lifetime model (5.1). Because a path inside a mount names its source and provider, any path resolves without prior registration.
@@ -943,7 +944,7 @@ Default desktop keymap (all remappable, conflicts detected):
 |---|---|
 | Tab, Shift+Tab | Switch active panel, from a file list and from a viewer; with one panel, in a window of its own and in a plugin's page they keep the browser's meaning |
 | Alt+F10 | Focus the buttons of the active panel (two panels); the arrow keys walk them, Escape goes back |
-| Enter | Open entry (a file a VFS provider can open is mounted as a folder; any other file opens in its default viewer, else "Open with…", which also offers Download; never a silent download; owner decision, decisions-log 2026-12-22) |
+| Enter | Open entry (a file a VFS provider can open is mounted as a folder; any other file opens in its default viewer, else "Open with…", which also offers Download; never a silent download; owner decision, decisions-log 2026-12-22). In the desktop app a file that is in no mount and that no VFS provider opens as a folder opens in the system's program instead, and a program starts (ADR-0062) |
 | Backspace | Parent directory (at a mount's root: the folder holding the archive) |
 | Insert, Space | Toggle selection and move cursor down |
 | Shift+F10, ContextMenu | Context menu of the cursor row (or the selection) |
@@ -1171,7 +1172,7 @@ Constraints that must hold from M0:
 3. No Docker or Linux assumptions outside adapters and the Docker files: OS paths only in VFS adapters, process control only through `ProcessLauncher`, ownership and permissions only as optional capabilities.
 4. The local VFS adapter is written portably: names are joined only inside the adapters, relative to open directories, case sensitivity as a capability. CI tests it on Windows as well.
 5. Identity goes through `IdentityProvider` (the desktop app uses a single local user).
-6. Native integrations (open with the default application, reveal in the OS file manager, drag files out to the OS, system trash) go through the `Platform` port. The web implementation reports them as unsupported and the UI hides them with `when` clauses.
+6. Native integrations (open with the default application, reveal in the OS file manager, drag files out to the OS, system trash) go through the `Platform` port. The web implementation reports them as unsupported and the UI hides them with `when` clauses. Only an act of the user opens or starts anything, the page names the item by its `VfsPath`, and the real path is told by the core to the desktop app alone: a server has no route for any of it (ADR-0062).
 7. The service worker is optional.
 8. Memory stays proportional to activity: worker processes exist only while jobs run, plugin hosts start lazily and stop when idle, and the plugin hosting strategy can be swapped (section 8.4) so a desktop build can use one shared host to save memory.
 9. Startup stays light: the core bootstrap does no scanning, no plugin activation and no network calls; migrations run only when the schema version changed. The UI renders the last known workspace immediately and refreshes listings when the core is ready. Measure startup in CI from M6 onwards (time to first listing) so regressions are visible.

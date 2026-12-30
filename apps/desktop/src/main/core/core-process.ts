@@ -1,9 +1,9 @@
-import type { CoreStatusMessage } from "@fdash-app/contracts";
+import type { CoreStatusMessage, VfsPathDto } from "@fdash-app/contracts";
 import type { ElectronPortLike } from "../../shared/channel-port.ts";
 import type { DesktopLog } from "../logging/desktop-log.ts";
 import { exitCodeText } from "../logging/failure-report.ts";
 import { LineSplitter } from "../logging/line-splitter.ts";
-import type { CoreStart, LaunchCore, RunningCore } from "./running-core.ts";
+import type { CoreStart, ItemAnswer, LaunchCore, RunningCore } from "./running-core.ts";
 
 /** A page's `webContents`, as far as its channel needs it. */
 export interface PageContents {
@@ -121,6 +121,12 @@ export class CoreProcess<Contents extends PageContents> {
   async fetch(request: Request): Promise<Response> {
     const core = (await this.#whenReady()) ? this.#core : undefined;
     return core?.fetch(request) ?? new Response("The fdash core is not running", { status: 503 });
+  }
+
+  /** Where an item is on this machine; `undefined` when no core answers. */
+  async locate(path: VfsPathDto): Promise<ItemAnswer | undefined> {
+    const core = (await this.#whenReady()) ? this.#core : undefined;
+    return core?.locate(path);
   }
 
   /** Asks the core to shut down (jobs stop, the database closes); resolves when it exited. */

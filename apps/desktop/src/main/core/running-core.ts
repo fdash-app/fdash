@@ -1,4 +1,4 @@
-import type { CoreStatusMessage } from "@fdash-app/contracts";
+import type { CoreStatusMessage, DesktopLinkCoreMessage, VfsPathDto } from "@fdash-app/contracts";
 import type { ElectronPortLike } from "../../shared/channel-port.ts";
 
 /** What every core needs from the app to start. */
@@ -17,6 +17,9 @@ interface CoreEvents {
   readonly onExit: (code: number) => void;
 }
 
+/** The core's answer to where an item is on this machine. */
+export type ItemAnswer = Extract<DesktopLinkCoreMessage, { type: "item.located" | "item.refused" }>;
+
 /**
  * One run of a core and how the app talks to it. What a kind of core needs (its process, its link, the
  * relay of windows and requests) is behind this; `CoreProcess` knows nothing of it.
@@ -28,6 +31,8 @@ export interface RunningCore {
   openWindow(windowId: string, port: ElectronPortLike): void;
   /** Answers a request of the `fdash:` scheme. */
   fetch(request: Request): Promise<Response>;
+  /** Where an item is on this machine; `undefined` when the core is gone. */
+  locate(path: VfsPathDto): Promise<ItemAnswer | undefined>;
   /** Asks the core to end (jobs stop, the database closes). */
   shutdown(): void;
   kill(): void;

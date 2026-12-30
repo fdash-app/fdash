@@ -7,12 +7,18 @@ export function OpenWithQuestion({
 }: {
   readonly viewers: Pick<
     ReturnType<typeof useViewerQuestion>,
-    "question" | "choose" | "download" | "dismissQuestion"
+    "question" | "choose" | "download" | "openWithSystem" | "dismissQuestion"
   >;
 }) {
-  const { question, choose, download, dismissQuestion } = viewers;
+  const { question, choose, download, openWithSystem, dismissQuestion } = viewers;
   if (question === null) return null;
   return (
-    <OpenWithDialog question={question} onChoose={choose} onDownload={download} onClose={dismissQuestion} />
+    <OpenWithDialog
+      question={question}
+      onChoose={choose}
+      onDownload={download}
+      onOpenWithSystem={openWithSystem}
+      onClose={dismissQuestion}
+    />
   );
 }

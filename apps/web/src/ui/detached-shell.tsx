@@ -104,7 +104,7 @@ export function DetachedShell(props: DetachedShellProps) {
     () => keymapOf(everyKey, (id) => registry.get(id) !== undefined),
     [everyKey, registry],
   );
-  useKeyboard({ platform, keymap, run, isEnabled, workspace, onType: () => undefined });
+  useKeyboard({ platform, keymap, run, registry, isEnabled, workspace, onType: () => undefined });
 
   const { button, menu } = useDetachedMenu({
     ...{ tab, roots, registry, context, keymap, run, plugins: installed },

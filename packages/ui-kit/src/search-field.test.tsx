@@ -47,6 +47,13 @@ describe("SearchField", () => {
     expect(fireEvent.keyDown(field, { key: "*" })).toBe(true);
   });
 
+  it("reports no repeat of a held Enter", () => {
+    const { props } = renderField();
+    const field = screen.getByRole("searchbox", { name: "Filter" });
+    expect(fireEvent.keyDown(field, { key: "Enter", repeat: true })).toBe(false);
+    expect(props.onEnter).not.toHaveBeenCalled();
+  });
+
   it("leaves every key to an input method while it composes", () => {
     const { props } = renderField();
     const field = screen.getByRole("searchbox", { name: "Filter" });

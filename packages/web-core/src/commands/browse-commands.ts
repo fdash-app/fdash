@@ -66,6 +66,7 @@ export const BROWSE_COMMANDS: readonly BrowseCommand[] = [
   {
     id: "entry.open",
     titleKey: "commands.entry.open",
+    runsOnHeldKey: false,
     icon: "open",
     isEnabled: (context) => cursorRow(context) !== undefined,
     run: async (context) => {

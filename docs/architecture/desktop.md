@@ -73,6 +73,11 @@ renderer (apps/web build, sandboxed, context isolation)
   OS scheme changes and the main process applies them with `setTitleBarOverlay`. The app menu is
   removed; links to `http(s)` open in the system browser, navigation away from `fdash://app` is
   blocked.
+- **The system's programs (ADR-0062).** `window.fdashDesktop.openItem({ path, how })` (`ipcRenderer.invoke`) is answered only for the
+  main frame of `fdash://app/` and a message of `DesktopOpenItemSchema`. The main process asks the core where the item is with `item.locate`
+  on the link (`desktop/locate.rs`, use case `LocateItem`, port `ItemLocator`); neither a window's channel nor the HTTP API has this.
+  `SystemActions` (`src/main/system/`, one implementation for each system, chosen in `system-actions-of.ts`) opens, shows or starts. The app of
+  the repository writes what it would ask into the file of `FDASH_DESKTOP_SYSTEM_RECORD` instead, for tests.
 - **Permissions.** `installPermissionPolicy` (`src/main/permissions.ts`) installs request and
   check handlers on the default session that grant only what the app uses
   (`GRANTED_PERMISSIONS` in `permission-policy.ts`: `clipboard-sanitized-write` for copying a

@@ -665,7 +665,9 @@ command, uploads files and installs a plugin with a restart of the core; `deskto
 the same page, and nothing is left when the app is killed. `desktop-package.spec.ts` runs only against a packaged app: a plugin in JavaScript
 runs on the Node it brings, a plugin of fdash starts none, and its own executable does not act as Node when asked to.
 Electron runs with `--no-sandbox` because the machine's Chromium sandbox helper is not installed.
-From the repository the app runs the core that the command builds with cargo first.
+From the repository the app runs the core that the command builds with cargo first. No test asks the system to open or start anything: the fixture names a file in
+`FDASH_DESKTOP_SYSTEM_RECORD`, which the app of the repository writes instead (ADR-0062); a packaged app ignores it, so `desktop-system-open.spec.ts` skips there, and no other
+spec presses Enter on a file.
 
 `xvfb-run -a node tooling/startup/measure-desktop.mjs [runs]` measures the desktop app as the
 Electron spike did: medians of spawn to the first window, to the roots list and to the first rows

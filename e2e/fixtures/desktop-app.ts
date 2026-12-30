@@ -1,12 +1,28 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
+import { env } from "node:process";
 import { FuseV1Options, getCurrentFuseWire } from "@electron/fuses";
 import { _electron, type ElectronApplication, type Page } from "@playwright/test";
 
 /** The roots of the desktop app's test: a folder of 10,000 files first (shown at start) and a work root. */
 export const DESKTOP_ROOT = resolve(".test-tmp/e2e-desktop");
 export const LISTING_ENTRIES = 10_000;
+
+/**
+ * Where the app writes what it would have asked of the system, one JSON line each, in place of asking
+ * it: no test starts a program or opens another's window. Only the app of the repository records; a
+ * packaged one asks the system, so no test may open a file or show an item in it.
+ */
+const systemRecord = (dataDir: string): string => join(dataDir, "system-record.jsonl");
+
+/** What the app has asked of the system so far. */
+export function systemAsked(dataDir: string): Record<string, unknown>[] {
+  const file = systemRecord(dataDir);
+  if (!existsSync(file)) return [];
+  const lines = readFileSync(file, "utf8").trimEnd().split("\n");
+  return lines.map((line) => JSON.parse(line) as Record<string, unknown>);
+}
 
 /** The `n`-th file of the large folder, named so the list sorts them in order. */
 export const listingFile = (n: number): string => `file-${String(n).padStart(5, "0")}.txt`;
@@ -53,6 +69,7 @@ export async function launchDesktopApp(
   const electron = createRequire(resolve("apps/desktop/package.json"))("electron") as string;
   const app = await _electron.launch({
     executablePath: executable ?? electron,
+    env: { ...(env as Record<string, string>), FDASH_DESKTOP_SYSTEM_RECORD: systemRecord(dataDir) },
     args: [
       "--no-sandbox",
       "--lang=en-US",

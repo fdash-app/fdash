@@ -36,6 +36,8 @@ export const FILE_MENU_COMMAND_IDS: readonly string[] = [
   "entry.view",
   "entry.edit",
   "entry.openWith",
+  "entry.openWithSystem",
+  "entry.revealInOs",
   "entry.openInNewTab",
   "entry.download",
   "clipboard.copy",

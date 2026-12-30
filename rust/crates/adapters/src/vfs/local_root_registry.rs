@@ -124,6 +124,12 @@ impl LocalRootRegistry {
         })
     }
 
+    /// Where a root is on this machine.
+    pub(super) fn folder_of_root(&self, id: &RootId) -> Result<PathBuf, DomainError> {
+        let current = self.current();
+        Ok(current.known(id)?.os_path.clone())
+    }
+
     fn current(&self) -> Arc<Reach> {
         let current = self.current.read();
         Arc::clone(&current.unwrap_or_else(PoisonError::into_inner))

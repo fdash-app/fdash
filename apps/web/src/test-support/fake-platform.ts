@@ -1,4 +1,5 @@
 import type { Platform, SharedFilesSource, WindowSignal } from "@fdash-app/web-core";
+import { WEB_PLATFORM } from "@fdash-app/web-core";
 import { MemoryNavigationHistory } from "@fdash-app/web-core/testing";
 
 const noShares: SharedFilesSource = {
@@ -44,6 +45,9 @@ export function fakePlatform(overrides: Partial<Platform> = {}) {
     },
     themeTokens: () => ({}),
     desktopVersion: undefined,
+    info: WEB_PLATFORM,
+    openItem: () => Promise.resolve({ ok: false, error: "unsupported" }),
+    revealsInExplorer: false,
     followTheme: () => undefined,
     showTheme: () => undefined,
     connectFrame: () => ({

@@ -1,4 +1,5 @@
-import type { UserSettingsDto } from "@fdash-app/contracts";
+import type { DesktopOpenItem, DesktopOpenResult, UserSettingsDto, VfsPathDto } from "@fdash-app/contracts";
+import type { PlatformInfo } from "../commands/platform-info.ts";
 import type { DeviceScreen } from "../settings/device-kind.ts";
 import type { PanelIndex } from "../workspace/workspace-state.ts";
 import type { UploadFile } from "./core-client.ts";
@@ -17,6 +18,15 @@ interface PageLeaving {
  * `apps/web/src/infrastructure`, a desktop shell can implement them natively.
  */
 export interface Platform {
+  /** Where the core runs and what the environment can do natively. */
+  readonly info: PlatformInfo;
+  /**
+   * Has the system open the item in its program, or show it in the file manager (ADR-0062). Only an
+   * act of the user may lead here, never a plugin. A browser answers `unsupported`.
+   */
+  openItem(path: VfsPathDto, how: DesktopOpenItem["how"]): Promise<DesktopOpenResult>;
+  /** The file manager is Windows' Explorer, which the title of "Show in Explorer" names. */
+  readonly revealsInExplorer: boolean;
   /** Starts a download of `url` (the server sends `Content-Disposition: attachment`). */
   download(url: string): void;
   /**
@@ -152,6 +162,8 @@ export interface KeyEventLike {
   /** Alt writes letters and moves by words on this keyboard, as Option does on Apple's. */
   readonly altWrites: boolean;
   readonly isComposing: boolean;
+  /** The repeat of a key that is held down, not a new press. */
+  readonly isHeld: boolean;
   readonly defaultPrevented: boolean;
   /**
    * Where focus is: plain keys are only taken in a file list or on the page itself; `panel` is a

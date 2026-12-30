@@ -1,5 +1,6 @@
 import type { BrowseContext } from "../commands/browse-context.ts";
 import type { Command } from "../commands/command-registry.ts";
+import { systemFile } from "../commands/system-open.ts";
 import { viewedFile } from "../commands/viewer-controls.ts";
 import { leadsToFile, type Row } from "../listing/listing-view.ts";
 import { targetRows } from "../listing/target-rows.ts";
@@ -41,7 +42,8 @@ function opens(id: string, of: OpenerKind, icon: "viewFile" | "editFile"): Comma
 
 /**
  * View, Edit and "Open with…" (owner decision 2026-12-21, ADR-0061): the file in its default viewer or editor, or the
- * choice of every one that opens it. They apply only to one file something opens; Edit is there only while an editor is.
+ * choice of every one that opens it. They apply only to one file something opens ("Open with…" also to one the
+ * system can open, ADR-0062); Edit is there only while an editor is.
  */
 export const VIEWER_COMMANDS: readonly Command<ViewerCommandContext>[] = [
   opens("entry.view", "viewers", "viewFile"),
@@ -53,9 +55,9 @@ export const VIEWER_COMMANDS: readonly Command<ViewerCommandContext>[] = [
     id: "entry.openWith",
     titleKey: "commands.entry.openWith",
     icon: "openWith",
-    isEnabled: (context) => openable(context, "viewers", "editors") !== undefined,
+    isEnabled: (context) => (openable(context, "viewers", "editors") ?? systemFile(context)) !== undefined,
     run: (context) => {
-      const row = openable(context, "viewers", "editors");
+      const row = openable(context, "viewers", "editors") ?? systemFile(context);
       if (row !== undefined) context.viewers?.chooseViewer(viewedFile(row));
     },
   },

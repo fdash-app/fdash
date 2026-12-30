@@ -23,6 +23,11 @@ export interface Command<Context> {
   /** The command comes from a plugin: its icon carries the plugin badge. */
   readonly fromPlugin?: boolean;
   /**
+   * False: the repeat of a held key does not run it (`keyPressAction`), as it may start another program once per
+   * repeat.
+   */
+  readonly runsOnHeldKey?: boolean;
+  /**
    * Titles and icons by state (ADR-0025): the first variant whose when clause holds replaces the
    * title and icon (`commandLook`); the id, keys and behaviour stay.
    */

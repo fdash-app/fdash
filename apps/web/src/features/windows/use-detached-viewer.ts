@@ -6,6 +6,7 @@ import { downloadFile } from "../panel/open-file.ts";
 import { saveAndSay } from "../settings/save-and-say.ts";
 import type { SaveSettings } from "../settings/use-settings.ts";
 import type { PostMessage } from "../shell/use-status-messages.ts";
+import { useSystemOpen } from "../system-open/use-system-open.ts";
 import { useViewerMatches } from "../viewers/use-viewer-matches.ts";
 import { useViewerQuestion } from "../viewers/use-viewer-question.ts";
 import type { WorkspaceStore } from "../workspace/workspace-store.ts";
@@ -16,7 +17,7 @@ export function useDetachedViewer(deps: {
   readonly plugins: readonly PluginDto[];
   readonly input: InputMode;
   readonly store: WorkspaceStore;
-  readonly platform: Pick<Platform, "download">;
+  readonly platform: Pick<Platform, "download" | "info" | "openItem">;
   readonly save: SaveSettings;
   readonly post: PostMessage;
 }) {
@@ -24,7 +25,9 @@ export function useDetachedViewer(deps: {
   const client = useCoreClient();
   const matches = useViewerMatches(plugins, input);
   const saveChange = saveAndSay(t, save, post);
+  const system = useSystemOpen({ t, platform, post });
   return useViewerQuestion({
+    system,
     ...{ t, plugins, input, store, matches },
     saveDefault: saveChange,
     download: (path) => downloadFile(client, path, (url) => platform.download(url)),

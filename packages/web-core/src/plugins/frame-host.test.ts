@@ -606,6 +606,26 @@ describe("FrameHost", () => {
     expect(posted).toHaveLength(2);
   });
 
+  it("runs none of fdash's commands, so a page never has the system open anything (ADR-0062)", async () => {
+    const { host, posted, called, settle, ready } = setup();
+    ready();
+    const commands = ["entry.open", "entry.openWithSystem", "entry.revealInOs"];
+    for (const [index, commandId] of commands.entries()) {
+      host.receive({
+        type: "rpc.call",
+        token: TOKEN,
+        id: index + 1,
+        method: "invokeCommand",
+        params: { commandId },
+      });
+    }
+    await settle();
+    expect(called).toEqual([]);
+    expect(posted.flatMap((message) => (message.type === "rpc.error" ? [message.error.code] : []))).toEqual(
+      commands.map(() => "PERMISSION_DENIED"),
+    );
+  });
+
   it("takes nothing but ready before ready", async () => {
     const { host, posted, called, keys, settle } = setup();
     host.receive({ type: "rpc.call", token: TOKEN, id: 1, method: "file.url", params: { path: PATH } });

@@ -49,6 +49,19 @@ export function keyPressAction(
   keymap: Keymap,
   isEnabled: (commandId: string) => boolean = () => true,
   kindKeys: ReadonlyMap<string, string> = NO_KEYS,
+  runsOnHeldKey: (commandId: string) => boolean = () => true,
+): KeyPressAction {
+  const action = pressAction(event, keymap, isEnabled, kindKeys);
+  // The repeat of a held key is kept from the browser too.
+  if (action.kind === "command" && event.isHeld && !runsOnHeldKey(action.commandId)) return { kind: "block" };
+  return action;
+}
+
+function pressAction(
+  event: Omit<KeyEventLike, "preventDefault">,
+  keymap: Keymap,
+  isEnabled: (commandId: string) => boolean,
+  kindKeys: ReadonlyMap<string, string>,
 ): KeyPressAction {
   if (event.defaultPrevented || event.isComposing) return IGNORE;
   const chord = chordOf(event);

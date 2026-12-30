@@ -64,8 +64,11 @@ export function nativeCoreLauncher(options: NativeCoreOptions): LaunchCore {
     const link = new CoreLink(
       { output: child.stdin, input: child.stdout },
       {
-        onReport: (report) =>
-          report.type === "scheme.head" ? relay.answer(report) : events.onStatus(report),
+        onReport: (report) => {
+          if (report.type === "scheme.head") relay.answer(report);
+          else if (report.type === "item.located" || report.type === "item.refused") relay.located(report);
+          else events.onStatus(report);
+        },
         onClosed: (problem) => {
           relay.close();
           if (problem !== undefined) options.onProblem(problem);
@@ -79,6 +82,7 @@ export function nativeCoreLauncher(options: NativeCoreOptions): LaunchCore {
       stderr: child.stderr,
       openWindow: (windowId, port) => relay.openWindow(windowId, electronChannel(port)),
       fetch: (request) => relay.fetch(request),
+      locate: (path) => relay.locate(path),
       shutdown: () => link.send({ type: "shutdown" }),
       kill: () => void child.kill("SIGKILL"),
     };

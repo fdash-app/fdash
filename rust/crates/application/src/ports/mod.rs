@@ -14,12 +14,12 @@ mod file_replacement;
 mod http_client;
 mod id_generator;
 mod identity_provider;
+mod item_locator;
 mod job_repository;
 mod job_scheduler;
 mod logger;
 mod message_transport;
 mod plan_store;
-mod platform;
 mod plugin_asset_reader;
 mod plugin_discovery;
 mod plugin_guest;
@@ -60,6 +60,7 @@ pub use file_replacement::{FileReplacement, NewTime, NotCarried, OriginalFile};
 pub use http_client::{HttpClient, HttpRequest, HttpResponse};
 pub use id_generator::IdGenerator;
 pub use identity_provider::{IdentityProvider, RequestMeta};
+pub use item_locator::ItemLocator;
 pub use job_repository::{
     EndedPageTask, FinishedJobFilter, FinishedJobs, JobListFilter, JobLogEntry, JobOwner,
     JobRepository, LeftFiles, RecordedStepPage, RecordedStepPageRequest, StepRecords,
@@ -71,7 +72,6 @@ pub use message_transport::{
     StreamError,
 };
 pub use plan_store::{PlanStore, StoredPlan};
-pub use platform::{Platform, PlatformCapabilities, PlatformHost};
 pub use plugin_asset_reader::{PluginAsset, PluginAssetReader};
 pub use plugin_discovery::{DiscoveredPlugin, PluginDiscovery, UnreadablePackage};
 pub use plugin_guest::{

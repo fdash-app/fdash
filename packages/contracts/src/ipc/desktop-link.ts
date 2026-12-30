@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { VfsPathSchema } from "../common.ts";
 import { BYTE_FRAME_MAX_BYTES, BYTE_FRAME_WINDOW } from "./desktop-channel.ts";
 import { MAX_STREAM_ID } from "./link-frames.ts";
 
@@ -26,6 +27,7 @@ export const LINK_TEXT_MAX_LENGTH = 65_536;
 const WindowIdSchema = z.string().min(1).max(64);
 const StreamIdSchema = z.number().int().min(1).max(MAX_STREAM_ID);
 const SchemeRequestIdSchema = z.number().int().nonnegative();
+const LocateIdSchema = z.number().int().nonnegative();
 const LinkHeadersSchema = z.array(z.tuple([z.string().max(256), z.string().max(65_536)])).max(200);
 
 /** One text of a window's channel. Texts of a window are delivered in the order of their messages. */
@@ -82,6 +84,11 @@ export const DesktopLinkClientMessageSchema = z.discriminatedUnion("type", [
   }),
   /** The page gave a request up before its `scheme.head`; afterwards it cancels the stream. */
   z.object({ type: z.literal("scheme.cancel"), id: SchemeRequestIdSchema }),
+  /**
+   * Where an item is on this machine, for the main process to open or show it (ADR-0062). Only this link
+   * has the message: neither a window's channel nor the HTTP API can ask for a real path.
+   */
+  z.object({ type: z.literal("item.locate"), id: LocateIdSchema, path: VfsPathSchema }),
   StreamCreditSchema,
   StreamCancelSchema,
 ]);
@@ -101,6 +108,20 @@ export const DesktopLinkCoreMessageSchema = z.discriminatedUnion("type", [
     status: z.number().int().min(100).max(599),
     headers: LinkHeadersSchema,
     body: StreamIdSchema.optional(),
+  }),
+  /** The answer to `item.locate`; `mayRun`: a program the system starts itself (not on Windows). */
+  z.object({
+    type: z.literal("item.located"),
+    id: LocateIdSchema,
+    osPath: z.string().min(1),
+    kind: z.enum(["file", "folder"]),
+    mayRun: z.boolean(),
+  }),
+  /** The other answer to `item.locate`. */
+  z.object({
+    type: z.literal("item.refused"),
+    id: LocateIdSchema,
+    reason: z.enum(["gone", "denied", "unsupported", "failed"]),
   }),
   StreamCreditSchema,
   StreamCancelSchema,

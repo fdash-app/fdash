@@ -69,6 +69,7 @@ Statuses: `Proposed`, `Accepted`, `Superseded by ADR-NNNN`, `Rejected`.
 | [0058](0058-fdash-draws-texts-itself.md)                         | fdash draws texts itself, with one logic in Rust                              | Accepted (owner, 2026-12-27)                                                               |
 | [0060](0060-viewers-are-plugins-composed-of-elements.md)         | Viewers are plugins composed of fdash's elements                              | Accepted (owner, 2026-12-27)                                                               |
 | [0061](0061-editors-are-plugins-over-a-changed-file.md)          | Editors are plugins over a changed file that fdash keeps                      | Accepted (owner 2026-12-29)                                                                |
+| [0062](0062-files-open-in-the-systems-programs.md)               | Files open in the system's programs in the desktop app                        | Accepted (owner 2026-12-30)                                                                |
 
 ADRs required in milestone M0 (brief section 15.5):
 

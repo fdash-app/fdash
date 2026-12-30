@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { BROWSE_COMMANDS } from "../commands/browse-commands.ts";
+import { SYSTEM_COMMANDS } from "../commands/system-open.ts";
 import type { KeyEventLike } from "../ports/platform.ts";
 import { keyPressAction } from "./key-press.ts";
 import { buildKeymap, DEFAULT_DESKTOP_KEYMAP } from "./keymap.ts";
@@ -24,6 +26,7 @@ const press = (
       metaKey: false,
       altWrites: false,
       isComposing: false,
+      isHeld: false,
       defaultPrevented: false,
       focus,
       ...mods,
@@ -244,6 +247,7 @@ describe("what a key press does", () => {
       metaKey: false,
       altWrites: false,
       isComposing: false,
+      isHeld: false,
       defaultPrevented: false,
       focus: "list" as const,
     };
@@ -266,6 +270,42 @@ describe("what a key press does", () => {
     expect(keyPressAction({ ...event, code: "F5", key: "F5" }, keymap, () => false)).toEqual({
       kind: "command",
       commandId: "entry.copy",
+    });
+  });
+});
+
+describe("the repeat of a held key", () => {
+  const enter = {
+    code: "Enter",
+    key: "Enter",
+    ctrlKey: false,
+    altKey: false,
+    shiftKey: false,
+    metaKey: false,
+    altWrites: false,
+    isComposing: false,
+    isHeld: false,
+    defaultPrevented: false,
+    focus: "list" as const,
+  };
+  const runsOnHeldKey = (commandId: string) =>
+    [...BROWSE_COMMANDS, ...SYSTEM_COMMANDS].find(({ id }) => id === commandId)?.runsOnHeldKey !== false;
+  const pressed = (isHeld: boolean, keys = keymap) =>
+    keyPressAction({ ...enter, isHeld }, keys, () => true, new Map(), runsOnHeldKey);
+
+  it("opens nothing: a new press runs the command, its repeats are only kept from the browser", () => {
+    expect(pressed(false)).toEqual({ kind: "command", commandId: "entry.open" });
+    expect(pressed(true)).toEqual({ kind: "block" });
+    for (const id of ["entry.open", "entry.openWithSystem", "entry.revealInOs"]) {
+      expect(runsOnHeldKey(id)).toBe(false);
+      expect(pressed(true, buildKeymap({ [id]: ["Enter"] }))).toEqual({ kind: "block" });
+    }
+  });
+
+  it("goes on running the commands that do not say otherwise", () => {
+    expect(pressed(true, buildKeymap({ "cursor.down": ["Enter"] }))).toEqual({
+      kind: "command",
+      commandId: "cursor.down",
     });
   });
 });

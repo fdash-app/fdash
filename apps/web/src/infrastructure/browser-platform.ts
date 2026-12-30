@@ -1,5 +1,6 @@
-import { KEY_PANEL_SELECTOR, TEXT_EDIT_SELECTOR } from "@fdash-app/ui-kit";
+import { heldKeyTracker, KEY_PANEL_SELECTOR, TEXT_EDIT_SELECTOR } from "@fdash-app/ui-kit";
 import type { KeyEventLike, Platform } from "@fdash-app/web-core";
+import { WEB_PLATFORM } from "@fdash-app/web-core";
 import { BrowserNavigationHistory } from "./browser-navigation-history.ts";
 import { isWalked, walkButtons } from "./button-walk.ts";
 import { connectFrame, themeTokens } from "./frame-channel.ts";
@@ -42,9 +43,19 @@ export const browserPlatform: Platform = {
   },
 
   onKeyDown(listener) {
-    const handle = (event: KeyboardEvent) => listener(toKeyEvent(event));
+    const track = heldKeyTracker();
+    let isHeld = false;
+    // Capturing, so that it sees every key-down, also those another handler stops.
+    const watch = (event: KeyboardEvent) => {
+      isHeld = track(event);
+    };
+    const handle = (event: KeyboardEvent) => listener(toKeyEvent(event, isHeld));
+    window.addEventListener("keydown", watch, true);
     window.addEventListener("keydown", handle);
-    return () => window.removeEventListener("keydown", handle);
+    return () => {
+      window.removeEventListener("keydown", watch, true);
+      window.removeEventListener("keydown", handle);
+    };
   },
 
   pickFiles() {
@@ -146,6 +157,9 @@ export const browserPlatform: Platform = {
   themeTokens,
 
   desktopVersion: undefined,
+  info: WEB_PLATFORM,
+  openItem: () => Promise.resolve({ ok: false, error: "unsupported" }),
+  revealsInExplorer: false,
 
   // The browser draws its own window buttons (also over a PWA's window controls overlay).
   followTheme: () => undefined,
@@ -163,7 +177,7 @@ export const browserPlatform: Platform = {
   },
 };
 
-function toKeyEvent(event: KeyboardEvent): KeyEventLike {
+function toKeyEvent(event: KeyboardEvent, isHeld: boolean): KeyEventLike {
   return {
     code: event.code,
     key: event.key,
@@ -173,6 +187,7 @@ function toKeyEvent(event: KeyboardEvent): KeyEventLike {
     metaKey: event.metaKey,
     altWrites: APPLE.test(navigator.platform),
     isComposing: event.isComposing,
+    isHeld,
     defaultPrevented: event.defaultPrevented,
     focus: focusOf(event.target),
     preventDefault: () => event.preventDefault(),

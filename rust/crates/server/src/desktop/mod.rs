@@ -4,6 +4,7 @@
 mod app_link;
 mod app_server;
 mod first_config;
+mod locate;
 mod scheme;
 mod window;
 
@@ -107,7 +108,8 @@ async fn serve_app(
     let roots = u32::try_from(started.config.roots.len()).unwrap_or(u32::MAX);
     let logger = &started.logger;
     logger.info("fdash desktop core started", [("roots", roots.into())]);
-    let mut app = AppServer::new(started.api.clone(), link, Arc::clone(logger), web);
+    let items = started.items.clone();
+    let mut app = AppServer::new(started.api.clone(), items, link, Arc::clone(logger), web);
     let reason = tokio::select! {
         Some(code) = exits.recv() => return Ok(code),
         signal = stops.next() => signal.to_owned(),

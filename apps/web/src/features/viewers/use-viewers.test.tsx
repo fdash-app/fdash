@@ -69,6 +69,7 @@ function setup(
         input,
         saveDefault,
         download,
+        system: { offers: () => false, open: () => undefined },
         store,
         openContext: () => ({
           workspace: store.getState(),

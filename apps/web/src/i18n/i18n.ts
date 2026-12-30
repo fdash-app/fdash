@@ -7,7 +7,7 @@ import { EN } from "./en.ts";
  * All UI strings go through i18next (brief 11.10); English is the only locale in v1. The strings
  * of the feature modules that run are merged in (AGENTS.md "Features are modules").
  */
-export function createI18n(): i18n {
+export function createI18n({ explorer = false }: { readonly explorer?: boolean } = {}): i18n {
   const instance = i18next.createInstance();
   void instance.use(initReactI18next).init({
     lng: "en",
@@ -16,5 +16,14 @@ export function createI18n(): i18n {
     interpolation: { escapeValue: false },
     initAsync: false,
   });
+  // Windows names its file manager, which the command that shows an item there says.
+  if (explorer) {
+    instance.addResource(
+      "en",
+      "translation",
+      "commands.entry.revealInOs",
+      EN.commands.entry.revealInExplorer,
+    );
+  }
   return instance;
 }

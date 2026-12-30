@@ -1,3 +1,5 @@
+import type { DesktopOpenItem } from "@fdash-app/contracts";
+
 /** The colours of the window buttons the desktop app draws over the header (ADR-0028). */
 export interface WindowControlsColors {
   /** Background of the buttons' area, a `#rrggbb` colour. */
@@ -21,6 +23,10 @@ export interface DesktopBridge {
   setWindowControls(colors: WindowControlsColors): void;
   /** Brings the app's main window to the front, from a window with one tab. */
   showMainWindow(): void;
+  /** The file manager is Windows' Explorer. */
+  readonly explorer: boolean;
+  /** Asks the main process to open or show an item; the answer is checked by the caller. */
+  openItem(asked: DesktopOpenItem): Promise<unknown>;
   /** Calls `listener` whenever the operating system's colour scheme changes. */
   onSystemThemeChange(listener: () => void): void;
 }
@@ -37,6 +43,8 @@ export function desktopBridge(): DesktopBridge | undefined {
     typeof bridge.requestChannel === "function" &&
     typeof bridge.setWindowControls === "function" &&
     typeof bridge.showMainWindow === "function" &&
+    typeof bridge.explorer === "boolean" &&
+    typeof bridge.openItem === "function" &&
     typeof bridge.onSystemThemeChange === "function"
     ? (bridge as DesktopBridge)
     : undefined;

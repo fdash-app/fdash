@@ -15,10 +15,11 @@ use fdash_adapters::system::{
     ProcessExitLifecycle, SingleUserIdentityProvider, SystemClock, TokioTaskSpawner,
     UuidV7IdGenerator,
 };
-use fdash_adapters::vfs::LocalRootRegistry;
+use fdash_adapters::vfs::{LocalItemLocator, LocalRootRegistry};
 use fdash_application::ports::{
     Clock, Drives, IdGenerator as _, Logger, ProcessLauncher, TaskSpawner,
 };
+use fdash_application::use_cases::LocateItem;
 use fdash_contracts::{FdashConfig, USER_DATA_DEFINITIONS};
 use fdash_core_api::modules::{ModuleParts, ModuleRoute};
 use fdash_core_api::{CoreApi, CoreApiParts};
@@ -53,6 +54,8 @@ pub(crate) struct StartedCore {
     pub(crate) config: FdashConfig,
     pub(crate) api: CoreApi,
     pub(crate) logger: Arc<dyn Logger>,
+    /// Real paths, for the desktop app alone: not part of `api` (ADR-0062).
+    pub(crate) items: LocateItem,
     shutdown: Arc<Shutdown>,
 }
 
@@ -143,7 +146,7 @@ pub(crate) async fn start_core(
         text_scanner: Arc::new(pool.text_scanner()),
         pool: Arc::new(pool),
         rendition_cache,
-        roots,
+        roots: Arc::clone(&roots) as _,
         settings: Arc::new(settings),
         tasks: Arc::clone(&tasks),
         user_data: Arc::new(user_data),
@@ -152,8 +155,7 @@ pub(crate) async fn start_core(
     let modules = module_routes(deps, &core, module_launcher, environment, installation)?;
     shutdown.connect(Arc::clone(&core));
     start_or_end(&core, &shutdown).await?;
-    let maintenance = environment.test_maintenance();
-    shutdown.end_timers(start_timers(&core, maintenance, &logger));
+    shutdown.end_timers(start_timers(&core, environment.test_maintenance(), &logger));
     let api = CoreApi::new(CoreApiParts {
         use_cases: core.use_cases.clone(),
         identity: Arc::new(SingleUserIdentityProvider),
@@ -176,8 +178,15 @@ pub(crate) async fn start_core(
         config,
         api,
         logger,
+        items: item_locator(&core, roots),
         shutdown,
     })
+}
+
+/// Real paths of items in the local roots (ADR-0062).
+fn item_locator(core: &Core, roots: Arc<LocalRootRegistry>) -> LocateItem {
+    let locator = Arc::new(LocalItemLocator::new(roots));
+    LocateItem::new(Arc::clone(&core.use_case_deps), locator)
 }
 
 async fn start_or_end(core: &Core, shutdown: &Shutdown) -> Result<(), String> {

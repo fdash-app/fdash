@@ -1,3 +1,5 @@
+import { spawn } from "node:child_process";
+import { appendFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -27,6 +29,8 @@ import { DesktopLog, errorFields } from "./logging/desktop-log.ts";
 import { failureDetail } from "./logging/failure-report.ts";
 import { RotatingLogFile } from "./logging/rotating-log-file.ts";
 import { installPermissionPolicy } from "./permissions.ts";
+import { openItem } from "./system/open-item.ts";
+import { systemActionsOf } from "./system/system-actions-of.ts";
 import { TITLE_BAR_COLORS } from "./title-bar-colors.ts";
 import { isAppFrame, windowControlsColors } from "./window-controls.ts";
 import { bringToFront } from "./window-of-tab.ts";
@@ -143,6 +147,20 @@ async function start(): Promise<void> {
     if (checked === undefined || !isAppFrame(event.senderFrame, event.sender)) return;
     BrowserWindow.fromWebContents(event.sender)?.setTitleBarOverlay(checked);
   });
+  const system = systemActionsOf({
+    platform: process.platform,
+    packaged: app.isPackaged,
+    env: process.env,
+    shell,
+    spawn: (program, args, options) => spawn(program, args, options),
+    append: (file, line) => appendFile(file, line),
+  });
+  // Only the app's own page: a plugin's page is a frame below it, and has no bridge either (ADR-0062).
+  ipcMain.handle("fdash:open-item", (event, message: unknown) =>
+    isAppFrame(event.senderFrame, event.sender)
+      ? openItem({ locate: (path) => core.locate(path), system }, message)
+      : { ok: false, error: "refused" },
+  );
   ipcMain.on("fdash:show-main-window", (event) => {
     if (mainWindow !== undefined && isAppFrame(event.senderFrame, event.sender)) bringToFront(mainWindow);
   });

@@ -1,4 +1,4 @@
-import type { VfsPathDto } from "@fdash-app/contracts";
+import type { DesktopOpenItem, VfsPathDto } from "@fdash-app/contracts";
 import type { InputMode, Layout } from "../layout/layout-policy.ts";
 import { cursorRow as cursorRowOf, type Row } from "../listing/listing-view.ts";
 import type { MenuScope } from "../listing/pointer-policy.ts";
@@ -13,6 +13,7 @@ import {
   type WorkspaceState,
 } from "../workspace/workspace-state.ts";
 import type { Command } from "./command-registry.ts";
+import type { PlatformInfo } from "./platform-info.ts";
 import type { TabMoveNote } from "./tab-place.ts";
 import type { ViewerControls } from "./viewer-controls.ts";
 
@@ -47,6 +48,10 @@ export interface BrowseContext {
    * nothing happened (`openFile` then shows it in a viewer).
    */
   readonly mountFile: (path: VfsPathDto) => Promise<boolean>;
+  /** Where the app runs and what the system can do for it; a browser when not given. */
+  readonly platform?: PlatformInfo;
+  /** Has the system open the item, or show it in the file manager; absent where it cannot. */
+  readonly openItem?: (row: Row, how: DesktopOpenItem["how"]) => void;
   /** The viewers of plugins (View, "Open with…", opening a file); absent before they are known. */
   readonly viewers?: ViewerControls;
   /** Downloads a file, an archive too: the Download command never mounts it. */

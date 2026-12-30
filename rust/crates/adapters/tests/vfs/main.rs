@@ -18,6 +18,7 @@ mod hidden;
 mod item_identity;
 mod links;
 mod listing;
+mod locate_item;
 mod overlapping_roots;
 mod pooled;
 mod probes;

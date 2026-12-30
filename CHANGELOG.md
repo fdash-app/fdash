@@ -14,6 +14,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 - Where fdash runs on Windows, paths are shown, typed and copied as Windows writes them: `\C:\Users` in the path bar, `C:\Users` in its field and from "Copy path", so that a path pasted from Explorer opens the folder and one copied from fdash works there. On Linux nothing changes.
 - For programs that use the API of fdash: its version is 7.2. `GET /roots` says the style of the paths (`windowsPaths`), and `GET /fs/typed` reads a typed path.
+- Holding Enter opens one folder or file, not one after another: press it again for the next.
 
 ## 0.16.0 - 2026-12-30
 

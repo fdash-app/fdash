@@ -67,7 +67,7 @@ function Root() {
   );
 }
 
-const i18n = createI18n();
+const i18n = createI18n({ explorer: platform.revealsInExplorer });
 const deviceState = localDeviceState();
 const windows = browserWindowHost();
 const workspaceLayout = localWorkspaceLayout();

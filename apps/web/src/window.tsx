@@ -26,7 +26,7 @@ createRoot(appRoot()).render(
       deviceState={localDeviceState()}
       settingsCopy={settingsCopy}
       link={browserWindowOwnerLink(desktopBridge()?.showMainWindow)}
-      i18n={createI18n()}
+      i18n={createI18n({ explorer: platform.revealsInExplorer })}
     />
   </StrictMode>,
 );

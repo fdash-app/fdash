@@ -17,6 +17,7 @@ import {
 } from "@fdash-app/web-core";
 import type { TFunction } from "i18next";
 import { useCallback, useMemo, useState } from "react";
+import type { SystemOpening } from "../system-open/use-system-open.ts";
 import type { WorkspaceStore } from "../workspace/workspace-store.ts";
 import type { useViewerMatches } from "./use-viewer-matches.ts";
 
@@ -26,6 +27,8 @@ export interface ViewerQuestion {
   readonly name: string;
   readonly matches: ViewerMatches;
   readonly editors: ViewerMatches;
+  /** The system's default program is offered too (desktop app, outside an archive). */
+  readonly system: boolean;
   /** The viewer's tab the choice replaces; else it opens a tab, from the tab `opener`. */
   readonly tabId?: string;
   readonly opener: string;
@@ -44,6 +47,8 @@ export interface ViewerQuestionDeps {
   ) => void;
   /** Downloads a file ("Download" in "Open with…"). */
   readonly download: (path: VfsPathDto) => void;
+  /** The system's program for a file, where there is one to ask. */
+  readonly system: SystemOpening;
   readonly store: WorkspaceStore;
   /** Shows the file in a tab of its own, for a question that is about no tab. */
   readonly show: (path: VfsPathDto, viewer: ViewerOption, opener: string) => void;
@@ -54,7 +59,7 @@ export interface ViewerQuestionDeps {
  * window with one tab.
  */
 export function useViewerQuestion(deps: ViewerQuestionDeps) {
-  const { t, plugins, input, matches, saveDefault, download, store, show } = deps;
+  const { t, plugins, input, matches, saveDefault, download, system, store, show } = deps;
   const { matchesOf, offered, probedMatches, contentTypes } = matches;
   const [question, ask] = useState<ViewerQuestion | null>(null);
 
@@ -63,9 +68,10 @@ export function useViewerQuestion(deps: ViewerQuestionDeps) {
     async (file: ViewedFile, about: { readonly opener: string; readonly tabId?: string }) => {
       const [viewers, editors] = await Promise.all([probedMatches(file), probedMatches(file, "editors")]);
       const listed = offered(file.name, editors, "editors");
-      ask({ path: file.path, name: file.name, matches: viewers, editors: listed, ...about });
+      const offers = system.offers(file.path);
+      ask({ path: file.path, name: file.name, matches: viewers, editors: listed, system: offers, ...about });
     },
-    [probedMatches, offered],
+    [probedMatches, offered, system],
   );
 
   // Also with no viewer: the question then offers Download only (owner decision 2026-12-22).
@@ -132,8 +138,16 @@ export function useViewerQuestion(deps: ViewerQuestionDeps) {
     download(question.path);
   }, [question, download]);
 
+  /** Gives the file of the question to the system ("Default program" in "Open with…"). */
+  const openAsked = useCallback(() => {
+    if (question === null) return;
+    ask(null);
+    system.open(question);
+  }, [question, system]);
+
   return {
     question,
+    openWithSystem: openAsked,
     ask: askAbout,
     tabViewers,
     choose,

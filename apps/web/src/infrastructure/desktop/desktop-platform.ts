@@ -1,6 +1,12 @@
-import type { Platform } from "@fdash-app/web-core";
+import { DesktopOpenResultSchema } from "@fdash-app/contracts";
+import type { Platform, PlatformInfo } from "@fdash-app/web-core";
 import { browserPlatform } from "../browser-platform.ts";
 import type { DesktopBridge, WindowControlsColors } from "./desktop-bridge.ts";
+
+const DESKTOP_PLATFORM: PlatformInfo = {
+  host: "desktop",
+  capabilities: { openWithSystem: true, revealInOs: true, dragOut: false, systemTrash: false },
+};
 
 /**
  * `Platform` in the desktop app: the browser's services (the page runs in Chromium), plus the
@@ -24,6 +30,14 @@ export function desktopPlatform(bridge: DesktopBridge): Platform {
   return {
     ...browserPlatform,
     desktopVersion: bridge.desktopVersion,
+    info: DESKTOP_PLATFORM,
+    revealsInExplorer: bridge.explorer,
+    async openItem(path, how) {
+      const answer = DesktopOpenResultSchema.safeParse(
+        await bridge.openItem({ path, how }).catch(() => null),
+      );
+      return answer.success ? answer.data : { ok: false, error: "refused" };
+    },
     followTheme(element) {
       observer.disconnect();
       shown = element instanceof Element ? element : null;

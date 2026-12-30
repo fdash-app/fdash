@@ -137,14 +137,7 @@ export function useShell(inputs: ShellInputs) {
   const { registry, run } = shell;
   const keymap = useKeymap(settings.keymap, registry);
   useModuleShell(modules, { ...shell, ...signals, rowsRef, notify: notices.setNotice, picker, files });
-  useKeyboard({
-    platform,
-    keymap,
-    run,
-    isEnabled: shell.isEnabled,
-    workspace,
-    onType: modules.type,
-  });
+  useKeyboard({ ...shell, platform, keymap, workspace, onType: modules.type });
   const backEnds = layout !== undefined && backEndsSelection(layout, activeFolder(workspace));
   const { setMessage, focusList } = signals;
   const moving = { t, store, run, setMessage, noteTabMove: shell.noteTabMove };

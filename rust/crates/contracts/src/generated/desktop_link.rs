@@ -3,6 +3,7 @@
 
 use crate::schema::{Bound, Field, LengthCheck, Literal, NumberCheck, OtherFields, Schema, TaggedOption, TextCheck};
 use fdash_json::WireText;
+use super::common;
 
 pub const LINK_STREAM_WINDOW_BYTES: u64 = 1_048_576;
 
@@ -19,11 +20,12 @@ pub enum DesktopLinkClientMessage {
     WindowStream(DesktopLinkClientMessageWindowStream),
     SchemeRequest(DesktopLinkClientMessageSchemeRequest),
     SchemeCancel(DesktopLinkClientMessageSchemeCancel),
+    ItemLocate(DesktopLinkClientMessageItemLocate),
     StreamCredit(DesktopLinkClientMessageStreamCredit),
     StreamCancel(DesktopLinkClientMessageStreamCancel),
 }
 
-wire_tagged!(DesktopLinkClientMessage = DESKTOP_LINK_CLIENT_MESSAGE_SCHEMA, "type", [Shutdown: DesktopLinkClientMessageShutdown, [Literal::Text("shutdown")]], [Start: [Literal::Text("start")], WindowOpen: [Literal::Text("window.open")], WindowClosed: [Literal::Text("window.closed")], WindowMessage: [Literal::Text("window.message")], WindowStream: [Literal::Text("window.stream")], SchemeRequest: [Literal::Text("scheme.request")], SchemeCancel: [Literal::Text("scheme.cancel")], StreamCredit: [Literal::Text("stream.credit")], StreamCancel: [Literal::Text("stream.cancel")]]);
+wire_tagged!(DesktopLinkClientMessage = DESKTOP_LINK_CLIENT_MESSAGE_SCHEMA, "type", [Shutdown: DesktopLinkClientMessageShutdown, [Literal::Text("shutdown")]], [Start: [Literal::Text("start")], WindowOpen: [Literal::Text("window.open")], WindowClosed: [Literal::Text("window.closed")], WindowMessage: [Literal::Text("window.message")], WindowStream: [Literal::Text("window.stream")], SchemeRequest: [Literal::Text("scheme.request")], SchemeCancel: [Literal::Text("scheme.cancel")], ItemLocate: [Literal::Text("item.locate")], StreamCredit: [Literal::Text("stream.credit")], StreamCancel: [Literal::Text("stream.cancel")]]);
 
 pub static DESKTOP_LINK_CLIENT_MESSAGE_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("start")], schema: &DESKTOP_LINK_CLIENT_MESSAGE_START_SCHEMA },
@@ -34,6 +36,7 @@ pub static DESKTOP_LINK_CLIENT_MESSAGE_SCHEMA: Schema = Schema::Tagged { tag: "t
     TaggedOption { values: &[Literal::Text("window.stream")], schema: &DESKTOP_LINK_CLIENT_MESSAGE_WINDOW_STREAM_SCHEMA },
     TaggedOption { values: &[Literal::Text("scheme.request")], schema: &DESKTOP_LINK_CLIENT_MESSAGE_SCHEME_REQUEST_SCHEMA },
     TaggedOption { values: &[Literal::Text("scheme.cancel")], schema: &DESKTOP_LINK_CLIENT_MESSAGE_SCHEME_CANCEL_SCHEMA },
+    TaggedOption { values: &[Literal::Text("item.locate")], schema: &DESKTOP_LINK_CLIENT_MESSAGE_ITEM_LOCATE_SCHEMA },
     TaggedOption { values: &[Literal::Text("stream.credit")], schema: &DESKTOP_LINK_CLIENT_MESSAGE_STREAM_CREDIT_SCHEMA },
     TaggedOption { values: &[Literal::Text("stream.cancel")], schema: &DESKTOP_LINK_CLIENT_MESSAGE_STREAM_CANCEL_SCHEMA },
 ] };
@@ -176,6 +179,23 @@ pub static DESKTOP_LINK_CLIENT_MESSAGE_SCHEME_CANCEL_SCHEMA: Schema = Schema::Ob
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct DesktopLinkClientMessageItemLocate {
+    pub id: u64,
+    pub path: common::VfsPathDto,
+}
+
+wire_object!(DesktopLinkClientMessageItemLocate = DESKTOP_LINK_CLIENT_MESSAGE_ITEM_LOCATE_SCHEMA, ["type" = Literal::Text("item.locate")], {
+    required id "id",
+    required path "path",
+});
+
+pub static DESKTOP_LINK_CLIENT_MESSAGE_ITEM_LOCATE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("item.locate")]) },
+    Field { name: "id", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "path", required: true, schema: &common::VFS_PATH_SCHEMA },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct DesktopLinkClientMessageStreamCredit {
     pub stream: u64,
     pub bytes: u64,
@@ -214,11 +234,13 @@ pub enum DesktopLinkCoreMessage {
     WindowMessage(DesktopLinkCoreMessageWindowMessage),
     WindowStream(DesktopLinkCoreMessageWindowStream),
     SchemeHead(DesktopLinkCoreMessageSchemeHead),
+    ItemLocated(DesktopLinkCoreMessageItemLocated),
+    ItemRefused(DesktopLinkCoreMessageItemRefused),
     StreamCredit(DesktopLinkCoreMessageStreamCredit),
     StreamCancel(DesktopLinkCoreMessageStreamCancel),
 }
 
-wire_tagged!(DesktopLinkCoreMessage = DESKTOP_LINK_CORE_MESSAGE_SCHEMA, "type", [], [Ready: [Literal::Text("ready")], Failed: [Literal::Text("failed")], WindowMessage: [Literal::Text("window.message")], WindowStream: [Literal::Text("window.stream")], SchemeHead: [Literal::Text("scheme.head")], StreamCredit: [Literal::Text("stream.credit")], StreamCancel: [Literal::Text("stream.cancel")]]);
+wire_tagged!(DesktopLinkCoreMessage = DESKTOP_LINK_CORE_MESSAGE_SCHEMA, "type", [], [Ready: [Literal::Text("ready")], Failed: [Literal::Text("failed")], WindowMessage: [Literal::Text("window.message")], WindowStream: [Literal::Text("window.stream")], SchemeHead: [Literal::Text("scheme.head")], ItemLocated: [Literal::Text("item.located")], ItemRefused: [Literal::Text("item.refused")], StreamCredit: [Literal::Text("stream.credit")], StreamCancel: [Literal::Text("stream.cancel")]]);
 
 pub static DESKTOP_LINK_CORE_MESSAGE_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("ready")], schema: &DESKTOP_LINK_CORE_MESSAGE_READY_SCHEMA },
@@ -226,6 +248,8 @@ pub static DESKTOP_LINK_CORE_MESSAGE_SCHEMA: Schema = Schema::Tagged { tag: "typ
     TaggedOption { values: &[Literal::Text("window.message")], schema: &DESKTOP_LINK_CORE_MESSAGE_WINDOW_MESSAGE_SCHEMA },
     TaggedOption { values: &[Literal::Text("window.stream")], schema: &DESKTOP_LINK_CORE_MESSAGE_WINDOW_STREAM_SCHEMA },
     TaggedOption { values: &[Literal::Text("scheme.head")], schema: &DESKTOP_LINK_CORE_MESSAGE_SCHEME_HEAD_SCHEMA },
+    TaggedOption { values: &[Literal::Text("item.located")], schema: &DESKTOP_LINK_CORE_MESSAGE_ITEM_LOCATED_SCHEMA },
+    TaggedOption { values: &[Literal::Text("item.refused")], schema: &DESKTOP_LINK_CORE_MESSAGE_ITEM_REFUSED_SCHEMA },
     TaggedOption { values: &[Literal::Text("stream.credit")], schema: &DESKTOP_LINK_CORE_MESSAGE_STREAM_CREDIT_SCHEMA },
     TaggedOption { values: &[Literal::Text("stream.cancel")], schema: &DESKTOP_LINK_CORE_MESSAGE_STREAM_CANCEL_SCHEMA },
 ] };
@@ -314,6 +338,64 @@ pub static DESKTOP_LINK_CORE_MESSAGE_SCHEME_HEAD_SCHEMA: Schema = Schema::Object
     Field { name: "headers", required: true, schema: &Schema::List { item: &Schema::Tuple(&[&Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 256, message: None })] }, &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 65_536, message: None })] }]), checks: &[LengthCheck { bound: Bound::Max, limit: 200, message: None }] } },
     Field { name: "body", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 1.0, inclusive: true }, NumberCheck { bound: Bound::Max, limit: 4_294_967_294.0, inclusive: true }] } },
 ] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct DesktopLinkCoreMessageItemLocated {
+    pub id: u64,
+    pub os_path: WireText,
+    pub kind: DesktopLinkCoreMessageItemLocatedKind,
+    pub may_run: bool,
+}
+
+wire_object!(DesktopLinkCoreMessageItemLocated = DESKTOP_LINK_CORE_MESSAGE_ITEM_LOCATED_SCHEMA, ["type" = Literal::Text("item.located")], {
+    required id "id",
+    required os_path "osPath",
+    required kind "kind",
+    required may_run "mayRun",
+});
+
+pub static DESKTOP_LINK_CORE_MESSAGE_ITEM_LOCATED_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("item.located")]) },
+    Field { name: "id", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "osPath", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
+    Field { name: "kind", required: true, schema: &DESKTOP_LINK_CORE_MESSAGE_ITEM_LOCATED_KIND_SCHEMA },
+    Field { name: "mayRun", required: true, schema: &Schema::Bool },
+] };
+
+wire_values!(
+DesktopLinkCoreMessageItemLocatedKind = DESKTOP_LINK_CORE_MESSAGE_ITEM_LOCATED_KIND_SCHEMA {
+    File = "file",
+    Folder = "folder",
+});
+
+pub static DESKTOP_LINK_CORE_MESSAGE_ITEM_LOCATED_KIND_SCHEMA: Schema = Schema::Values(&[Literal::Text("file"), Literal::Text("folder")]);
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct DesktopLinkCoreMessageItemRefused {
+    pub id: u64,
+    pub reason: DesktopLinkCoreMessageItemRefusedReason,
+}
+
+wire_object!(DesktopLinkCoreMessageItemRefused = DESKTOP_LINK_CORE_MESSAGE_ITEM_REFUSED_SCHEMA, ["type" = Literal::Text("item.refused")], {
+    required id "id",
+    required reason "reason",
+});
+
+pub static DESKTOP_LINK_CORE_MESSAGE_ITEM_REFUSED_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("item.refused")]) },
+    Field { name: "id", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "reason", required: true, schema: &DESKTOP_LINK_CORE_MESSAGE_ITEM_REFUSED_REASON_SCHEMA },
+] };
+
+wire_values!(
+DesktopLinkCoreMessageItemRefusedReason = DESKTOP_LINK_CORE_MESSAGE_ITEM_REFUSED_REASON_SCHEMA {
+    Gone = "gone",
+    Denied = "denied",
+    Unsupported = "unsupported",
+    Failed = "failed",
+});
+
+pub static DESKTOP_LINK_CORE_MESSAGE_ITEM_REFUSED_REASON_SCHEMA: Schema = Schema::Values(&[Literal::Text("gone"), Literal::Text("denied"), Literal::Text("unsupported"), Literal::Text("failed")]);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct DesktopLinkCoreMessageStreamCredit {
