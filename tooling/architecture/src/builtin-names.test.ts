@@ -1,5 +1,6 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { idsOf, namedIds, OTHER_MEANINGS } from "./builtin-names.ts";
+import { allowedNames, idsOf, namedIds, OTHER_MEANINGS } from "./builtin-names.ts";
 import { readSources } from "./read-sources.ts";
 import { textFiles } from "./text-files.ts";
 
@@ -42,6 +43,21 @@ describe("the names of the built-in plugins", () => {
     expect(namedIds("x.rs", `let at = format!("{root}/a-b/x");`, new Set(["a-b"]))).toEqual(["a-b"]);
   });
 
+  it("keep a line of a module's file only as long as the module's folder is there", () => {
+    const meanings = {
+      "packages/web-core/src/modules/gone/a.ts": { x: "why" },
+      "rust/modules/gone/src/a.rs": { y: "why" },
+      "apps/web/src/modules/here/a.ts": { z: "why" },
+      "apps/web/src/modules/registry.ts": { r: "why" },
+      "packages/web-core/src/b.ts": { w: "why" },
+    };
+    expect(allowedNames(meanings, (folder) => !folder.includes("/gone/"))).toEqual([
+      "apps/web/src/modules/here/a.ts: z",
+      "apps/web/src/modules/registry.ts: r",
+      "packages/web-core/src/b.ts: w",
+    ]);
+  });
+
   it("are in no source of the apps, the packages and the core, but where the word means something else", async () => {
     expect(sources).toContain("apps/web/src/tab-kinds/viewer/viewer-view.tsx");
     expect(sources.some((file) => file.startsWith("rust/shared/"))).toBe(true);
@@ -49,9 +65,7 @@ describe("the names of the built-in plugins", () => {
     const named = (await readSources(sources)).flatMap(({ file, source }) =>
       namedIds(file, source, ids).map((id) => `${file}: ${id}`),
     );
-    const allowed = Object.entries(OTHER_MEANINGS).flatMap(([file, words]) =>
-      Object.keys(words).map((word) => `${file}: ${word}`),
-    );
+    const allowed = allowedNames(OTHER_MEANINGS, existsSync);
     // Both ways: what no source says any more leaves the list.
     expect(named.sort()).toEqual(allowed.sort());
   });

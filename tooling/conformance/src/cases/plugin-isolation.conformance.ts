@@ -59,8 +59,10 @@ describe.each(PLUGIN_RUNTIMES)("a broken plugin in %s", { timeout: 60_000 }, (ru
       const { details } = await refusal(await sendCommand(core(), "crashy.crash"), 502, "PLUGIN_ERROR");
       expect(details, `crash ${crash}`).toMatchObject({ reason: "crashed" });
     }
-    // The end of the process is counted after the call was answered.
-    await expect.poll(async () => (await pluginOf(core(), "crashy"))?.status).toBe("autoDisabled");
+    // The end of the process is counted after the call was answered, and the status shows once it is stored: on a
+    // busy disk that takes longer than the second that `poll` waits of itself.
+    const status = async () => (await pluginOf(core(), "crashy"))?.status;
+    await expect.poll(status, { timeout: 15_000 }).toBe("autoDisabled");
     expect((await pluginOf(core(), "crashy"))?.reason).toMatch(
       /^Disabled after 3 failures within 10 minutes/,
     );

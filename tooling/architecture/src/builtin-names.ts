@@ -35,6 +35,26 @@ export const OTHER_MEANINGS: Readonly<Record<string, Readonly<Record<string, str
   },
 };
 
+/** The folder of a feature module that a file lies in: what `pnpm check:module-removal` takes away as a whole. */
+const MODULE_FOLDER =
+  /^(?:(?:apps\/web|packages\/(?:web-core|contracts))\/src\/modules|rust\/modules)\/[^/]+\//;
+
+/**
+ * The lines of the list as `file: word`. Those of a file in a module go with the module's folder; while the folder
+ * stands, a line that no source answers any more is stale, as every other one.
+ */
+export function allowedNames(
+  meanings: typeof OTHER_MEANINGS,
+  isThere: (folder: string) => boolean,
+): string[] {
+  return Object.entries(meanings).flatMap(([file, words]) => {
+    const folder = MODULE_FOLDER.exec(file)?.[0];
+    return folder !== undefined && !isThere(folder)
+      ? []
+      : Object.keys(words).map((word) => `${file}: ${word}`);
+  });
+}
+
 /** The ids in a manifest: the plugin's, and those of what it contributes that carry its name. */
 export function idsOf(manifest: string): string[] {
   const ids = [...manifest.matchAll(/"id":\s*"([^"]+)"/g)].map(([, id = ""]) => id);
