@@ -26,7 +26,8 @@ import type { useFileActions } from "../files/use-file-actions.ts";
 import type { useFolderPicker } from "../folder-picker/use-folder-picker.ts";
 import { listingQueryKey } from "../panel/listing-queries.ts";
 import { downloadFile, mountFile } from "../panel/open-file.ts";
-import { rootsQueryKey } from "../panel/use-panel-view.ts";
+import { rootsQueryKey } from "../panel/roots-query.ts";
+import { usePathStyle } from "../paths/path-style-context.tsx";
 import { pluginsQueryKey } from "../plugins/plugin-keys.ts";
 import type { PluginOutcomeDeps } from "../plugins/use-plugin-outcomes.ts";
 import { usePlugins } from "../plugins/use-plugins.ts";
@@ -47,7 +48,7 @@ type Rows = readonly [readonly Row[], readonly Row[]];
 export type RunExtra = Partial<Pick<AppContext, "targetTabId" | "targetJobId" | "targetItem" | "menuScope">>;
 
 /** What the command context is built from: the shell's features and state. */
-export interface ShellContextDeps extends Omit<JobContextDeps, "plugins"> {
+export interface ShellContextDeps extends Omit<JobContextDeps, "plugins" | "paths"> {
   readonly store: WorkspaceStore;
   readonly platform: Platform;
   readonly layout: Layout;
@@ -81,6 +82,7 @@ export function useShellContext(deps: ShellContextDeps) {
   const { t, store, platform, roots, files, picker } = deps;
 
   const client = useCoreClient();
+  const paths = usePathStyle();
   const restart = useRestartState();
   const restartActions = useRestartActions((error) =>
     deps.status.post(t("plugins.adminFailed", { message: errorText(t, error) }), "error"),
@@ -164,9 +166,7 @@ export function useShellContext(deps: ShellContextDeps) {
     },
     reloaded: (location) =>
       deps.status.post(
-        location === null
-          ? t("panel.rootsReloaded")
-          : t("panel.reloaded", { path: formatPathText(location) }),
+        location === null ? t("panel.rootsReloaded") : t("panel.reloaded", { path: paths.text(location) }),
       ),
     noteTabMove,
     noteDeadLink: () => deps.status.post(t("panel.deadLink")),
@@ -179,7 +179,7 @@ export function useShellContext(deps: ShellContextDeps) {
           if (targetDir !== null) files.request({ kind: "transfer", mode, items, targetDir });
         }),
     uploading: files.uploading !== null || files.uploadAsked,
-    ...jobContext({ ...deps, plugins }),
+    ...jobContext({ ...deps, plugins, paths }),
     ...deps.views,
     clipboard: deps.clipboard,
     invokePluginCommand: plugins.invoke,
@@ -191,7 +191,7 @@ export function useShellContext(deps: ShellContextDeps) {
     cancelRestart: restartActions.cancel,
     copyPath: (path) =>
       void platform
-        .copyText(formatPathText(path))
+        .copyText(paths.text(path))
         .then((copied) => deps.status.post(copied ? t("pathMenu.copied") : t("pathMenu.copyFailed"))),
   });
   const pluginList = useRef(plugins.list);

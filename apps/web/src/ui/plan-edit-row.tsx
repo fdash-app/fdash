@@ -1,13 +1,9 @@
-import {
-  type FileEditSummaryDto,
-  formatPathText,
-  formatSegmentDisplay,
-  type OperationDto,
-} from "@fdash-app/contracts";
+import { type FileEditSummaryDto, formatSegmentDisplay, type OperationDto } from "@fdash-app/contracts";
 import { CheckRow, Tag } from "@fdash-app/ui-kit";
 import type { PlanNotice, PlanRow } from "@fdash-app/web-core";
 import { useTranslation } from "react-i18next";
 import type { Formatters } from "../features/panel/format.ts";
+import { usePathStyle } from "../features/paths/path-style-context.tsx";
 import { PlanEditDetails } from "./plan-edit-details.tsx";
 import { operationText, shortChanges } from "./plan-texts.ts";
 
@@ -36,9 +32,10 @@ export interface PlanEditRowProps {
 /** The edit of a file on one line: what its group does not say of it, first what is not as in the others. */
 export function PlanEditRow({ operation, edit, row, headingId, formats, ...control }: PlanEditRowProps) {
   const { t } = useTranslation();
+  const paths = usePathStyle();
   const { checked, disabled, onCheckedChange, opened, onOpen } = control;
   const name = operation.path.segments.at(-1);
-  const text = name === undefined ? formatPathText(operation.path) : formatSegmentDisplay(name);
+  const text = name === undefined ? paths.text(operation.path) : formatSegmentDisplay(name);
   const parts = [
     row.differing.length === 0 ? null : (
       <span key="differs" className="font-semibold text-job-partial-fg">
@@ -50,7 +47,7 @@ export function PlanEditRow({ operation, edit, row, headingId, formats, ...contr
   ].filter((part) => part !== null);
   return (
     <CheckRow
-      label={operationText(t, operation)}
+      label={operationText(t, paths, operation)}
       text={text}
       describedBy={headingId}
       checked={checked}

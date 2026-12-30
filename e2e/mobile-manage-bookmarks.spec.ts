@@ -1,3 +1,4 @@
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { singleHotlist } from "./pages/bookmarks-hotlist.ts";
 import { clearBookmarks, manageBookmarks } from "./pages/bookmarks-places.ts";
@@ -19,22 +20,22 @@ test("a finger drags bookmarks by their handles and taps remove one; the order i
   const app = new FdashApp(page);
   await app.openSingle();
   const hotlist = singleHotlist(page, app.single);
-  for (const path of ["/work/src", "/work/dst"]) {
+  for (const path of [shown("/work/src"), shown("/work/dst")]) {
     await app.single.goTo(path);
     await hotlist.open();
     await hotlist.choose("Add current folder");
     await hotlist.expectBookmarked(true);
   }
   const bookmarks = await manageBookmarks(page, app);
-  await bookmarks.places.expectGroup("Bookmarks", ["/work/src", "/work/dst"]);
-  await app.single.checks.expectTouchTargets(bookmarks.buttons("/work/src"));
+  await bookmarks.places.expectGroup("Bookmarks", [shown("/work/src"), shown("/work/dst")]);
+  await app.single.checks.expectTouchTargets(bookmarks.buttons(shown("/work/src")));
 
-  await bookmarks.drag("/work/dst", "/work/src");
-  await bookmarks.places.expectGroup("Bookmarks", ["/work/dst", "/work/src"]);
-  await bookmarks.drag("/work/dst", "/work/src");
-  await bookmarks.places.expectGroup("Bookmarks", ["/work/src", "/work/dst"]);
-  await bookmarks.remove("/work/src");
-  await bookmarks.places.expectGroup("Bookmarks", ["/work/dst"]);
+  await bookmarks.drag(shown("/work/dst"), shown("/work/src"));
+  await bookmarks.places.expectGroup("Bookmarks", [shown("/work/dst"), shown("/work/src")]);
+  await bookmarks.drag(shown("/work/dst"), shown("/work/src"));
+  await bookmarks.places.expectGroup("Bookmarks", [shown("/work/src"), shown("/work/dst")]);
+  await bookmarks.remove(shown("/work/src"));
+  await bookmarks.places.expectGroup("Bookmarks", [shown("/work/dst")]);
   await app.single.places.expectOpen(true);
   await app.single.tapTab("dst");
   await app.single.expectFolder("dst");
@@ -43,7 +44,7 @@ test("a finger drags bookmarks by their handles and taps remove one; the order i
   await app.reload();
   await hotlist.open();
   // The tab still shows /work/dst, which is bookmarked.
-  await hotlist.expectItems(["/work/dst", "Remove current folder", "Manage bookmarks…"]);
+  await hotlist.expectItems([shown("/work/dst"), "Remove current folder", "Manage bookmarks…"]);
 });
 
 test("Back and a swipe close the drawer straight to the tab shown before", async ({ page }) => {
@@ -90,7 +91,7 @@ test("a bookmark tapped in the drawer opens in the tab under it", async ({ page 
   await app.single.expectTabNames(["src", "dst", "Roots"]);
 
   const bookmarks = await manageBookmarks(page, app);
-  await bookmarks.places.open("Bookmarks", "/work/src");
+  await bookmarks.places.open("Bookmarks", shown("/work/src"));
   await app.single.places.expectOpen(false);
   await app.single.expectFolder("src");
   await expect(app.single.activeTab).toHaveAccessibleName("src");

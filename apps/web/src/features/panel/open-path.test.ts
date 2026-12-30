@@ -1,6 +1,7 @@
+import type { VfsPathDto } from "@fdash-app/contracts";
 import type { CoreClient } from "@fdash-app/web-core";
 import { describe, expect, it } from "vitest";
-import { resolveTypedPath } from "./open-path.ts";
+import { resolveAddress, resolveTypedPath } from "./open-path.ts";
 
 const media = { rootId: "media", segments: [] };
 const movies = { rootId: "media", segments: ["Movies"] };
@@ -32,18 +33,18 @@ function fakeCore() {
   return { client, calls };
 }
 
-describe("resolveTypedPath", () => {
+describe("resolveAddress", () => {
   it("opens the roots overview for '/' without asking the core", async () => {
     const { client, calls } = fakeCore();
-    expect(await resolveTypedPath(client, " / ")).toEqual({ ok: true, value: { location: null } });
+    expect(await resolveAddress(client, " / ")).toEqual({ ok: true, value: { location: null } });
     expect(calls).toEqual([]);
   });
 
   it("asks for the root of '/media' and stats deeper paths, forgiving a trailing slash", async () => {
     const { client, calls } = fakeCore();
-    expect(await resolveTypedPath(client, "/media")).toEqual({ ok: true, value: { location: media } });
-    expect(await resolveTypedPath(client, "/media/")).toEqual({ ok: true, value: { location: media } });
-    expect(await resolveTypedPath(client, "/media/Movies/")).toEqual({
+    expect(await resolveAddress(client, "/media")).toEqual({ ok: true, value: { location: media } });
+    expect(await resolveAddress(client, "/media/")).toEqual({ ok: true, value: { location: media } });
+    expect(await resolveAddress(client, "/media/Movies/")).toEqual({
       ok: true,
       value: { location: movies },
     });
@@ -52,25 +53,25 @@ describe("resolveTypedPath", () => {
 
   it("keeps the slash of a mount's root and reports a file as no folder", async () => {
     const { client, calls } = fakeCore();
-    expect(await resolveTypedPath(client, "/media/a.txt")).toEqual({ ok: true, value: null });
-    await resolveTypedPath(client, "/media/a.zip//acme-zip.zip:/");
+    expect(await resolveAddress(client, "/media/a.txt")).toEqual({ ok: true, value: null });
+    await resolveAddress(client, "/media/a.zip//acme-zip.zip:/");
     expect(calls).toEqual(["stat /media/a.txt", "stat /media/a.zip//acme-zip.zip:/"]);
   });
 
   it("passes the old 'media:/' form to the core, which rejects it", async () => {
     const { client, calls } = fakeCore();
-    const result = await resolveTypedPath(client, "media:/Movies");
+    const result = await resolveAddress(client, "media:/Movies");
     expect(result.ok).toBe(false);
     expect(calls).toEqual(["stat media:/Movies"]);
   });
 
   it("opens a path that does not exist, parsed by the core, so the tab shows the usual error", async () => {
     const { client, calls } = fakeCore();
-    expect(await resolveTypedPath(client, "/media/gone/deeper/")).toEqual({
+    expect(await resolveAddress(client, "/media/gone/deeper/")).toEqual({
       ok: true,
       value: { location: { rootId: "media", segments: ["gone", "deeper"] } },
     });
-    expect(await resolveTypedPath(client, "/nosuch")).toEqual({
+    expect(await resolveAddress(client, "/nosuch")).toEqual({
       ok: true,
       value: { location: { rootId: "nosuch", segments: [] } },
     });
@@ -80,5 +81,35 @@ describe("resolveTypedPath", () => {
       "root /nosuch",
       "parse /nosuch",
     ]);
+  });
+});
+
+describe("resolveTypedPath", () => {
+  /** A core that reads every typed text as `path` (`undefined`: the roots overview). */
+  function reading(path: VfsPathDto | undefined) {
+    const { client, calls } = fakeCore();
+    const readTypedPath = async ({ query: { text } }: { query: { text: string } }) => {
+      calls.push(`read ${text}`);
+      return { ok: true, value: path === undefined ? {} : { path } };
+    };
+    return { client: { ...client, readTypedPath } as unknown as CoreClient, calls };
+  }
+
+  it("opens the roots overview when the core reads it", async () => {
+    const { client, calls } = reading(undefined);
+    expect(await resolveTypedPath(client, " \\ ")).toEqual({ ok: true, value: { location: null } });
+    expect(calls).toEqual(["read  \\ "]);
+  });
+
+  it("resolves what the core read by its text form", async () => {
+    const { client, calls } = reading(movies);
+    expect(await resolveTypedPath(client, "M:\\Movies")).toEqual({ ok: true, value: { location: movies } });
+    expect(calls).toEqual(["read M:\\Movies", "stat /media/Movies"]);
+  });
+
+  it("passes a refusal on", async () => {
+    const refused = { ok: false, error: { kind: "api", code: "UNSUPPORTED", message: "no" } };
+    const client = { readTypedPath: async () => refused } as unknown as CoreClient;
+    expect(await resolveTypedPath(client, "\\\\server\\share")).toEqual(refused);
   });
 });

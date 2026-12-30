@@ -7,8 +7,8 @@ folder changes of all tabs.
 
 - `web-core/navigation/folder-address.ts`: `addressOf(location)` is `/?path=` plus the URL-encoded
   text form (`/`, `:` and `@` stay readable), `/` for the roots overview; `pathTextOfAddress` reads
-  it back (other parameters ignored, `+` as a space); the core parses the text, as for a typed
-  path. The browser adapter replaces only the `path` parameter and keeps the others (a share)
+  it back (other parameters ignored, `+` as a space); the core parses the text, which is never read
+  in the style of a typed path. The browser adapter replaces only the `path` parameter and keeps the others (a share)
   verbatim, so no URL serialiser rewrites the folder's encoding.
 - `web-core/navigation/timeline.ts`: the pure timeline. Each entry fdash writes stores
   `{ fdash: { index, navigation?, backEntry?, shown? } }` (`history-entry.ts`): its position, the
@@ -57,3 +57,28 @@ folder changes of all tabs.
   opens them. When a reload leaves the browser on an entry whose dialog or details are gone, what lies there next uses it (`isLeftOver`),
   and over a folder the page goes back over it at once (`dropLeftOver`), so one Back is enough. A load that begins in the few
   milliseconds between a `go` and its `popstate` is still cancelled by the browser.
+
+## Paths a person reads and types
+
+The API, addresses, storage and cache keys carry the text form of ADR-0004 on every system. What a person reads,
+edits and copies follows the style of the core's system, chosen once where the core is put together
+(`start_core.rs`): `PathStyle` of the domain. A core on Windows says so in `GET /roots` (`windowsPaths`, with the
+roots that have a drive letter); the web app takes its `PathStyle` (web-core `paths/`) from that
+(`features/paths/path-style-context.tsx`), and whatever shows a path asks it. Keys and requests use
+`formatPathText`. Only the core reads what is typed (`GET /fs/typed`); what it read then resolves like an address.
+
+| Location                             | Text form              | Shown on Windows       |
+| ------------------------------------ | ---------------------- | ---------------------- |
+| A drive, or a configured root at one | `/c/Users/100%25.txt`  | `C:\Users\100%.txt`    |
+| Its root                             | `/c`                   | `C:\`                  |
+| A configured root                    | `/home/docs`           | `\home\docs`           |
+| Inside an archive                    | `/c/a.zip//x.zip:/dir` | `\c\a.zip\\x.zip:\dir` |
+| Roots overview                       | `/`                    | `\`                    |
+
+A drive path holds names as they are (Windows names have no `\ / :`); a name that is not Unicode, or has one of
+those, gives the backslashed text form instead, and a name with a `\` (an archive may hold one) the text form
+itself. Read on Windows: a drive path in either case, with `\` or `/`, with a trailing separator, quoted, or after a
+leading `\`; a text that starts with `/` is the text form, one that starts with a single `\` the text form with `\` for
+`/`. Network paths (`\\server\share`) are refused. Both sides write the styles of
+`rust/vectors/path-styles.json`. The breadcrumbs keep the leading separator (`\C:\Users`), which leads to the
+choice of a drive.

@@ -308,6 +308,7 @@ describe("PathBar", () => {
   function pathBar(events: string[], editToken = 0) {
     return (
       <PathBar
+        separator="/"
         label="Left panel path"
         crumbs={[{ id: "r", label: "Media" }]}
         text="/media"
@@ -325,6 +326,7 @@ describe("PathBar", () => {
     const opened: number[] = [];
     render(
       <PathBar
+        separator="/"
         label="Left panel path"
         crumbs={["Roots", "Media", "Movies", "Alien"].map((label) => ({ id: label, label }))}
         current={2}
@@ -360,6 +362,7 @@ describe("PathBar", () => {
     const events: string[] = [];
     render(
       <PathBar
+        separator="/"
         label="Left panel path"
         crumbs={[
           { id: "r", label: "Roots" },
@@ -393,6 +396,7 @@ describe("PathBar", () => {
   it("ends with what its end slot holds, before the path menu", () => {
     render(
       <PathBar
+        separator="/"
         label="Left panel path"
         crumbs={[{ id: "r", label: "Media" }]}
         text="/media"
@@ -470,6 +474,7 @@ describe("PathBar with a menu", () => {
   it("copies the exact text form when all crumbs are copied, a part as shown", () => {
     render(
       <PathBar
+        separator="/"
         label="Left panel path"
         crumbs={[
           { id: "r", label: "Roots" },
@@ -502,6 +507,7 @@ describe("PathBar with a menu", () => {
     const events: string[] = [];
     render(
       <PathBar
+        separator="/"
         label="Path"
         crumbs={[
           { id: "r", label: "Roots" },

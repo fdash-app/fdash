@@ -1,4 +1,5 @@
 import type { JobDto } from "@fdash-app/contracts";
+import type { PathStyle } from "@fdash-app/web-core";
 import { isPartlyDone, jobNote, jobUndoKind } from "@fdash-app/web-core";
 import type { TFunction } from "i18next";
 import { errorText } from "../features/errors/error-text.ts";
@@ -35,8 +36,8 @@ export function statusText(t: TFunction, job: JobDto): string {
 }
 
 /** What the status line says when a job ended, e.g. `Done, 3 skipped: Copy "src" to /work/dst`. */
-export function endedText(t: TFunction, job: JobDto, jobs: readonly JobDto[]): string {
-  const label = jobName(t, job.label, jobUndoKind(job, jobs));
+export function endedText(t: TFunction, paths: PathStyle, job: JobDto, jobs: readonly JobDto[]): string {
+  const label = jobName(t, paths, job.label, jobUndoKind(job, jobs));
   if (isPartlyDone(job)) return t("jobs.ended.succeededPartly", { label, note: noteText(t, job) });
   if (job.status === "failed" && job.error === undefined) return t("jobs.ended.failedNoReason", { label });
   return t(`jobs.ended.${job.status}`, {

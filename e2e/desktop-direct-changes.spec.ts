@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { NOTES_PLUGIN } from "./fixtures/direct-plugin.ts";
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT, workNames } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
@@ -43,7 +44,7 @@ test("a plugin changes files at once while it may, and shows the change first wh
 
   await allow(false, "Nothing");
   await writeNote();
-  await app.plugins.expectOperations(PLAN, ["Write file /work/src/note.txt"]);
+  await app.plugins.expectOperations(PLAN, [shown("Write file /work/src/note.txt")]);
   await app.plugins.cancelPlan(PLAN);
   expect(workNames("src")).toEqual([...before, "note.txt"].sort());
 

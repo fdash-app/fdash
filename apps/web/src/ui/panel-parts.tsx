@@ -32,6 +32,7 @@ import { useListPlaces } from "../features/panel/list-places-context.tsx";
 import { useRowDecorations } from "../features/panel/row-decorations-context.tsx";
 import { useCursorIndex } from "../features/panel/use-cursor-index.ts";
 import type { PanelView } from "../features/panel/use-panel-view.ts";
+import { usePathStyle } from "../features/paths/path-style-context.tsx";
 import { useContentProbe } from "../features/plugins/use-content-probe.ts";
 import { useFileTypes } from "../features/plugins/use-file-types.ts";
 import { usePluginColumnCells } from "../features/plugins/use-plugin-column-cells.ts";
@@ -127,7 +128,7 @@ export function TabList(props: TabListProps) {
   // Rows of a narrowed view are others, and so are rows in another order: a place among them is none here, and the
   // cursor comes into view.
   const { key, dir } = folder.sort;
-  const listed = `${textOf(folder.location)} ${key} ${dir}${view.narrowed === null ? "" : " narrowed"}`;
+  const listed = `${locationKey(folder.location)} ${key} ${dir}${view.narrowed === null ? "" : " narrowed"}`;
   const cursorIndex = useCursorIndex(`${props.tabId} ${listed}`, view.rows, folder.cursor);
   const folderName = crumbsOf(folder.location, props.roots, t("panel.roots")).at(-1)?.label ?? "";
 
@@ -209,6 +210,7 @@ export interface TabPathBarProps {
 /** The path bar of a tab: breadcrumbs, the typed path and what modules add at its end. */
 export function TabPathBar(props: TabPathBarProps) {
   const { t } = useTranslation();
+  const paths = usePathStyle();
   const { location } = props.folder;
   // The row shows the tab's trail: the folder shown and the deeper folders it came up from.
   const trail = isWithin(location, props.folder.trail) ? props.folder.trail : location;
@@ -222,8 +224,9 @@ export function TabPathBar(props: TabPathBarProps) {
         0,
         crumbs.findIndex((crumb) => sameLocation(crumb.location, location)),
       )}
-      text={textOf(location)}
-      copyText={textOf(trail)}
+      separator={paths.separator}
+      text={paths.text(location)}
+      copyText={paths.text(trail)}
       editLabel={t("panel.editPath")}
       inputLabel={t("panel.pathInput")}
       onCrumb={(index) => {
@@ -331,6 +334,7 @@ function CountLine(props: {
   );
 }
 
-function textOf(location: TabLocation): string {
+/** A location as a key, in the text form whatever the style. */
+function locationKey(location: TabLocation): string {
   return location === null ? ROOTS_TEXT : formatPathText(location);
 }

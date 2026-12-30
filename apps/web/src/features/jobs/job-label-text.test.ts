@@ -1,4 +1,5 @@
 import type { JobLabelDto } from "@fdash-app/contracts";
+import { TEXT_FORM_STYLE } from "@fdash-app/web-core";
 import { describe, expect, it } from "vitest";
 import { createI18n } from "../../i18n/i18n.ts";
 import { jobLabelTexts, jobName } from "./job-label-text.ts";
@@ -54,7 +55,7 @@ describe("job labels in English", () => {
     ],
     [{ kind: "text", text: "Copy 2 item(s)" }, "Copy 2 item(s)", "Copy 2 item(s)"],
   ])("%j reads %s, in full %s", (label, short, long) => {
-    expect(jobLabelTexts(t, label)).toEqual({ short, long });
-    expect(jobName(t, label)).toBe(long);
+    expect(jobLabelTexts(t, TEXT_FORM_STYLE, label)).toEqual({ short, long });
+    expect(jobName(t, TEXT_FORM_STYLE, label)).toBe(long);
   });
 });

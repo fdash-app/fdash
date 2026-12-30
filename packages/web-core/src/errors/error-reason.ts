@@ -6,7 +6,8 @@ import type { CoreClientError } from "../ports/core-client.ts";
  * error code, or for an invalid plan (`VALIDATION_ERROR` with `details.issues`) the code of its
  * first issue, which says why (for example `CYCLE`). `rootMissing`: the folder of a root is not there,
  * for example an unplugged drive; `otherDisk`: a job is for
- * the disk that was in the drive before; `startedOtherwise`: a plan runs already, with other choices; `restartFirst`: the last change of a plugin is finished only at the next start. `network` and `protocol` stand for failures without an answer of the
+ * the disk that was in the drive before; `networkPath`, `noDrive`: a typed Windows path
+ * names another computer, or a drive the core does not have; `startedOtherwise`: a plan runs already, with other choices; `restartFirst`: the last change of a plugin is finished only at the next start. `network` and `protocol` stand for failures without an answer of the
  * core. `pluginNotRunning`: the plugin that is needed was switched off or removed; `pluginRefused`: fdash does not run its version; `errorValues` says which and why.
  */
 export type ErrorReason =
@@ -17,6 +18,8 @@ export type ErrorReason =
   | "restartFirst"
   | "pluginNotRunning"
   | "pluginRefused"
+  | "networkPath"
+  | "noDrive"
   | "network"
   | "protocol";
 
@@ -26,6 +29,8 @@ export function errorReason(error: CoreClientError): ErrorReason {
   if (error.kind !== "api") return error.kind;
   if (error.code === "IO_ERROR" && error.details?.reason === "rootMissing") return "rootMissing";
   if (error.code === "IO_ERROR" && error.details?.reason === "otherDisk") return "otherDisk";
+  if (error.code === "UNSUPPORTED" && error.details?.reason === "networkPath") return "networkPath";
+  if (error.code === "NOT_FOUND" && error.details?.reason === "noDrive") return "noDrive";
   if (error.code === "PLUGIN_ERROR" && error.details?.reason === "notRunning") {
     return error.details.status === "failed" ? "pluginRefused" : "pluginNotRunning";
   }

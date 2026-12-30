@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { setWritable } from "./fixtures/folder-access.ts";
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT } from "./fixtures/work-root.ts";
 import { clearFinishedButton, expectClearFinishedOnHeadingRow } from "./pages/clear-finished-button.ts";
@@ -27,8 +28,8 @@ test("Clear finished on the jobs panel's heading row removes the done job and ke
   await copyDraft(app, "a.txt", false);
   await copyDraft(app, "b.txt", true);
   const target = join(WORK_ROOT, "dst");
-  const failed = 'Copy "a.txt" to /work/dst';
-  const done = 'Copy "b.txt" to /work/dst';
+  const failed = shown('Copy "a.txt" to /work/dst');
+  const done = shown('Copy "b.txt" to /work/dst');
   await app.single.goTo("/work/dst");
   await app.single.expectFolder("dst");
   setWritable(target, false);

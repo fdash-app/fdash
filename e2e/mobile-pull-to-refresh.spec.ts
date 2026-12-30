@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PULL_TO_REFRESH_PX } from "../packages/web-core/src/gestures/gesture-constants.ts";
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT, writeManyFiles } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
@@ -37,11 +38,11 @@ test("pulling down at the top of the list refreshes it and says so; so does Refr
   writeFileSync(join(WORK_ROOT, "src", "new.txt"), "new");
   await pull.pull();
   await expect(app.single.row("new.txt")).toBeVisible();
-  await app.messages.expectInfo("Reloaded /work/src");
+  await app.messages.expectInfo(shown("Reloaded /work/src"));
   // The info goes after 5 s; the action bar's Refresh posts it again.
   await app.messages.expectInfoGoes();
   await app.single.action("Refresh");
-  await app.messages.expectInfo("Reloaded /work/src");
+  await app.messages.expectInfo(shown("Reloaded /work/src"));
 });
 
 test("pulling to refresh works after switching away from a scrolled tab (W-2)", async ({ page }) => {

@@ -1,5 +1,5 @@
 import type { JobDto, JobLabelDto } from "@fdash-app/contracts";
-import { ENABLED_MODULES } from "@fdash-app/web-core";
+import { ENABLED_MODULES, TEXT_FORM_STYLE } from "@fdash-app/web-core";
 import { describe, expect, it } from "vitest";
 import { createI18n } from "../i18n/i18n.ts";
 import { jobCardItem, jobsModel, jobsSections } from "./job-items.ts";
@@ -41,7 +41,13 @@ function job(status: JobDto["status"], extra: Partial<JobDto> = {}): JobDto {
 
 describe("job items", () => {
   it("make an outcome card with the actions that apply, named after the job", () => {
-    const card = jobCardItem(t, job("succeeded"), [], (commandId) => commandId === "job.dismissCard");
+    const card = jobCardItem(
+      t,
+      TEXT_FORM_STYLE,
+      job("succeeded"),
+      [],
+      (commandId) => commandId === "job.dismissCard",
+    );
     expect(card).toMatchObject({ status: "Done", failed: false, showProgress: false });
     expect(card.actions).toEqual([
       { id: "job.dismissCard", text: "Dismiss", label: 'Dismiss Copy "a.txt" to /work/dst' },
@@ -51,7 +57,7 @@ describe("job items", () => {
   it("draw a failed job's card as an error with its reason, the modules' card actions, then Dismiss", () => {
     const failed = job("failed", { error: { code: "NO_SPACE", message: "x" } });
     const cardActions = ENABLED_MODULES.jobActions.filter((action) => action.card === true);
-    const card = jobCardItem(t, failed, [], (commandId) =>
+    const card = jobCardItem(t, TEXT_FORM_STYLE, failed, [], (commandId) =>
       [...cardActions.map((action) => action.commandId), "job.dismissCard"].includes(commandId),
     );
     expect(card).toMatchObject({
@@ -75,9 +81,9 @@ describe("job items", () => {
     const draft = job("draft", { error: { code: "PLUGIN_ERROR", message: "x", details } });
     const state =
       'Not started: The plugin "zip" does not run: Disabled by the owner. See "Plugins" in the settings.';
-    const chip = jobsBarModel(t, [draft], new Set(), () => false)?.items[0];
+    const chip = jobsBarModel(t, TEXT_FORM_STYLE, [draft], new Set(), () => false)?.items[0];
     expect(chip?.details?.label).toContain(state);
-    const [pending] = jobsSections(t, [draft], () => false, at);
+    const [pending] = jobsSections(t, TEXT_FORM_STYLE, [draft], () => false, at);
     expect(pending?.items[0]?.detail).toContain(state);
   });
 
@@ -114,6 +120,7 @@ describe("job items", () => {
     };
     const model = jobsModel(
       t,
+      TEXT_FORM_STYLE,
       corner,
       [running, copy, cut],
       () => undefined,
@@ -168,6 +175,7 @@ describe("job items", () => {
     const cancelled = job("cancelled", { id: "c", createdAt: 3, finishedAt: 10, label: plugin("Pack c") });
     const sections = jobsSections(
       t,
+      TEXT_FORM_STYLE,
       [report, failed, cancelled],
       (commandId, jobId) => jobId === "f" || ["job.showReport", "job.remove"].includes(commandId),
       at,
@@ -198,7 +206,7 @@ describe("job items", () => {
     const partly = job("succeeded", {
       result: { itemsSkipped: 5, warnings: ["w1", "w2", "w3", "w4"] },
     });
-    const [, finished] = jobsSections(t, [partly], () => true, at);
+    const [, finished] = jobsSections(t, TEXT_FORM_STYLE, [partly], () => true, at);
     expect(finished?.items[0]).toMatchObject({
       tone: "partial",
       marker: "partial",
@@ -208,7 +216,7 @@ describe("job items", () => {
     });
     // The row says it in its detail, the chip beside its label and in its button's name.
     expect(finished?.items[0]?.note).toBeUndefined();
-    expect(jobsBarModel(t, [partly], new Set(["j"]), () => true)?.items[0]).toMatchObject({
+    expect(jobsBarModel(t, TEXT_FORM_STYLE, [partly], new Set(["j"]), () => true)?.items[0]).toMatchObject({
       tone: "partial",
       marker: "partial",
       note: "5 skipped",
@@ -220,7 +228,7 @@ describe("job items", () => {
     const result = { itemsSkipped: 2 };
     const failed = job("failed", { id: "f", result, error: { code: "NO_SPACE", message: "x" } });
     const cancelled = job("cancelled", { id: "c", result });
-    const [pending, finished] = jobsSections(t, [failed, cancelled], () => true, at);
+    const [pending, finished] = jobsSections(t, TEXT_FORM_STYLE, [failed, cancelled], () => true, at);
     expect(pending?.items[0]).toMatchObject({
       tone: "failed",
       detail: 'Copy "a.txt" to /work/dst · Failed: There is not enough space. · 2 skipped · @1',
@@ -233,7 +241,13 @@ describe("job items", () => {
 
   it("offer in a row's second line what no glyph of the row runs already", () => {
     const interrupted = job("interrupted", { id: "i" });
-    const [pending] = jobsSections(t, [job("running", { id: "r" }), interrupted], () => true, at);
+    const [pending] = jobsSections(
+      t,
+      TEXT_FORM_STYLE,
+      [job("running", { id: "r" }), interrupted],
+      () => true,
+      at,
+    );
     const texts = pending?.items.map((item) => [
       item.end?.id,
       item.actions.some((a) => a.id === "job.cancel"),
@@ -252,6 +266,7 @@ describe("job items", () => {
     ];
     const [, finished] = jobsSections(
       t,
+      TEXT_FORM_STYLE,
       jobs,
       () => false,
       () => [],
@@ -275,7 +290,7 @@ describe("job items", () => {
         currentItem: { rootId: "work", segments: ["src", "b.txt"] },
       },
     });
-    const [pending] = jobsSections(t, [running], () => true, at);
+    const [pending] = jobsSections(t, TEXT_FORM_STYLE, [running], () => true, at);
     // What modules add comes after the state, before the item worked on and the counts.
     expect(pending?.items[0]?.detail).toBe(
       'Copy "a.txt" to /work/dst · Running, 25 % · @1 · b.txt · 2 of 5 items',
@@ -309,6 +324,7 @@ describe("job items", () => {
     };
     const model = jobsModel(
       t,
+      TEXT_FORM_STYLE,
       corner,
       [running, failed, draft],
       () => undefined,
@@ -364,6 +380,7 @@ describe("job items", () => {
     ]);
     const idle = jobsModel(
       t,
+      TEXT_FORM_STYLE,
       corner,
       [job("succeeded")],
       () => undefined,
@@ -375,6 +392,7 @@ describe("job items", () => {
     expect(idle.all.long.text).toBe("All jobs");
     const lingering = jobsModel(
       t,
+      TEXT_FORM_STYLE,
       { ...corner, lingering: new Set(["j"]) },
       [job("succeeded")],
       () => undefined,

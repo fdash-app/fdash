@@ -1,8 +1,8 @@
 //! Properties of paths, mounts and path keys.
 
 use fdash_domain::{
-    EntryName, MAX_MOUNT_DEPTH, VfsPath, mount_chain, name_key, path_contains, path_key,
-    path_lineage,
+    DriveRoot, EntryName, MAX_MOUNT_DEPTH, PathStyle, VfsPath, mount_chain, name_key,
+    path_contains, path_key, path_lineage,
 };
 use proptest::collection::vec;
 use proptest::prelude::*;
@@ -114,5 +114,28 @@ proptest! {
             }
         }
         prop_assert_eq!(name_key(&one, false), name_key(&upper, false));
+    }
+}
+
+/// A core's style on Windows: the root of the generated paths is the drive `C:`.
+fn windows() -> PathStyle {
+    let root_id = media().root_id().clone();
+    PathStyle::Windows(vec![DriveRoot {
+        letter: 'C',
+        root_id,
+    }])
+}
+
+proptest! {
+    #[test]
+    fn any_path_survives_what_a_style_writes(path in any_path(2)) {
+        for style in [PathStyle::TextForm, windows()] {
+            let shown = style.write(&path);
+            let read = style.read(&shown).expect("what was written");
+            // Typed text is trimmed at its ends: a name that ends in white space is no name of Windows.
+            if shown.trim() == shown {
+                prop_assert!(read.is_some_and(|read| same_structure(&read, &path)), "{}", shown);
+            }
+        }
     }
 }

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setWritable } from "./fixtures/folder-access.ts";
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
@@ -21,7 +22,7 @@ test("a failed job's Retry runs its plan again as a new job once the cause is fi
   await app.left.goTo("/work/src");
   await app.left.expectFolder("src");
   const target = join(WORK_ROOT, "dst");
-  const label = 'Copy "a.txt" to /work/dst';
+  const label = shown('Copy "a.txt" to /work/dst');
   setWritable(target, false);
   try {
     await app.left.click("a.txt");

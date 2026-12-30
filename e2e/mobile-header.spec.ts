@@ -1,3 +1,4 @@
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { makeWorkFolder } from "./fixtures/work-root.ts";
 import { AboutDialog } from "./pages/about-dialog.ts";
@@ -39,7 +40,7 @@ test("Upload in the app menu uploads into the shown tab's folder", async ({ page
   await app.single.goTo("/work/dst");
   await app.single.expectFolder("dst");
   await app.upload([{ name: "from-phone.txt", content: "P" }]);
-  await expect(app.notice).toHaveText('Done: Upload "from-phone.txt" to /work/dst');
+  await expect(app.notice).toHaveText(shown('Done: Upload "from-phone.txt" to /work/dst'));
   await expect(app.single.row("from-phone.txt")).toBeVisible();
 });
 
@@ -72,22 +73,22 @@ test("tabs: no folder icon, the path's start and end where names repeat, the sho
   await app.single.newTab();
   await app.single.goTo("/work/src/deep/dst");
   // The new tab already showed a "dst" (the folder it was opened from): wait for the typed path.
-  await expect(app.single.tab("/work/src/deep/dst")).toBeVisible();
+  await expect(app.single.tab(shown("/work/src/deep/dst"))).toBeVisible();
 
-  await looks.expectShows("/work/dst", "/work/dst");
-  await looks.expectShows("/work/src/deep/dst", "/work/…/dst");
-  await looks.expectNoIcons(["/work/dst", "/work/src/deep/dst"]);
+  await looks.expectShows(shown("/work/dst"), shown("/work/dst"));
+  await looks.expectShows(shown("/work/src/deep/dst"), shown("/work/…/dst"));
+  await looks.expectNoIcons([shown("/work/dst"), shown("/work/src/deep/dst")]);
   await looks.expectOneIcon("Roots");
   // Only the shown tab has a close button.
-  await expect(looks.closeButton("/work/src/deep/dst")).toBeVisible();
-  await expect(looks.closeButton("/work/dst")).toHaveCount(0);
+  await expect(looks.closeButton(shown("/work/src/deep/dst"))).toBeVisible();
+  await expect(looks.closeButton(shown("/work/dst"))).toHaveCount(0);
   await app.single.checks.expectTouchTargets(app.single.tabs);
   // The close button's target is a finger, over the tab's text, never past its tab (owner
   // decision 2026-12-21).
-  await looks.expectCloseTarget("/work/src/deep/dst", FINGER);
+  await looks.expectCloseTarget(shown("/work/src/deep/dst"), FINGER);
 
-  await looks.close("/work/src/deep/dst");
-  await expect(app.single.tab("/work/src/deep/dst")).toHaveCount(0);
+  await looks.close(shown("/work/src/deep/dst"));
+  await expect(app.single.tab(shown("/work/src/deep/dst"))).toHaveCount(0);
   await looks.expectShows("dst", "dst");
 
   // A locked tab shows a lock after its name and has no close button.

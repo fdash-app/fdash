@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { panelHotlist } from "./pages/bookmarks-hotlist.ts";
 import { clearBookmarks, manageBookmarks } from "./pages/bookmarks-places.ts";
@@ -14,7 +15,7 @@ test.beforeEach(async ({ request }) => {
   await clearBookmarks(request);
 });
 
-const FOLDERS = ["/work/src", "/work/dst", "/media/Movies"];
+const FOLDERS = [shown("/work/src"), shown("/work/dst"), shown("/media/Movies")];
 
 async function bookmarkThree(page: Page, app: FdashApp): Promise<void> {
   await app.open();
@@ -34,14 +35,26 @@ test("reorders bookmarks by dragging their handles and removes one in the dialog
   const bookmarks = await manageBookmarks(page, app);
   await bookmarks.places.expectGroup("Bookmarks", FOLDERS);
 
-  await bookmarks.drag("/media/Movies", "/work/src");
-  await bookmarks.places.expectGroup("Bookmarks", ["/media/Movies", "/work/src", "/work/dst"]);
-  await bookmarks.drag("/media/Movies", "/work/dst");
-  await bookmarks.places.expectGroup("Bookmarks", ["/work/src", "/work/dst", "/media/Movies"]);
-  await bookmarks.drag("/work/src", "/work/dst");
-  await bookmarks.places.expectGroup("Bookmarks", ["/work/dst", "/work/src", "/media/Movies"]);
-  await bookmarks.remove("/work/dst");
-  await bookmarks.places.expectGroup("Bookmarks", ["/work/src", "/media/Movies"]);
+  await bookmarks.drag(shown("/media/Movies"), shown("/work/src"));
+  await bookmarks.places.expectGroup("Bookmarks", [
+    shown("/media/Movies"),
+    shown("/work/src"),
+    shown("/work/dst"),
+  ]);
+  await bookmarks.drag(shown("/media/Movies"), shown("/work/dst"));
+  await bookmarks.places.expectGroup("Bookmarks", [
+    shown("/work/src"),
+    shown("/work/dst"),
+    shown("/media/Movies"),
+  ]);
+  await bookmarks.drag(shown("/work/src"), shown("/work/dst"));
+  await bookmarks.places.expectGroup("Bookmarks", [
+    shown("/work/dst"),
+    shown("/work/src"),
+    shown("/media/Movies"),
+  ]);
+  await bookmarks.remove(shown("/work/dst"));
+  await bookmarks.places.expectGroup("Bookmarks", [shown("/work/src"), shown("/media/Movies")]);
   await expect(bookmarks.places.scope).toBeVisible();
   await app.press("Escape");
 
@@ -49,14 +62,14 @@ test("reorders bookmarks by dragging their handles and removes one in the dialog
   await app.reload();
   await panelHotlist(page, app.left).open();
   await panelHotlist(page, app.left).expectItems([
-    "/work/src",
-    "/media/Movies",
+    shown("/work/src"),
+    shown("/media/Movies"),
     "Remove current folder",
     "Manage bookmarks…",
   ]);
   await app.press("Escape");
   const again = await manageBookmarks(page, app);
-  await again.places.expectGroup("Bookmarks", ["/work/src", "/media/Movies"]);
+  await again.places.expectGroup("Bookmarks", [shown("/work/src"), shown("/media/Movies")]);
 });
 
 test("a bookmark moves with the keyboard on its handle, with announcements; Escape cancels", async ({
@@ -65,13 +78,21 @@ test("a bookmark moves with the keyboard on its handle, with announcements; Esca
   const app = new FdashApp(page);
   await bookmarkThree(page, app);
   const bookmarks = await manageBookmarks(page, app);
-  await bookmarks.moveWithKeys("/media/Movies", "ArrowUp", 2);
-  await bookmarks.places.expectGroup("Bookmarks", ["/media/Movies", "/work/src", "/work/dst"]);
-  await bookmarks.expectHeard("/media/Movies dropped at position 1 of 3.");
+  await bookmarks.moveWithKeys(shown("/media/Movies"), "ArrowUp", 2);
+  await bookmarks.places.expectGroup("Bookmarks", [
+    shown("/media/Movies"),
+    shown("/work/src"),
+    shown("/work/dst"),
+  ]);
+  await bookmarks.expectHeard(shown("/media/Movies dropped at position 1 of 3."));
   // The handle keeps the focus; Escape puts an item picked up again back where it was, and the
   // dialog stays open.
-  await expect(bookmarks.handle("/media/Movies")).toBeFocused();
-  await bookmarks.cancelMove("/media/Movies", "ArrowDown");
+  await expect(bookmarks.handle(shown("/media/Movies"))).toBeFocused();
+  await bookmarks.cancelMove(shown("/media/Movies"), "ArrowDown");
   await expect(bookmarks.places.scope).toBeVisible();
-  await bookmarks.places.expectGroup("Bookmarks", ["/media/Movies", "/work/src", "/work/dst"]);
+  await bookmarks.places.expectGroup("Bookmarks", [
+    shown("/media/Movies"),
+    shown("/work/src"),
+    shown("/work/dst"),
+  ]);
 });

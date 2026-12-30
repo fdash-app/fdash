@@ -1,4 +1,4 @@
-import { ROOTS_TEXT } from "@fdash-app/contracts";
+import { formatPathText, ROOTS_TEXT } from "@fdash-app/contracts";
 import type {
   CallOptions,
   ClientResult,
@@ -11,14 +11,29 @@ import type {
 type TypedPath = { readonly location: TabLocation } | null;
 
 /**
- * Resolves a path typed into the path bar (text form, `/media/Movies`; `/` is the roots overview)
- * to a location. The core parses the text (the web app has no parser of its own) and tells whether
- * it is a folder. A path that does not exist still leads to its location (owner decision
- * 2026-12-21): the tab opens it and shows the folder's usual "does not exist" error. A trailing `/`
- * is forgiven (`/media/Movies/`); the old `media:/Movies` form is not accepted (decisions log,
- * 2026-12-20).
+ * Resolves what was typed or pasted into a path field. The core reads the text (the web app has no parser of its own),
+ * in the style its system writes paths; what it names then resolves as an address does.
  */
 export async function resolveTypedPath(
+  client: CoreClient,
+  text: string,
+  options: CallOptions = {},
+): Promise<ClientResult<TypedPath>> {
+  const read = await client.readTypedPath({ query: { text } }, options);
+  if (!read.ok) return read;
+  const { path } = read.value;
+  if (path === undefined) return { ok: true, value: { location: null } };
+  return resolveAddress(client, formatPathText(path), options);
+}
+
+/**
+ * Resolves the path of a page address (the text form, `/media/Movies`; `/` is the roots overview)
+ * to a location. The core parses the text and tells whether it is a folder. A path that does not
+ * exist still leads to its location (owner decision 2026-12-21): the tab opens it and shows the
+ * folder's usual "does not exist" error. A trailing `/` is forgiven (`/media/Movies/`); the old
+ * `media:/Movies` form is not accepted (decisions log, 2026-12-20).
+ */
+export async function resolveAddress(
   client: CoreClient,
   text: string,
   options: CallOptions = {},

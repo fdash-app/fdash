@@ -8,7 +8,14 @@ authors notice has stood in the changelogs of the SDKs since 0.13.0, for
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Until 1.0, a new minor version (0.10.0) has new features and may
 break things, which "Breaking changes" then names first; a new patch version (0.9.1) only fixes.
 
-## 0.16.0
+## 0.17.0
+
+### Changed
+
+- Where fdash runs on Windows, paths are shown, typed and copied as Windows writes them: `\C:\Users` in the path bar, `C:\Users` in its field and from "Copy path", so that a path pasted from Explorer opens the folder and one copied from fdash works there. On Linux nothing changes.
+- For programs that use the API of fdash: its version is 7.2. `GET /roots` says the style of the paths (`windowsPaths`), and `GET /fs/typed` reads a typed path.
+
+## 0.16.0 - 2026-12-30
 
 ### Added
 

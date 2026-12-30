@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ODD_TUNES, writeManyTunes } from "./fixtures/many-songs.ts";
+import { shown } from "./fixtures/shown-path.ts";
 import { SONGS, writeSongs } from "./fixtures/tag-plugin.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT } from "./fixtures/work-root.ts";
@@ -9,7 +10,7 @@ import { FdashApp } from "./pages/fdash-app.ts";
 /** A plugin's edits of files (ADR-0049) on a phone: the preview fits, and a tap decides about a file with two names. */
 const MORE = "More actions";
 const PLAN = "Tag three songs";
-const change = (song: { readonly name: string }) => `Change /work/songs/${song.name}`;
+const change = (song: { readonly name: string }) => shown(`Change /work/songs/${song.name}`);
 
 const content = (name: string) => readFileSync(join(WORK_ROOT, "songs", name), "utf8");
 
@@ -23,7 +24,7 @@ test("the preview of edits is read and decided on a phone", async ({ page }) => 
   await app.single.action(MORE);
   await app.menus.choose(MORE, "Tag three songs");
   await app.plugins.expectDetails(PLAN, change(SONGS.pictured), [
-    "Also takes bytes from /work/songs/cover.jpg",
+    shown("Also takes bytes from /work/songs/cover.jpg"),
   ]);
   await app.plugins.expectTicked(PLAN, { [change(SONGS.linked)]: false });
   await app.plugins.expectNoSidewaysScroll(PLAN);
@@ -40,7 +41,7 @@ test("the preview of edits is read and decided on a phone", async ({ page }) => 
 
 test("the odd ones of 1,000 edited files are found on a phone", async ({ page }) => {
   const plan = "Tag many tunes";
-  const wrong = `Change /work/tunes/${ODD_TUNES.wrongYear}`;
+  const wrong = shown(`Change /work/tunes/${ODD_TUNES.wrongYear}`);
   writeManyTunes();
   const app = new FdashApp(page);
   await app.openSingle();

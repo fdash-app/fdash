@@ -277,6 +277,11 @@ export class FilePanel extends FileRows {
     await this.pathField.fill(path);
   }
 
+  /** Opens the path bar's text field, which holds the path shown. */
+  async openPathField(): Promise<void> {
+    await this.region.getByRole("button", { name: "Edit path" }).click();
+  }
+
   /** The title of a column of the list, a button that sorts by it. */
   columnTitle(column: "Name" | "Ext" | "Size" | "Modified"): Locator {
     return this.region.getByRole("button", { name: new RegExp(`^${column}`) });

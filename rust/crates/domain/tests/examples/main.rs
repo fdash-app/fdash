@@ -19,6 +19,7 @@ mod name_filter;
 mod name_rules;
 mod own_temporary;
 mod partial_file;
+mod path_style;
 mod plan;
 mod plan_builder;
 mod plan_template;

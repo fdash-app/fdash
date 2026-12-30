@@ -4,6 +4,7 @@ import { FrameCovers } from "../features/frames/frame-covers.tsx";
 import { FrameDeskProvider } from "../features/frames/frame-desk-context.ts";
 import { FrameLayer } from "../features/frames/frame-layer.tsx";
 import { useFrameDesk } from "../features/frames/use-frame-desk.ts";
+import { usePathStyle } from "../features/paths/path-style-context.tsx";
 import { ScreensProvider } from "../features/screens/screens-context.ts";
 import { useShellScreens } from "../features/screens/use-shell-screens.ts";
 import type { ShellInputs } from "../features/shell/shell-inputs.ts";
@@ -39,6 +40,7 @@ export interface AppShellProps extends ShellInputs {
  */
 export function AppShell({ reloadSuggested, onReload, onReloadAnyway, ...inputs }: AppShellProps) {
   const { store, platform } = inputs;
+  const paths = usePathStyle();
   const shellState = useShell(inputs);
   const { t, workspace, shape, layout, data, settingsQuery, settings, roots, jobs, panels } = shellState;
   const { collator, signals, modules, views, tabDefaults, surface, corner, menus } = shellState;
@@ -114,6 +116,7 @@ export function AppShell({ reloadSuggested, onReload, onReloadAnyway, ...inputs 
                   jobs={{
                     ...jobsModel(
                       t,
+                      paths,
                       corner,
                       jobs,
                       run,

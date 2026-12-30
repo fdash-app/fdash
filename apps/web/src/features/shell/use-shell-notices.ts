@@ -4,6 +4,7 @@ import type { ClipboardEvents } from "../clipboard/use-clipboard.ts";
 import { errorText } from "../errors/error-text.ts";
 import type { FileActionEvents } from "../files/use-file-actions.ts";
 import { jobName } from "../jobs/job-label-text.ts";
+import { usePathStyle } from "../paths/path-style-context.tsx";
 import { saveAndSay } from "../settings/save-and-say.ts";
 import type { SaveSettings } from "../settings/use-settings.ts";
 import type { WorkspaceStore } from "../workspace/workspace-store.ts";
@@ -28,12 +29,13 @@ export function useShellNotices(options: {
     () => store.dispatch({ type: "select", names: [], mode: "replace" }),
     [store],
   );
+  const paths = usePathStyle();
   const status = useStatusMessages(options.now);
   const setNotice = status.post;
 
   const fileEvents = useMemo(
     (): FileActionEvents => ({
-      onStarted: (label) => setNotice(t("jobs.started", { label: jobName(t, label) })),
+      onStarted: (label) => setNotice(t("jobs.started", { label: jobName(t, paths, label) })),
       // An upload is a job (ADR-0029): its start and its end are said like any job's.
       onUnreadable: (paths) =>
         setNotice(t("upload.unreadable", { count: paths.length, name: paths[0] ?? "" }), "error"),
@@ -52,7 +54,7 @@ export function useShellNotices(options: {
       onAbandoned: () => setNotice(t("fileActions.abandoned")),
       onFailed: (error) => setNotice(t("drag.failed", { message: errorText(t, error) }), "error"),
     }),
-    [t, clearSelection, setNotice, size],
+    [t, paths, clearSelection, setNotice, size],
   );
 
   const clipboardEvents: ClipboardEvents = {
@@ -60,7 +62,7 @@ export function useShellNotices(options: {
       clearSelection();
       setNotice(t(mode === "copy" ? "clipboard.copied" : "clipboard.cut", { count }));
     },
-    onPasted: (label) => setNotice(t("jobs.started", { label: jobName(t, label) })),
+    onPasted: (label) => setNotice(t("jobs.started", { label: jobName(t, paths, label) })),
     onFailed: (error) => setNotice(t("clipboard.failed", { message: errorText(t, error) }), "error"),
   };
 

@@ -1,0 +1,35 @@
+{
+  "drives": [{ "letter": "C", "rootId": "c" }, { "letter": "M", "rootId": "media" }],
+  "windows": [
+    [{ "rootId": "c", "segments": [] }, "C:\\"],
+    [{ "rootId": "c", "segments": ["Users", "Ann Smith"] }, "C:\\Users\\Ann Smith"],
+    [{ "rootId": "c", "segments": ["100%.txt"] }, "C:\\100%.txt"],
+    [
+      { "rootId": "c", "segments": ["a (1)", " lead", "česká složka", "😀"] },
+      "C:\\a (1)\\ lead\\česká složka\\😀"
+    ],
+    [{ "rootId": "media", "segments": ["Movies"] }, "M:\\Movies"],
+    [{ "rootId": "home", "segments": [] }, "\\home"],
+    [{ "rootId": "home", "segments": ["docs", "50%"] }, "\\home\\docs\\50%25"],
+    [{ "rootId": "c", "segments": [{ "bytes": "Yf8=" }] }, "\\c\\a%FF"],
+    [{ "rootId": "c", "segments": ["a:b"] }, "\\c\\a%3Ab"],
+    [{ "rootId": "c", "segments": ["a\u0001"] }, "\\c\\a%01"],
+    [{ "rootId": "c", "segments": ["x\\y"] }, "/c/x\\y"],
+    [
+      {
+        "rootId": "c",
+        "mount": { "source": { "rootId": "c", "segments": ["a.zip"] }, "providerId": "acme-zip.zip" },
+        "segments": []
+      },
+      "\\c\\a.zip\\\\acme-zip.zip:\\"
+    ],
+    [
+      {
+        "rootId": "home",
+        "mount": { "source": { "rootId": "home", "segments": ["a.zip"] }, "providerId": "acme-zip.zip" },
+        "segments": ["dir", "x\\y"]
+      },
+      "/home/a.zip//acme-zip.zip:/dir/x\\y"
+    ]
+  ]
+}

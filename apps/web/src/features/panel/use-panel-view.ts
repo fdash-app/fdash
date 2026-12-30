@@ -21,7 +21,7 @@ import {
 } from "@fdash-app/web-core";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type RefObject, useCallback, useEffect, useMemo, useRef } from "react";
-import { CoreCallError, callValue } from "../core-call.ts";
+import { CoreCallError } from "../core-call.ts";
 import { useCoreClient } from "../core-client-context.tsx";
 import {
   fetchMatching,
@@ -29,6 +29,7 @@ import {
   folderListingQuery,
   listingCountQueryKey,
 } from "./listing-queries.ts";
+import { rootsQuery } from "./roots-query.ts";
 
 export interface PanelView {
   readonly status: "loading" | "error" | "ready";
@@ -65,16 +66,9 @@ const NOTHING_LISTED: PanelView = {
 
 const NO_NARROWING: NarrowingOf = () => null;
 
-export const rootsQueryKey = ["roots"] as const;
-
 export function useRoots() {
   const client = useCoreClient();
-  return useQuery({
-    queryKey: rootsQueryKey,
-    // A panel that is drawn anew, as when a viewer opens on a phone, does not ask again.
-    staleTime: 60_000,
-    queryFn: async (): Promise<readonly RootDto[]> => (await callValue(client.listRoots())).roots,
-  });
+  return useQuery({ ...rootsQuery(client), select: (answer): readonly RootDto[] => answer.roots });
 }
 
 /**

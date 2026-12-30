@@ -1,7 +1,7 @@
-import { formatPathText } from "@fdash-app/contracts";
 import { Tag } from "@fdash-app/ui-kit";
 import type { PlanGroup } from "@fdash-app/web-core";
 import { useTranslation } from "react-i18next";
+import { usePathStyle } from "../features/paths/path-style-context.tsx";
 import { changeText } from "./plan-texts.ts";
 
 export interface PlanGroupHeadingProps {
@@ -12,11 +12,12 @@ export interface PlanGroupHeadingProps {
 /** The folder of the edited files below it, and once what they have in common. */
 export function PlanGroupHeading({ id, group }: PlanGroupHeadingProps) {
   const { t } = useTranslation();
+  const paths = usePathStyle();
   const { folder, count, common, notices } = group;
   return (
     <div id={id} className="grid gap-0.5 border-b border-border pt-3 pb-1 wrap-anywhere">
       <div className="flex flex-wrap items-baseline gap-x-2">
-        <h3 className="m-0 text-[length:inherit] font-semibold">{formatPathText(folder)}</h3>
+        <h3 className="m-0 text-[length:inherit] font-semibold">{paths.text(folder)}</h3>
         <span className="text-sm text-muted-fg">{t("plugins.group.files", { count })}</span>
         {notices.map((notice) => (
           <Tag key={notice} text={t(`plugins.notice.${notice}`)} tone="neutral" />

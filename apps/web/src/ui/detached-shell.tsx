@@ -16,6 +16,7 @@ import { useJobActions } from "../features/jobs/use-jobs.ts";
 import { useKeyboard } from "../features/keyboard/use-keyboard.ts";
 import { useLayout } from "../features/layout/use-layout.ts";
 import { createFormatters } from "../features/panel/format.ts";
+import { usePathStyle } from "../features/paths/path-style-context.tsx";
 import { usePluginList } from "../features/plugins/use-plugin-list.ts";
 import { screenReset } from "../features/screens/screen-reset.ts";
 import { ScreensProvider } from "../features/screens/screens-context.ts";
@@ -55,6 +56,7 @@ const NONE_ELSEWHERE: ReadonlySet<string> = new Set();
  */
 export function DetachedShell(props: DetachedShellProps) {
   const { store, notice, platform } = props;
+  const paths = usePathStyle();
   const shape = useLayout(props.deviceState, platform);
   const state = useDetachedTab({ ...props, shape });
   const { t, workspace, tab, data, status, picker, desk, outcomes, jobs, corner } = state;
@@ -85,7 +87,7 @@ export function DetachedShell(props: DetachedShellProps) {
     settingsAvailable: !data.settingsQuery.isError,
     openPluginSettings: state.openPluginSettings,
     screenReset: screenReset(t, state.screens.open, post),
-    ...jobContext({ t, jobs, runJobAction, corner, status, setQuestions, plugins: outcomes }),
+    ...jobContext({ t, paths, jobs, runJobAction, corner, status, setQuestions, plugins: outcomes }),
   });
   const latest = useRef(context);
   latest.current = context;
@@ -149,6 +151,7 @@ export function DetachedShell(props: DetachedShellProps) {
   const { Window } = contentOf(tab);
   const jobsShown = jobsModel(
     t,
+    paths,
     corner,
     jobs,
     run,

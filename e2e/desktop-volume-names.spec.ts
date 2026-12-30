@@ -1,3 +1,4 @@
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
 
@@ -35,5 +36,5 @@ test("the folder picker shows the volume names of the roots", async ({ page }) =
   await app.left.click("a.txt");
   await app.press("F5");
   await app.picker.open("Copy to folder", "Roots", "work, Projects");
-  await app.picker.expectFolder("Copy to folder", "/work");
+  await app.picker.expectFolder("Copy to folder", shown("/work"));
 });

@@ -15,6 +15,10 @@ test the code against itself.
 that decide it. The core (`crates/application/tests/use_cases/rendition_names.rs`) and `mayHaveRendition` of `web-core`
 (`tooling/architecture/src/rendition-names.test.ts`) answer the same.
 
+`path-styles.json` says how a core on Windows writes paths. People write it. The core
+(`crates/core-api/src/wire/path_dto.rs`), which also reads each text back, and the web app
+(`tooling/architecture/src/path-style-vectors.test.ts`) answer the same.
+
 `text-search.json` says where a text is found, with letters whose case is no simple matter (Czech, German, Turkish, Greek). People write it. The core
 (`crates/job-runtime/src/text_scan/found_text.rs`) and the search of a text in memory in the browser
 (`apps/web/src/infrastructure/text-logic/own-text-source.test.ts`) answer the same.

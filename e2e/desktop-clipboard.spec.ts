@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
@@ -46,8 +47,8 @@ test("Copy waits as a job that is not started; Start turns that same job into th
   await app.clipboard.expectDrafts([]);
   await app.jobs.open();
   await app.jobs.expectRows("Pending", []);
-  await app.jobs.expectRows("Finished", ['Copy "a.txt" to /work/dst']);
-  expect(await app.jobs.jobId('Copy "a.txt" to /work/dst')).toBe(waiting);
+  await app.jobs.expectRows("Finished", [shown('Copy "a.txt" to /work/dst')]);
+  expect(await app.jobs.jobId(shown('Copy "a.txt" to /work/dst'))).toBe(waiting);
   await app.jobs.close();
   await app.jobsBar.expectChips([]);
 
@@ -93,7 +94,7 @@ test("copies with Ctrl+C, adds to the clipboard, pastes once with Ctrl+V; then C
   await app.press("Control+v");
   await app.jobsBar.expectChips([]);
   await app.jobs.open();
-  await app.jobs.expectRows("Finished", ["Copy 2 items to /work/dst"]);
+  await app.jobs.expectRows("Finished", [shown("Copy 2 items to /work/dst")]);
   await app.jobs.close();
   expect(existsSync(join(WORK_ROOT, "a.txt"))).toBe(false);
 });

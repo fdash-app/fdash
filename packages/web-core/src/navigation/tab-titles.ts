@@ -2,7 +2,7 @@ import type { TabNames } from "../tab-kinds/tab-kind.ts";
 import { tabNamePath } from "../tab-kinds/tab-questions.ts";
 import type { TabState } from "../workspace/workspace-state.ts";
 
-/** The separator of a tab's long form, as the path row draws it before every folder. */
+/** The separator of a tab's long form where none is given, as the path row draws it before every folder. */
 export const TAB_PATH_SEPARATOR = "/";
 /** Stands for the folders a tab's long form leaves out. */
 export const TAB_PATH_ELLIPSIS = "\u2026";
@@ -39,7 +39,11 @@ export function tabName(tab: TabState, names: TabNames): string {
  * those of the path's crumbs, inside an archive the archive's chain), so they read like the path
  * row; the joined text is only for display. Tabs open on the same folder keep the short name.
  */
-export function tabTitles(tabs: readonly TabState[], names: TabNames): readonly TabTitle[] {
+export function tabTitles(
+  tabs: readonly TabState[],
+  names: TabNames,
+  separator: string = TAB_PATH_SEPARATOR,
+): readonly TabTitle[] {
   const chains = tabs.map((tab) => tabNamePath(tab, names));
   return chains.map((chain, index) => {
     const name = chain.at(-1) ?? "";
@@ -47,17 +51,22 @@ export function tabTitles(tabs: readonly TabState[], names: TabNames): readonly 
       (other, otherIndex) => otherIndex !== index && other.at(-1) === name && !sameLabels(other, chain),
     );
     if (rivals.length === 0) return { name, start: "", middle: "", title: name };
-    const kept = keptFolders(chain, rivals);
-    const shown = longForm(chain, kept);
-    return { name, start: shown.start, middle: shown.middle, title: longForm(chain, chain.length).text };
+    const kept = keptFolders(chain, rivals, separator);
+    const shown = longForm(chain, kept, separator);
+    const title = longForm(chain, chain.length, separator).text;
+    return { name, start: shown.start, middle: shown.middle, title };
   });
 }
 
 /** How many labels the long form keeps after the root: the fewest that tell it from every rival. */
-function keptFolders(chain: readonly string[], rivals: readonly (readonly string[])[]): number {
+function keptFolders(
+  chain: readonly string[],
+  rivals: readonly (readonly string[])[],
+  separator: string,
+): number {
   for (let kept = 1; kept < chain.length - 1; kept += 1) {
-    const text = longForm(chain, kept).text;
-    if (rivals.every((rival) => longForm(rival, kept).text !== text)) return kept;
+    const text = longForm(chain, kept, separator).text;
+    if (rivals.every((rival) => longForm(rival, kept, separator).text !== text)) return kept;
   }
   return chain.length;
 }
@@ -66,14 +75,14 @@ function keptFolders(chain: readonly string[], rivals: readonly (readonly string
 function longForm(
   chain: readonly string[],
   kept: number,
+  separator: string,
 ): { readonly start: string; readonly middle: string; readonly text: string } {
   const [root = "", ...rest] = chain;
-  if (rest.length === 0)
-    return { start: TAB_PATH_SEPARATOR, middle: "", text: `${TAB_PATH_SEPARATOR}${root}` };
+  if (rest.length === 0) return { start: separator, middle: "", text: `${separator}${root}` };
   const tail = rest.slice(Math.max(0, rest.length - kept));
-  const start = `${TAB_PATH_SEPARATOR}${root}${TAB_PATH_SEPARATOR}`;
+  const start = `${separator}${root}${separator}`;
   const middle = [...(tail.length < rest.length ? [TAB_PATH_ELLIPSIS] : []), ...tail.slice(0, -1)]
-    .map((label) => `${label}${TAB_PATH_SEPARATOR}`)
+    .map((label) => `${label}${separator}`)
     .join("");
   return { start, middle, text: `${start}${middle}${tail.at(-1) ?? ""}` };
 }

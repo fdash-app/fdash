@@ -1,4 +1,4 @@
-import { formatPathText, TAB_SETS_DATA } from "@fdash-app/contracts";
+import { TAB_SETS_DATA } from "@fdash-app/contracts";
 import { type StoredTabSet, type TabSetContent, tabSetCommands } from "@fdash-app/web-core";
 import { createElement, type ReactNode } from "react";
 import { errorText } from "../../features/errors/error-text.ts";
@@ -80,7 +80,7 @@ export class TabSetsRuntime implements ModuleInstance, TabSetsState {
       label: this.host.t("tabSets.picker", { name: set.value.name }),
       folders: [...set.value.panels[0], ...set.value.panels[1]].map((path) => ({
         path,
-        name: formatPathText(path),
+        name: this.host.pathText(path),
       })),
     }));
 

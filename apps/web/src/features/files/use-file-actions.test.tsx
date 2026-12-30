@@ -172,7 +172,14 @@ describe("useFileActions", () => {
           : { ok: true as const, value: { kind: "file", path: { ...src, segments: ["src", "a.txt"] } } },
     );
     const transferPlan = vi.fn(async () => ({ ok: true as const, value: plan }));
+    const readTypedPath = vi.fn(
+      async ({ query: { text } }: { readonly query: { readonly text: string } }) => ({
+        ok: true as const,
+        value: { path: { rootId: "work", segments: text.trim().split("/").slice(2) } },
+      }),
+    );
     const client = {
+      readTypedPath,
       stat,
       transferPlan,
       submitJob: vi.fn(async () => ({ ok: true as const, value: job })),

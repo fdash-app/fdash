@@ -1,4 +1,4 @@
-import { formatPathText, type JobLabelDto, type VfsPathDto } from "@fdash-app/contracts";
+import type { JobLabelDto, VfsPathDto } from "@fdash-app/contracts";
 import {
   type CoreClientError,
   type FileAction,
@@ -12,6 +12,7 @@ import { useCallback, useRef, useState } from "react";
 import { useCoreClient } from "../core-client-context.tsx";
 import { rememberJob, rememberStarted } from "../jobs/use-jobs.ts";
 import { resolveTypedPath } from "../panel/open-path.ts";
+import { usePathStyle } from "../paths/path-style-context.tsx";
 import { type ActionInput, type DialogAction, executeFileAction } from "./file-actions.ts";
 import { type UploadEvents, type UploadQuestion, useUploads } from "./use-uploads.ts";
 
@@ -64,6 +65,7 @@ export interface FileActionEvents extends UploadEvents {
 export function useFileActions(platform: Platform, events: FileActionEvents, otherDialogOpen = false) {
   const client = useCoreClient();
   const queryClient = useQueryClient();
+  const paths = usePathStyle();
   const uploads = useUploads(platform, events);
   const [actionDialog, setActionState] = useState<FileDialog>(null);
   const current = useRef<FileDialog>(null);
@@ -111,7 +113,7 @@ export function useFileActions(platform: Platform, events: FileActionEvents, oth
         let targetDir: VfsPathDto | undefined;
         if (action.kind === "transfer" && input.targetText !== undefined) {
           const typed = input.targetText.trim();
-          if (typed !== formatPathText(action.targetDir)) {
+          if (typed !== paths.text(action.targetDir)) {
             const resolved = await resolveTypedPath(client, typed, options);
             if (!resolved.ok) return fail({ kind: "core", error: resolved.error });
             // The roots overview is not a folder either: nothing can be copied into it.
@@ -145,7 +147,7 @@ export function useFileActions(platform: Platform, events: FileActionEvents, oth
         if (pending.current?.controller === controller) pending.current = null;
       }
     },
-    [client, queryClient, events, setDialog],
+    [client, queryClient, paths, events, setDialog],
   );
 
   const resolveUploads = useCallback(

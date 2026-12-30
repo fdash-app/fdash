@@ -22,7 +22,7 @@ use fdash_application::ports::{
 use fdash_contracts::{FdashConfig, USER_DATA_DEFINITIONS};
 use fdash_core_api::modules::{ModuleParts, ModuleRoute};
 use fdash_core_api::{CoreApi, CoreApiParts};
-use fdash_domain::DomainError;
+use fdash_domain::{DomainError, PathStyle};
 use fdash_json::Json;
 
 use super::core::{Core, CoreDeps, max_upload_bytes};
@@ -90,7 +90,7 @@ pub(crate) async fn start_core(
     let state_dir = installation.state_dir();
     let (settings, user_data) = user_stores(state_dir, &logger).await?;
     let database = Arc::new(open_database(state_dir)?);
-    let roots = local_roots(&config, drives, &clock)?;
+    let (roots, path_style) = local_roots(&config, drives, &clock)?;
     let rendition_cache = Arc::new(open_rendition_cache(state_dir, &config, &clock, &logger)?);
     let launcher: Arc<dyn ProcessLauncher> = Arc::new(ChildProcessLauncher::new(
         installation.node.clone().into_os_string(),
@@ -129,7 +129,6 @@ pub(crate) async fn start_core(
         Arc::clone(&rendition_cache),
         Arc::clone(&logger),
     ));
-    let lifecycle = lifecycle(&start_id, &shutdown, exit, &logger);
     let deps = CoreDeps {
         changed_files: Arc::new(SqliteChangedFileStore::new(Arc::clone(&database))),
         access: Arc::new(AllowAllAccessPolicy),
@@ -137,7 +136,7 @@ pub(crate) async fn start_core(
         events: events.clone(),
         ids,
         jobs: Arc::new(SqliteJobRepository::new(database, Arc::clone(&logger))),
-        lifecycle: Arc::new(lifecycle),
+        lifecycle: Arc::new(lifecycle(&start_id, &shutdown, exit, &logger)),
         logger: Arc::clone(&logger),
         plans: Arc::new(plan_store(&instance, &clock)),
         plugins,
@@ -164,6 +163,7 @@ pub(crate) async fn start_core(
         events: Arc::new(EventsOf(events)),
         mounts: core.mounts.clone(),
         changed_files: core.changed_files.clone(),
+        path_style,
         user_data: USER_DATA_DEFINITIONS,
         modules,
         max_upload_bytes: max_upload_bytes(&instance),
@@ -229,10 +229,21 @@ fn local_roots(
     config: &FdashConfig,
     drives: Option<Arc<dyn Drives>>,
     clock: &Arc<dyn Clock>,
-) -> Result<Arc<LocalRootRegistry>, String> {
+) -> Result<(Arc<LocalRootRegistry>, PathStyle), String> {
     let drives = drives.filter(|_| config.desktop.drives);
     let roots = LocalRootRegistry::open_with(&config.roots, drives, clock);
-    roots.map(Arc::new).map_err(|error| told(&error))
+    let roots = roots.map_err(|error| told(&error))?;
+    let path_style = path_style(&roots);
+    Ok((Arc::new(roots), path_style))
+}
+
+/// How this system writes paths: the one place that decides it.
+fn path_style(roots: &LocalRootRegistry) -> PathStyle {
+    if cfg!(windows) {
+        PathStyle::Windows(roots.drive_letters())
+    } else {
+        PathStyle::TextForm
+    }
 }
 
 fn json_logger(

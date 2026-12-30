@@ -123,6 +123,7 @@ describe("PathBar with a mouse", () => {
     const opened: unknown[] = [];
     render(
       <PathBar
+        separator="/"
         label="Path"
         crumbs={[{ id: "0", label: "Roots" }]}
         text="/"

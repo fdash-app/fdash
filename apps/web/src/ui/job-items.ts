@@ -1,5 +1,6 @@
 import { formatSegmentDisplay, type JobDto } from "@fdash-app/contracts";
 import type { JobCardItem, JobRowItem, JobsSection, JobTileItem, TileAction } from "@fdash-app/ui-kit";
+import type { PathStyle } from "@fdash-app/web-core";
 import {
   isActiveJob,
   JOB_CARD_COMMAND_IDS,
@@ -82,12 +83,13 @@ function warningLines(t: TFunction, job: JobDto): readonly string[] {
  */
 function jobRow(
   t: TFunction,
+  paths: PathStyle,
   item: JobsBarItem,
   job: JobDto | undefined,
   isEnabled: JobCommandEnabled,
   details: JobDetails,
 ): JobRowItem {
-  const tile = jobTileItem(t, item, job, isEnabled, false);
+  const tile = jobTileItem(t, paths, item, job, isEnabled, false);
   const warnings = job === undefined ? [] : warningLines(t, job);
   return {
     ...tile,
@@ -106,12 +108,13 @@ function jobRow(
 /** A job's outcome as its card in the corner shows it (failed, a plugin task's report or plan). */
 export function jobCardItem(
   t: TFunction,
+  paths: PathStyle,
   job: JobDto,
   jobs: readonly JobDto[],
   isEnabled: JobCommandEnabled,
 ): JobCardItem {
   const fraction = progressFraction(job);
-  const label = jobName(t, job.label, jobUndoKind(job, jobs));
+  const label = jobName(t, paths, job.label, jobUndoKind(job, jobs));
   return {
     id: job.id,
     label,
@@ -126,6 +129,7 @@ export function jobCardItem(
 /** The jobs list in two groups: pending, then finished (web-core `jobsPanelList`). */
 export function jobsSections(
   t: TFunction,
+  paths: PathStyle,
   jobs: readonly JobDto[],
   isEnabled: JobCommandEnabled,
   details: JobDetails,
@@ -134,7 +138,7 @@ export function jobsSections(
   // By id once: the list holds up to 500 finished jobs, and it is built on every render.
   const byId = new Map(jobs.map((job) => [job.id, job]));
   const rows = (items: readonly JobsBarItem[]) =>
-    items.map((item) => jobRow(t, item, byId.get(item.jobId), isEnabled, details));
+    items.map((item) => jobRow(t, paths, item, byId.get(item.jobId), isEnabled, details));
   return [
     { title: t("jobs.pendingGroup"), items: rows(list.pending) },
     { title: t("jobs.finishedGroup"), items: rows(list.finished) },
@@ -149,6 +153,7 @@ export function jobsSections(
  */
 export function jobsModel(
   t: TFunction,
+  paths: PathStyle,
   corner: JobCorner,
   jobs: readonly JobDto[],
   run: JobsModel["run"],
@@ -161,10 +166,10 @@ export function jobsModel(
     panelId: corner.panelId,
     ...(corner.focusJobId === undefined ? {} : { focusJobId: corner.focusJobId }),
     onFocusRow: corner.focusRow,
-    bar: jobsBarModel(t, jobs, corner.lingering, isEnabled),
+    bar: jobsBarModel(t, paths, jobs, corner.lingering, isEnabled),
     all: jobsButtonModel(t, corner.summary, corner),
-    sections: jobsSections(t, jobs, isEnabled, details),
-    cards: corner.cards.cards.map((job) => jobCardItem(t, job, jobs, isEnabled)),
+    sections: jobsSections(t, paths, jobs, isEnabled, details),
+    cards: corner.cards.cards.map((job) => jobCardItem(t, paths, job, jobs, isEnabled)),
     more: corner.cards.more,
     run,
   };

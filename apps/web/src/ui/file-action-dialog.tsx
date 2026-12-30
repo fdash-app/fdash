@@ -1,4 +1,4 @@
-import { type ConflictPolicyDto, formatPathText } from "@fdash-app/contracts";
+import type { ConflictPolicyDto } from "@fdash-app/contracts";
 import { Button, Field, FormError, Input, Modal, Select } from "@fdash-app/ui-kit";
 import { editableName, parseEditedName, sameSegment } from "@fdash-app/web-core";
 import { useId, useState } from "react";
@@ -11,6 +11,7 @@ import {
   isInlineRename,
   type useFileActions,
 } from "../features/files/use-file-actions.ts";
+import { usePathStyle } from "../features/paths/path-style-context.tsx";
 
 export interface FileActionDialogProps {
   readonly action: DialogAction;
@@ -30,7 +31,7 @@ const ITEMS = "m-0 max-h-48 list-disc overflow-auto pl-5";
 
 /**
  * Asks for what a file command needs: confirmation, a conflict policy, the target folder or a name
- * (brief 11.5, 11.7). The target is editable in the text form the path bar uses. A name that is not
+ * (brief 11.5, 11.7). The target is editable as the path bar writes it. A name that is not
  * valid UTF-8 is edited in its canonical text form (`%XX` for a byte) and decoded back on confirm,
  * so its bytes survive (ADR-0004). While the request runs the fields are locked, but Cancel and
  * Escape still close the dialog: the owner then gives up on the request (R-W1).
@@ -44,6 +45,7 @@ export function FileActionDialog({
   onClose,
 }: FileActionDialogProps) {
   const { t } = useTranslation();
+  const paths = usePathStyle();
   const hintId = useId();
   const [policy, setPolicy] = useState<ConflictPolicyDto>(defaultPolicy);
   const [initialName] = useState(() =>
@@ -52,7 +54,7 @@ export function FileActionDialog({
       : { text: "", escaped: false },
   );
   const [name, setName] = useState(initialName.text);
-  const [target, setTarget] = useState(action.kind === "transfer" ? formatPathText(action.targetDir) : "");
+  const [target, setTarget] = useState(action.kind === "transfer" ? paths.text(action.targetDir) : "");
   const items = action.kind === "transfer" || action.kind === "delete" ? action.items : [];
   const choosesPolicy = action.kind === "transfer";
   const needsName = action.kind === "mkdir" || action.kind === "rename";

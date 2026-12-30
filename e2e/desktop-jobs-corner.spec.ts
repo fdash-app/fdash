@@ -1,6 +1,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setWritable } from "./fixtures/folder-access.ts";
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
@@ -40,7 +41,7 @@ test("a finished copy lingers on the jobs bar as done for 3 s, then leaves; no c
   // The page's clock stands still from here: the chip leaves only when the test moves it on.
   await app.stopTime();
   await copy(app, "a.txt");
-  const label = 'Copy "a.txt" to /work/dst';
+  const label = shown('Copy "a.txt" to /work/dst');
   await expect.poll(() => existsSync(join(WORK_ROOT, "dst/a.txt"))).toBe(true);
   await app.jobsBar.expectDone(label, () => app.passTime(50));
   await expect(app.jobs.cards).toBeHidden();
@@ -62,7 +63,7 @@ test("a failed job's card stays until it is dismissed", async ({ page }) => {
   setWritable(target, false);
   try {
     await copy(app, "a.txt");
-    const label = 'Copy "a.txt" to /work/dst';
+    const label = shown('Copy "a.txt" to /work/dst');
     await expect(app.jobs.card(label)).toContainText("Failed");
     await app.jobs.expectCardAtCorner(label);
     // Well past the time a finished chip lingers.
@@ -87,7 +88,7 @@ test("All jobs counts the pending jobs; the panel rises from the jobs bar and ca
   await app.press("Escape");
   await app.jobsBar.expectAll("1 running", ["1"]);
   // A job that has not finished has no card in the corner, only its chip.
-  await expect(app.jobs.card('Copy "c.txt" to /work/dst')).toBeHidden();
+  await expect(app.jobs.card(shown('Copy "c.txt" to /work/dst'))).toBeHidden();
   await expect(app.jobs.cards).toBeHidden();
 
   await app.jobs.toggle.click();
@@ -137,8 +138,8 @@ test("the jobs bar shows while jobs run or failed, counts them and opens the pan
     setWritable(target, true);
   }
   await app.jobs.toggle.click();
-  await app.jobs.run('Copy "a.txt" to /work/dst', "Remove");
-  await app.jobs.expectGone('Copy "a.txt" to /work/dst');
+  await app.jobs.run(shown('Copy "a.txt" to /work/dst'), "Remove");
+  await app.jobs.expectGone(shown('Copy "a.txt" to /work/dst'));
   await app.jobsBar.expectAll("1 running", ["1"]);
 });
 
@@ -167,15 +168,15 @@ test("All jobs ends the right status line, always; the messages band runs up to 
   setWritable(target, false);
   try {
     await copy(app, "a.txt");
-    await expect(app.messages.error).toHaveText(/^Failed: Copy "a.txt" to \/work\/dst/);
+    await expect(app.messages.error).toHaveText(/^Failed: Copy "a.txt" to [/\\]work[/\\]dst/);
     // An error stays; a click on it opens the jobs with the failed one and dismisses it.
     await app.messages.error.click();
     await expect(app.jobs.region).toBeVisible();
-    await app.jobs.expectStatus('Copy "a.txt" to /work/dst', "Failed");
+    await app.jobs.expectStatus(shown('Copy "a.txt" to /work/dst'), "Failed");
     await app.messages.expectNone(1000);
     await app.jobs.toggle.click();
     await copy(app, "b.txt");
-    await expect(app.messages.error).toHaveText(/^Failed: Copy "b.txt" to \/work\/dst/);
+    await expect(app.messages.error).toHaveText(/^Failed: Copy "b.txt" to [/\\]work[/\\]dst/);
     await app.messages.expectBandSpan();
     await app.messages.expectDismissAtBandEnd();
   } finally {

@@ -96,6 +96,31 @@ describe("files", () => {
     });
   });
 
+  it("reads what a person typed, in the style of its system", async () => {
+    const read = (text: string) => core().request(`/fs/typed${encodeQuery({ text })}`);
+    const answer = async (text: string) =>
+      routes.readTypedPath.response.parse(await (await read(text)).json());
+    const roots = routes.listRoots.response.parse(await (await core().request("/roots")).json());
+    const gone = { path: { rootId: "media", segments: ["gone"] } };
+    expect(await answer(" /media/gone/ ")).toEqual(gone);
+    expect(await answer("/")).toEqual({});
+    await refusal(await read("media"), 400, "VALIDATION_ERROR");
+    if (process.platform !== "win32") {
+      expect(roots.windowsPaths).toBeUndefined();
+      for (const text of ["\\media\\gone", "C:\\gone", "\\\\server\\share"]) {
+        await refusal(await read(text), 400, "VALIDATION_ERROR");
+      }
+      return;
+    }
+    // A server shows no drives, and its root is a folder, so no root has a letter.
+    expect(roots.windowsPaths).toEqual({ drives: [] });
+    expect(await answer("\\media\\gone")).toEqual(gone);
+    expect(await answer('"\\media\\gone\\"')).toEqual(gone);
+    expect(await answer("\\")).toEqual({});
+    await refusal(await read("C:\\gone"), 404, "NOT_FOUND");
+    await refusal(await read("\\\\server\\share"), 501, "UNSUPPORTED");
+  });
+
   it("never leaves the roots", async () => {
     for (const path of ["/media/../x", "/media/docs/..", "/media/./docs", "/media/docs/%2e%2e"]) {
       const response = await core().request(at("/fs/list", path));

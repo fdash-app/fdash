@@ -1,4 +1,5 @@
 import type { JobDto } from "@fdash-app/contracts";
+import type { PathStyle } from "@fdash-app/web-core";
 import {
   type CoreClientError,
   chooseQuestion,
@@ -16,6 +17,8 @@ import type { StatusMessages } from "./use-status-messages.ts";
 /** What the jobs part of the command context is built from. */
 export interface JobContextDeps {
   readonly t: TFunction;
+  /** How paths are written in a job's name. */
+  readonly paths: PathStyle;
   readonly jobs: readonly JobDto[];
   readonly runJobAction: (jobId: string, action: JobActionKind) => Promise<CoreClientError | null>;
   /** The jobs panel and the corner's cards (`useJobCorner`). */
@@ -72,7 +75,7 @@ export function jobContext(deps: JobContextDeps): JobContext {
     },
     showJobReport: (jobId) => {
       const job = find(jobId);
-      if (job !== undefined) deps.plugins.showReport(jobId, jobName(t, job.label));
+      if (job !== undefined) deps.plugins.showReport(jobId, jobName(t, deps.paths, job.label));
     },
     reviewJobPlan: (jobId, planId) =>
       void deps.plugins.reviewPlan(planId, find(jobId)?.task?.quiet === true ? jobId : undefined),

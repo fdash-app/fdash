@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDropState } from "../../../features/drag/drop-zones.ts";
 import { useTouchGestures } from "../../../features/gestures/use-touch-gestures.ts";
+import { usePathStyle } from "../../../features/paths/path-style-context.tsx";
 import { useTabStripDrag } from "../../../features/tab-drag/use-tab-strip-drag.ts";
 import { allTabsMenu, stripTabs } from "../../strip-tabs.ts";
 
@@ -35,6 +36,7 @@ export function PhoneTabs(props: PhoneTabsProps) {
   const [strip, setStrip] = useState<HTMLElement | null>(null);
   const [pressedTab, setPressedTab] = useState<string | null>(null);
   const { zones, highlight } = useDropState();
+  const paths = usePathStyle();
   useTouchGestures(strip, {
     viewportWidth: props.viewportWidth,
     onLongPress: () => {
@@ -54,7 +56,7 @@ export function PhoneTabs(props: PhoneTabsProps) {
   const tabs = stripTabs(
     shownTabs,
     props.roots,
-    { roots: t("panel.roots"), unsaved: t("panel.unsaved") },
+    { roots: t("panel.roots"), unsaved: t("panel.unsaved"), separator: paths.separator },
     (tabId) => canCloseTab(workspace, tabId),
   ).map((tab) => ({
     ...tab,
@@ -77,7 +79,7 @@ export function PhoneTabs(props: PhoneTabsProps) {
         onTabClose={props.onTabClose}
         tabRef={(tabId, element) => zones.tab(tabId, element)}
         dropTabId={highlight?.kind === "tab" ? highlight.tabId : null}
-        allTabs={allTabsMenu(t, shownTabs, activeTab(workspace).id, props.roots)}
+        allTabs={allTabsMenu(t, shownTabs, activeTab(workspace).id, props.roots, paths.separator)}
         {...tabDrag}
       />
     </div>

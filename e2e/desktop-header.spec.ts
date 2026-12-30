@@ -1,3 +1,4 @@
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { makeWorkFolder } from "./fixtures/work-root.ts";
 import { AboutDialog } from "./pages/about-dialog.ts";
@@ -49,7 +50,7 @@ test("Upload in the app menu uploads into the active panel's folder", async ({ p
   await app.left.goTo("/work/dst");
   await app.left.expectFolder("dst");
   await app.upload([{ name: "from-menu.txt", content: "M" }]);
-  await expect(app.notice).toHaveText('Done: Upload "from-menu.txt" to /work/dst');
+  await expect(app.notice).toHaveText(shown('Done: Upload "from-menu.txt" to /work/dst'));
   await expect(app.left.row("from-menu.txt")).toBeVisible();
 });
 
@@ -110,25 +111,25 @@ test("browser tabs: no folder icon, the path's start and end where names repeat,
   await app.left.goTo("/work/src/deep/dst");
   // The new tab already showed a "dst" (the folder it was opened from): wait for the typed path,
   // or the next new tab could open before it arrives and take it.
-  await expect(app.left.tab("/work/src/deep/dst")).toBeVisible();
+  await expect(app.left.tab(shown("/work/src/deep/dst"))).toBeVisible();
   await app.press("Alt+t");
   await app.left.goTo("/work/src");
   await app.left.expectFolder("src");
 
   // Only the two tabs named "dst" show their path's start and end, named by the whole path.
-  await looks.expectShows("/work/dst", "/work/dst");
-  await looks.expectShows("/work/src/deep/dst", "/work/…/dst");
+  await looks.expectShows(shown("/work/dst"), shown("/work/dst"));
+  await looks.expectShows(shown("/work/src/deep/dst"), shown("/work/…/dst"));
   await looks.expectShows("src", "src");
-  await looks.expectNoIcons(["/work/dst", "/work/src/deep/dst", "src"]);
+  await looks.expectNoIcons([shown("/work/dst"), shown("/work/src/deep/dst"), "src"]);
   await app.right.tabLooks.expectOneIcon("Roots");
 
   // The active tab has its close button; another one shows its own while the mouse is over it.
   await expect(looks.closeButton("src")).toBeVisible();
   // Its target stays inside its tab, clear of the other tabs (owner decision 2026-12-21).
   await looks.expectCloseTarget("src");
-  await expect(looks.closeButton("/work/dst")).toBeHidden();
-  await looks.hover("/work/src/deep/dst");
-  await looks.close("/work/src/deep/dst");
+  await expect(looks.closeButton(shown("/work/dst"))).toBeHidden();
+  await looks.hover(shown("/work/src/deep/dst"));
+  await looks.close(shown("/work/src/deep/dst"));
   await expect(app.left.tabs).toHaveCount(2);
   await expect(app.left.activeTab).toHaveAccessibleName("src");
   await looks.expectShows("dst", "dst");

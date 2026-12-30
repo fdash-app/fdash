@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT, workNames, writeComputerFile } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
@@ -21,7 +22,7 @@ test("several files uploaded at once are one job that ends Done", async ({ page 
     { name: "two.txt", content: "2" },
     { name: "three.txt", content: "3" },
   ]);
-  const label = "Upload 3 items to /work/dst";
+  const label = shown("Upload 3 items to /work/dst");
   await expect(app.notice).toHaveText(`Done: ${label}`);
   expect([read("dst/one.txt"), read("dst/two.txt"), read("dst/three.txt")]).toEqual(["1", "2", "3"]);
   await app.jobs.open();
@@ -36,7 +37,7 @@ test("a large upload cancelled with its X stops at once and leaves no partial fi
   await app.showFolder("/work/dst", "dst");
   const throttle = await app.traffic.throttleUploads(256 * 1024);
   await app.uploadFromDisk([big]);
-  const label = 'Upload "big.bin" to /work/dst';
+  const label = shown('Upload "big.bin" to /work/dst');
   // The file is on its way: the server writes it under a temporary name.
   await expect
     .poll(() => workNames("dst").some((name) => name.startsWith(".fdash-upload-")), { timeout: 15_000 })
@@ -62,7 +63,7 @@ test("an existing name is asked about before the upload starts", async ({ page }
   expect(workNames("dst")).toEqual(["c.txt"]);
   await app.uploadConflict.choose("Keep both");
   await expect(app.uploadConflict.dialog).toBeHidden();
-  await expect(app.notice).toHaveText("Done: Upload 2 items to /work/dst");
+  await expect(app.notice).toHaveText(shown("Done: Upload 2 items to /work/dst"));
   expect(read("dst/c.txt")).toBe("old C");
   expect(read("dst/d.txt")).toBe("D");
   expect(workNames("dst")).toHaveLength(3);

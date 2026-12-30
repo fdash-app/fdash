@@ -18,6 +18,7 @@ import type { useFileActions } from "../features/files/use-file-actions.ts";
 import type { useFolderPicker } from "../features/folder-picker/use-folder-picker.ts";
 import { jobLabelTexts } from "../features/jobs/job-label-text.ts";
 import type { Formatters } from "../features/panel/format.ts";
+import { usePathStyle } from "../features/paths/path-style-context.tsx";
 import type { ActionBarState } from "../features/shell/use-action-bar.ts";
 import type { RunExtra } from "../features/shell/use-shell-context.ts";
 import type { useShellDialogActions } from "../features/shell/use-shell-dialog-actions.ts";
@@ -92,6 +93,7 @@ export function ShellDialogs(props: ShellDialogsProps) {
   const openTabs = tabFolders(allTabs(workspace));
   const { hasDraft } = props;
   const { registry } = props;
+  const paths = usePathStyle();
   // Read anew each time: the registry stays the same object while plugins add and remove their commands.
   const commands = registry.all().map((command) => ({
     id: command.id,
@@ -156,7 +158,7 @@ export function ShellDialogs(props: ShellDialogsProps) {
       {clipboard.choice === null ? null : (
         <DraftChoiceDialog
           request={clipboard.choice}
-          existingTitle={jobLabelTexts(t, clipboard.choice.existing.label).short}
+          existingTitle={jobLabelTexts(t, paths, clipboard.choice.existing.label).short}
           onAnswer={clipboard.answer}
         />
       )}

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
@@ -12,7 +13,7 @@ test("a copy that skips an existing file says so on its chip, in the message and
   page,
 }) => {
   const app = new FdashApp(page);
-  const label = 'Copy "c.txt" to /work/dst';
+  const label = shown('Copy "c.txt" to /work/dst');
   await app.open();
   await app.right.goTo("/work/dst");
   await app.right.expectFolder("dst");

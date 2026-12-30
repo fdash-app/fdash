@@ -14,6 +14,7 @@ export * from "./listing/index.ts";
 export * from "./modules/index.ts";
 export * from "./names/index.ts";
 export * from "./navigation/index.ts";
+export * from "./paths/index.ts";
 export * from "./plugins/index.ts";
 export * from "./ports/index.ts";
 export * from "./screens/index.ts";

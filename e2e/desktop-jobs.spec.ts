@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { patchSettings, rawNames, WORK_ROOT, writeRawName } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
@@ -89,8 +90,8 @@ test("copies with F5, moves with F6 and deletes with F8, each as a job", async (
   // A job that ends is announced in the status line.
   await expect(app.notice).toHaveText('Done: Delete "a.txt"');
   await app.jobs.open();
-  await app.jobs.expectStatus('Copy "a.txt" to /work/dst', "Done");
-  await app.jobs.expectStatus('Move "b.txt" to /work/dst', "Done");
+  await app.jobs.expectStatus(shown('Copy "a.txt" to /work/dst'), "Done");
+  await app.jobs.expectStatus(shown('Move "b.txt" to /work/dst'), "Done");
   await app.jobs.expectStatus('Delete "a.txt"', "Done");
 });
 
@@ -122,7 +123,7 @@ test("asks about an existing file and follows the answer", async ({ page }) => {
   await app.fileDialog.confirm("Copy");
   await app.conflict.answer("Overwrite");
   await app.jobs.open();
-  await app.jobs.expectStatus('Copy "c.txt" to /work/dst', "Done");
+  await app.jobs.expectStatus(shown('Copy "c.txt" to /work/dst'), "Done");
   expect(read("dst/c.txt")).toBe("C");
 });
 
@@ -164,10 +165,10 @@ test("shows the right job state after the browser is closed and opened again", a
   await expect(after.conflict.dialog).toBeVisible();
   await after.press("Escape");
   await after.jobs.open();
-  await after.jobs.expectStatus('Copy "c.txt" to /work/dst', "Waiting for your answer");
-  await after.jobs.run('Copy "c.txt" to /work/dst', "Answer");
+  await after.jobs.expectStatus(shown('Copy "c.txt" to /work/dst'), "Waiting for your answer");
+  await after.jobs.run(shown('Copy "c.txt" to /work/dst'), "Answer");
   await after.conflict.answer("Skip");
-  await after.jobs.expectStatus('Copy "c.txt" to /work/dst', "Done");
+  await after.jobs.expectStatus(shown('Copy "c.txt" to /work/dst'), "Done");
   expect(read("dst/c.txt")).toBe("old C");
   await second.close();
 });
@@ -211,17 +212,17 @@ test("copies to a typed target with the default policy, never into the items' ow
   await app.left.click("c.txt");
   await app.press("F5");
   await app.fileDialog.expectConflictPolicy("Copy", "Overwrite");
-  await expect(app.fileDialog.targetField("Copy")).toHaveValue("/work/dst");
-  await app.fileDialog.fillTarget("Copy", "/work/src");
+  await expect(app.fileDialog.targetField("Copy")).toHaveValue(shown("/work/dst"));
+  await app.fileDialog.fillTarget("Copy", shown("/work/src"));
   await app.fileDialog.confirm("Copy");
   await app.fileDialog.expectError(
     "Copy",
     "The items are in this folder already; choose another target folder.",
   );
-  await app.fileDialog.fillTarget("Copy", "/work/src/a.txt");
+  await app.fileDialog.fillTarget("Copy", shown("/work/src/a.txt"));
   await app.fileDialog.confirm("Copy");
-  await app.fileDialog.expectError("Copy", "“/work/src/a.txt” is not a folder.");
-  await app.fileDialog.fillTarget("Copy", "/work/dst");
+  await app.fileDialog.expectError("Copy", shown("“/work/src/a.txt” is not a folder."));
+  await app.fileDialog.fillTarget("Copy", shown("/work/dst"));
   await app.fileDialog.confirm("Copy");
   await app.fileDialog.expectClosed("Copy");
   // Overwritten without a question, as the default policy says.
@@ -248,7 +249,7 @@ test("cancels a waiting job from the drawer and removes it", async ({ page }) =>
   await app.jobsBar.expectAll("1 running", ["1"]);
   await app.jobs.open();
   await app.jobs.expectToggleControlsDrawer();
-  const label = 'Copy "c.txt" to /work/dst';
+  const label = shown('Copy "c.txt" to /work/dst');
   await app.jobs.expectStatus(label, "Waiting for your answer");
   await app.jobs.run(label, "Cancel");
   await app.jobs.expectStatus(label, "Cancelled");
@@ -270,7 +271,7 @@ test("uploads files and asks about names that exist", async ({ page }) => {
   await app.uploadConflict.choose("Overwrite");
   await expect(app.uploadConflict.dialog).toBeHidden();
   // One job for both files, announced like any job (ADR-0029).
-  await expect(app.notice).toHaveText("Done: Upload 2 items to /work/src");
+  await expect(app.notice).toHaveText(shown("Done: Upload 2 items to /work/src"));
   await expect(app.left.row("d.txt")).toBeVisible();
   // The chosen overwrite runs in the background after the question closed.
   await expect.poll(() => read("src/c.txt")).toBe("new C");

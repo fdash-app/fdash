@@ -1,9 +1,9 @@
-import { formatPathText } from "@fdash-app/contracts";
 import { Button, DetailList, Modal } from "@fdash-app/ui-kit";
 import { decideFileType, hasContentRules, type SelectionInfo } from "@fdash-app/web-core";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { Formatters } from "../features/panel/format.ts";
+import { usePathStyle } from "../features/paths/path-style-context.tsx";
 import { useContentTypeOf } from "../features/plugins/use-content-types.ts";
 import { useFileTypes } from "../features/plugins/use-file-types.ts";
 
@@ -32,6 +32,7 @@ function fileTypeText(t: TFunction, decided: ReturnType<typeof decideFileType>):
  */
 export function InfoSheet({ info, formats, onClose }: InfoSheetProps) {
   const { t } = useTranslation();
+  const paths = usePathStyle();
   const fileTypes = useFileTypes();
   const one = info.kind === "one" ? info.item : undefined;
   // A file is probed with the `open` look (ADR-0034): a wrong extension shows.
@@ -40,7 +41,7 @@ export function InfoSheet({ info, formats, onClose }: InfoSheetProps) {
   const rows: (readonly [string, string])[] = [];
   if (info.kind === "one") {
     const { item } = info;
-    rows.push([t("info.name"), item.name], [t("info.path"), formatPathText(item.path)]);
+    rows.push([t("info.name"), item.name], [t("info.path"), paths.text(item.path)]);
     rows.push([
       t("info.type"),
       item.kind === "file"
@@ -71,7 +72,7 @@ export function InfoSheet({ info, formats, onClose }: InfoSheetProps) {
       t("info.contents", { files: formats.count(info.files), folders: formats.count(info.folders) }),
     ]);
     rows.push([t("info.size"), formats.size(info.bytes)]);
-    if (info.folder !== null) rows.push([t("info.path"), formatPathText(info.folder)]);
+    if (info.folder !== null) rows.push([t("info.path"), paths.text(info.folder)]);
   }
   return (
     <Modal

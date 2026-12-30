@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { setWritable } from "./fixtures/folder-access.ts";
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT, writeHugeText, writeViewerFiles } from "./fixtures/work-root.ts";
 import { AccessibilityScan } from "./pages/accessibility-scan.ts";
@@ -108,7 +109,7 @@ for (const scheme of ["light", "dark"] as const) {
         await app.left.click("a.txt");
         await app.press("F5");
         await app.fileDialog.confirm("Copy");
-        await expect(app.jobs.card('Copy "a.txt" to /work/dst')).toContainText("Failed");
+        await expect(app.jobs.card(shown('Copy "a.txt" to /work/dst'))).toContainText("Failed");
       } finally {
         setWritable(join(WORK_ROOT, "dst"), true);
       }

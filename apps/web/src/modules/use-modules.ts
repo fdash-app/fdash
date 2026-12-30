@@ -27,6 +27,7 @@ import { useTranslation } from "react-i18next";
 import { useCoreClient } from "../features/core-client-context.tsx";
 import { jobsQueryKey } from "../features/jobs/use-jobs.ts";
 import type { RowDecoratorsProps } from "../features/panel/row-decorations-context.tsx";
+import { usePathStyle } from "../features/paths/path-style-context.tsx";
 import type { RunExtra } from "../features/shell/use-shell-context.ts";
 import { userDataAccess } from "../features/user-data/user-data-sync.ts";
 import type { WorkspaceStore } from "../features/workspace/workspace-store.ts";
@@ -150,11 +151,15 @@ export function useModules(
   const client = useCoreClient();
   const queryClient = useQueryClient();
   const { t } = useTranslation();
+  const style = usePathStyle();
+  const paths = useRef(style);
+  paths.current = style;
   const [started] = useState(() => {
     const host: ModuleHost = {
       store,
       userData: userDataAccess(client, queryClient),
       t,
+      pathText: (path) => paths.current.text(path),
       run: (commandId, extra) => services.current?.run(commandId, extra),
       focusList: (panel) => services.current?.focusList(panel),
       rowsOf: (panel) => services.current?.rowsOf(panel) ?? [],

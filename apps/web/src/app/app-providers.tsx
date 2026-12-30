@@ -5,6 +5,7 @@ import { type ReactNode, useState } from "react";
 import { I18nextProvider } from "react-i18next";
 import { shouldRetry } from "../features/core-call.ts";
 import { CoreClientProvider } from "../features/core-client-context.tsx";
+import { PathStyleProvider } from "../features/paths/path-style-context.tsx";
 import { DeviceKindProvider } from "../features/settings/device-kind-context.tsx";
 import { startWithSettingsCopy, useSettingsCopy } from "../features/settings/use-settings-copy.ts";
 
@@ -32,7 +33,9 @@ export function AppProviders({ client, platform, settingsCopy, i18n, children }:
     <I18nextProvider i18n={i18n}>
       <CoreClientProvider client={client}>
         <QueryClientProvider client={queryClient}>
-          <DeviceKindProvider platform={platform}>{children}</DeviceKindProvider>
+          <PathStyleProvider>
+            <DeviceKindProvider platform={platform}>{children}</DeviceKindProvider>
+          </PathStyleProvider>
         </QueryClientProvider>
       </CoreClientProvider>
     </I18nextProvider>

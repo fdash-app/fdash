@@ -131,3 +131,9 @@ a path; the path bar shows it), `/media` a root, `/media/Deep/level 1` a folder,
   version 1 database). Job labels written before keep the old spelling (display text, never parsed).
 - The old form is not accepted anywhere (the app is unreleased): `?path=media:/x` is refused with
   `VALIDATION_ERROR`, and the path bar does not convert it.
+
+## Amendment 2026-12-30: paths as Windows writes them (owner decision)
+
+A core that runs on Windows shows paths to a person, and reads what is typed, as Windows writes them
+(`C:\Users`, `\` for `/`), see [Addresses](../architecture/addresses.md#paths-a-person-reads-and-types). The text
+form stays what the API, addresses, storage and keys carry; "for display" above holds on other systems.

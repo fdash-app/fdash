@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ODD_TUNES, writeManyTunes } from "./fixtures/many-songs.ts";
+import { shown } from "./fixtures/shown-path.ts";
 import { SONGS, writeSongs } from "./fixtures/tag-plugin.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT } from "./fixtures/work-root.ts";
@@ -10,8 +11,8 @@ import { FdashApp } from "./pages/fdash-app.ts";
 /** A plugin's edits of files (ADR-0049) with a mouse: what the preview says of each, and what Run then changes. */
 const FILE_MENU = "File actions";
 const PLAN = "Tag three songs";
-const [PLAIN, PICTURED, LINKED] = [SONGS.plain, SONGS.pictured, SONGS.linked].map(
-  ({ name }) => `Change /work/songs/${name}`,
+const [PLAIN, PICTURED, LINKED] = [SONGS.plain, SONGS.pictured, SONGS.linked].map(({ name }) =>
+  shown(`Change /work/songs/${name}`),
 ) as [string, string, string];
 
 const content = (name: string) => readFileSync(join(WORK_ROOT, "songs", name), "utf8");
@@ -38,7 +39,7 @@ test("the preview says what is the plugin's word, what is new and which files by
     "Comment: from a cassette → (none)",
     "32 B of it from the plugin.",
   ]);
-  await app.plugins.expectDetails(PLAN, PICTURED, ["Also takes bytes from /work/songs/cover.jpg"]);
+  await app.plugins.expectDetails(PLAN, PICTURED, [shown("Also takes bytes from /work/songs/cover.jpg")]);
   await app.plugins.expectDetails(PLAN, LINKED, [
     "The plugin does not say what it changes.",
     "This file has 2 names (hard links).",
@@ -60,7 +61,7 @@ for (const scheme of ["light", "dark"] as const)
   });
 
 const MANY = "Tag many tunes";
-const tune = (name: string) => `Change /work/tunes/${name}`;
+const tune = (name: string) => shown(`Change /work/tunes/${name}`);
 
 async function openManyTunes(app: FdashApp): Promise<void> {
   writeManyTunes();
@@ -78,7 +79,7 @@ test("among 1,000 edited files the odd ones are counted at the top and a press a
   const app = new FdashApp(page);
   await openManyTunes(app);
   await app.plugins.expectOperationCount(MANY, 1000);
-  await app.plugins.expectInCommon(MANY, "/work/tunes/Amber Tape 1", [
+  await app.plugins.expectInCommon(MANY, shown("/work/tunes/Amber Tape 1"), [
     "20 files",
     "Album: (none) → Amber Tape 1 · Artist: (none) → The Inventions · Year: (none) → 1970, in 20 files",
   ]);
@@ -112,7 +113,7 @@ test("the keyboard walks through many edited files, unticks one and opens one", 
   await app.plugins.press("ArrowUp");
   await app.plugins.expectFocused(MANY, "button", `Details of ${first.split("/")[1]}`);
   await app.plugins.press("Enter");
-  await app.plugins.expectInCommon(MANY, "/work/tunes/Amber Tape 1", ["The plugin says it changes:"]);
+  await app.plugins.expectInCommon(MANY, shown("/work/tunes/Amber Tape 1"), ["The plugin says it changes:"]);
   await app.plugins.cancelPlan(MANY);
 });
 

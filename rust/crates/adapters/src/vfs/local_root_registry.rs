@@ -11,7 +11,7 @@ use fdash_application::ports::{
 use fdash_contracts::{RootConfig, WorkerRoot, WorkerRootProvider, WorkerRootProviderLocal};
 use fdash_core_api::wire::capabilities_to_dto;
 use fdash_domain::{
-    DomainError, DomainErrorCode, NameCharset, Root, RootCapabilities, RootId, VfsPath,
+    DomainError, DomainErrorCode, DriveRoot, NameCharset, Root, RootCapabilities, RootId, VfsPath,
 };
 
 use super::FileCallWatch;
@@ -19,7 +19,7 @@ use super::file_threads::FileThreads;
 use super::local_roots::{LocalRoot, LocalRoots};
 use super::pooled_vfs::PooledVfs;
 use super::probes::{default_capabilities, probe_capabilities};
-use super::system_drives::is_same_place;
+use super::system_drives::{drive_letter, is_same_place};
 
 /// The roots of `fdash.toml` on the local filesystem, for the server, and in the desktop app the drives of
 /// the machine (ADR-0044). A drive that is not there stays known, so a path on it stays valid; only the
@@ -91,6 +91,23 @@ impl LocalRootRegistry {
             makes_links,
             current: RwLock::new(Arc::new(current)),
         })
+    }
+
+    /// The drive letter of every root that is a whole drive of Windows: a drive, also one that is not there
+    /// now, or a configured root at one, which comes first.
+    pub fn drive_letters(&self) -> Vec<DriveRoot> {
+        let current = self.current();
+        let mut found: Vec<DriveRoot> = Vec::new();
+        for known in current.all() {
+            let Some(letter) = drive_letter(&known.os_path) else {
+                continue;
+            };
+            if found.iter().all(|drive| drive.letter != letter) {
+                let root_id = known.root.path.root_id().clone();
+                found.push(DriveRoot { letter, root_id });
+            }
+        }
+        found
     }
 
     /// How a job worker reaches a root: its OS path and what it can do.

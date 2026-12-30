@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { COMPUTER } from "./fixtures/run-folders.ts";
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
@@ -184,8 +185,8 @@ test("uploads a folder dropped from the computer with its subfolders, an empty o
   await expect(app.left.row("album")).toBeVisible();
   // The whole tree is one upload job (ADR-0029).
   await app.jobs.open();
-  await app.jobs.expectRows("Finished", ['Upload "album" to /work/src']);
-  await app.jobs.expectStatus('Upload "album" to /work/src', "Done");
+  await app.jobs.expectRows("Finished", [shown('Upload "album" to /work/src')]);
+  await app.jobs.expectStatus(shown('Upload "album" to /work/src'), "Done");
 });
 
 test("refuses files dropped on the roots overview, on a root row too", async ({ page }) => {

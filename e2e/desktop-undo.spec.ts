@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT, workNames, writeManyFiles } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
@@ -12,7 +13,7 @@ import { UNDO, UndoDialog } from "./pages/undo-dialog.ts";
  * in a file list is for the last job; the preview says what goes back and what stays, and only its button starts the undo.
  */
 const read = (path: string) => readFileSync(join(WORK_ROOT, path), "utf8");
-const MOVED = 'Move "a.txt" to /work/dst';
+const MOVED = shown('Move "a.txt" to /work/dst');
 
 async function moveA(app: FdashApp): Promise<void> {
   await app.open();
@@ -35,7 +36,7 @@ test("a move goes back from its chip, after a preview that changes nothing by it
   await app.jobsBar.button(MOVED, UNDO).click();
   const undo = new UndoDialog(page, MOVED);
   await undo.expectSummary("1 item goes back.");
-  await expect(undo.step("Move /work/dst/a.txt to /work/src/a.txt")).toBeChecked();
+  await expect(undo.step(shown("Move /work/dst/a.txt to /work/src/a.txt"))).toBeChecked();
   await undo.cancel();
   expect(read("dst/a.txt")).toBe("A");
 
@@ -66,7 +67,7 @@ test("Ctrl+Z previews the undo of the last job; what the user did meanwhile stay
   await app.press("Control+z");
   const undo = new UndoDialog(page, MOVED);
   await undo.expectSummary("Nothing is left to undo. 1 stays as it is.");
-  await undo.expectStays("/work/dst/a.txt", "Its old place is taken by another item.");
+  await undo.expectStays(shown("/work/dst/a.txt"), "Its old place is taken by another item.");
   await undo.confirmButton("Close").click();
   expect([read("src/a.txt"), read("dst/a.txt")]).toEqual(["mine", "A"]);
 });
@@ -134,7 +135,7 @@ test("the rows that come back leave the list where it is, with its cursor", asyn
   const top = await list.topRow();
   const cursor = await app.left.cursor();
 
-  const label = 'Move "file-140.txt" to /work/dst';
+  const label = shown('Move "file-140.txt" to /work/dst');
   await app.jobsBar.button(label, UNDO).click();
   await new UndoDialog(page, label).confirmButton("Undo 1 item").click();
   await list.expectReal(151);

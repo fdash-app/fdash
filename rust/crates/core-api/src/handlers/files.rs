@@ -8,9 +8,9 @@ use fdash_contracts::{
     GetRootQuery, ListDirectoryQuery, ListDirectoryQueryHidden, ListMountProvidersQuery,
     ListMountProvidersResponse, ListMountProvidersResponseOnEnterItem,
     ListMountProvidersResponseOpenAsItem, OpenMountBody, OpenMountResponse, ParsePathQuery,
-    ParsePathResponse, StatQuery,
+    ParsePathResponse, ReadTypedPathQuery, ReadTypedPathResponse, StatQuery,
 };
-use fdash_domain::ProviderId;
+use fdash_domain::{DomainError, DomainErrorCode, ProviderId};
 
 use super::{Handled, name};
 use crate::dispatch::{Context, Input, Reply};
@@ -86,4 +86,19 @@ fn parsed_path(mut input: Input) -> Handled {
     let path = path_from_query(&input.query::<ParsePathQuery>()?.path)?;
     let path = to_path_dto(&path);
     Ok(Reply::new(ParsePathResponse { path }))
+}
+
+/// Syntax only, like [`parse_path`]: nothing is read.
+pub(super) fn read_typed_path(api: &Context, input: Input) -> Ready<Handled> {
+    ready(typed_path(api, input))
+}
+
+fn typed_path(api: &Context, mut input: Input) -> Handled {
+    let text = input.query::<ReadTypedPathQuery>()?.text;
+    let Some(typed) = text.as_str() else {
+        let error = DomainError::new(DomainErrorCode::ValidationError, "Invalid path");
+        return Err(error.with_details([("path", text.clone().into())]));
+    };
+    let path = api.path_style.read(typed)?.as_ref().map(to_path_dto);
+    Ok(Reply::new(ReadTypedPathResponse { path }))
 }

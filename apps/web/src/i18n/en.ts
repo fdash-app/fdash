@@ -1008,6 +1008,8 @@ export const EN = {
     },
   },
   errors: {
+    networkPath: "Network paths such as \\\\server\\share are not supported.",
+    noDrive: "There is no such drive here.",
     NOT_FOUND: "The item does not exist (any more).",
     ALREADY_EXISTS: "An item with this name exists already.",
     PERMISSION_DENIED: "Permission denied.",

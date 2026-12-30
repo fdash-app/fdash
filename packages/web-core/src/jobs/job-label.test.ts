@@ -1,5 +1,6 @@
 import type { JobLabelDto } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
+import { TEXT_FORM_STYLE } from "../paths/path-style.ts";
 import { jobLabelLong, jobLabelShort, type Translate } from "./job-label.ts";
 
 /** The English words of `apps/web` for these keys, with i18next's plural rule for `count`. */
@@ -110,24 +111,28 @@ describe("job labels in words", () => {
     ],
   ])("%j reads %s, in full %s", (label, short, long) => {
     expect(jobLabelShort(label, translate)).toBe(short);
-    expect(jobLabelLong(label, translate)).toBe(long);
+    expect(jobLabelLong(label, translate, TEXT_FORM_STYLE)).toBe(long);
   });
 
   it("say a waiting clipboard draft (no target yet) the short way in full too", () => {
     const cut: JobLabelDto = { kind: "move", items: items(["b.txt"]) };
     expect(jobLabelShort(cut, translate)).toBe("Move · b.txt");
-    expect(jobLabelLong(cut, translate)).toBe("Move · b.txt");
-    expect(jobLabelLong({ kind: "copy", items: items(["a", "b"], 2) }, translate)).toBe("Copy · a, b");
+    expect(jobLabelLong(cut, translate, TEXT_FORM_STYLE)).toBe("Move · b.txt");
+    expect(jobLabelLong({ kind: "copy", items: items(["a", "b"], 2) }, translate, TEXT_FORM_STYLE)).toBe(
+      "Copy · a, b",
+    );
   });
 
   it("use the singular for one item without a name (a root) and keep long names whole", () => {
     expect(jobLabelShort({ kind: "delete", items: items([], 1) }, translate)).toBe("Delete · 1 item");
-    expect(jobLabelLong({ kind: "delete", items: items([], 1) }, translate)).toBe("Delete 1 item");
+    expect(jobLabelLong({ kind: "delete", items: items([], 1) }, translate, TEXT_FORM_STYLE)).toBe(
+      "Delete 1 item",
+    );
     const long = "x".repeat(240);
     expect(jobLabelShort({ kind: "copy", items: items([long]) }, translate)).toBe(`Copy · ${long}`);
-    expect(jobLabelLong({ kind: "copy", items: items([long]), target: dst }, translate)).toBe(
-      `Copy "${long}" to /work/dst`,
-    );
+    expect(
+      jobLabelLong({ kind: "copy", items: items([long]), target: dst }, translate, TEXT_FORM_STYLE),
+    ).toBe(`Copy "${long}" to /work/dst`);
   });
 
   it("show names that are not UTF-8 with their bytes escaped, and paths in their text form", () => {
@@ -137,6 +142,6 @@ describe("job labels in words", () => {
       target: { rootId: "work", segments: ["a b", "c:d"] },
     };
     expect(jobLabelShort(label, translate)).toBe("Move · b\\xFF");
-    expect(jobLabelLong(label, translate)).toBe('Move "b\\xFF" to /work/a b/c%3Ad');
+    expect(jobLabelLong(label, translate, TEXT_FORM_STYLE)).toBe('Move "b\\xFF" to /work/a b/c%3Ad');
   });
 });

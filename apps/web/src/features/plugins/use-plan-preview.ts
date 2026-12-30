@@ -1,11 +1,12 @@
 import type { PlanDto } from "@fdash-app/contracts";
-import { type CoreClientError, linkedEdits, type OpenDialogs } from "@fdash-app/web-core";
+import { type CoreClientError, linkedEdits, type OpenDialogs, type PathStyle } from "@fdash-app/web-core";
 import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useCallback, useRef, useState } from "react";
 import { useCoreClient } from "../core-client-context.tsx";
 import { errorText } from "../errors/error-text.ts";
 import { rememberStarted } from "../jobs/use-jobs.ts";
+import { usePathStyle } from "../paths/path-style-context.tsx";
 import type { PostMessage } from "../shell/use-status-messages.ts";
 
 /** A plan in the preview dialog. */
@@ -27,10 +28,12 @@ export interface HowShown extends Pick<ShownPlan, "pageTaskId" | "unasked"> {
 }
 
 /** Why the core refused a plan, with the path it is about when it names one. */
-function refusalText(t: TFunction, error: CoreClientError): string {
+function refusalText(t: TFunction, paths: PathStyle, error: CoreClientError): string {
   const reason = errorText(t, error);
   const path = error.kind === "api" ? error.details?.path : undefined;
-  return typeof path === "string" ? t("plugins.planRefusedAt", { path, reason }) : reason;
+  return typeof path === "string"
+    ? t("plugins.planRefusedAt", { path: paths.ofTextForm(path), reason })
+    : reason;
 }
 
 /**
@@ -47,6 +50,7 @@ export function usePlanPreview(
   openDialogs: Pick<OpenDialogs, "set">,
 ) {
   const client = useCoreClient();
+  const paths = usePathStyle();
   const queryClient = useQueryClient();
   const [preview, setPreview] = useState<ShownPlan | null>(null);
   /** What is shown now, also between two renders. */
@@ -93,7 +97,7 @@ export function usePlanPreview(
       };
       void client.submitJob({ body: request }).then((result) => {
         if (!result.ok && result.error.kind === "api") {
-          settle({ ...preview, sending: false, refusal: refusalText(t, result.error) });
+          settle({ ...preview, sending: false, refusal: refusalText(t, paths, result.error) });
           return;
         }
         settle(null);
@@ -108,7 +112,7 @@ export function usePlanPreview(
         );
       });
     },
-    [client, onJobStarted, preview, put, queryClient, setNotice, t],
+    [client, onJobStarted, paths, preview, put, queryClient, setNotice, t],
   );
 
   return {

@@ -1,4 +1,4 @@
-import { BOOKMARKS_DATA, type BookmarkDto, formatPathText, type VfsPathDto } from "@fdash-app/contracts";
+import { BOOKMARKS_DATA, type BookmarkDto, type VfsPathDto } from "@fdash-app/contracts";
 import {
   activeTab,
   bookmarkCommands,
@@ -87,7 +87,7 @@ export class BookmarksRuntime implements ModuleInstance, BookmarksState {
 
   /** A bookmark's name: its label, else its path. */
   nameOf(bookmark: BookmarkDto): string {
-    return bookmark.label ?? formatPathText(bookmark.path);
+    return bookmark.label ?? this.host.pathText(bookmark.path);
   }
 
   /** Moves the bookmark `id` (`bookmarkId`) to `toIndex` (a drop in the places view) and saves the list. */

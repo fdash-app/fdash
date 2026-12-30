@@ -1,5 +1,6 @@
 import type { JobDto } from "@fdash-app/contracts";
 import type { CountBadge, JobTileItem, TileAction } from "@fdash-app/ui-kit";
+import type { PathStyle } from "@fdash-app/web-core";
 import {
   type BarItem,
   type JobsBarItem,
@@ -60,12 +61,13 @@ function shownLead(item: JobsBarItem, isEnabled: JobCommandEnabled): string | un
  */
 export function jobTileItem(
   t: TFunction,
+  paths: PathStyle,
   item: JobsBarItem,
   job: JobDto | undefined,
   isEnabled: JobCommandEnabled,
   withDetails: boolean,
 ): JobTileItem {
-  const { short, long: label } = jobLabelTexts(t, item.label, item.undoKind);
+  const { short, long: label } = jobLabelTexts(t, paths, item.label, item.undoKind);
   // A tile action's id is the command it runs (`jobs.run` in the layouts maps it back); its name and
   // glyph are its job action's (web-core `jobAction`).
   const button = (commandId: string): TileAction => ({
@@ -139,6 +141,7 @@ export interface JobsButtonModel {
  */
 export function jobsBarModel(
   t: TFunction,
+  paths: PathStyle,
   jobs: readonly JobDto[],
   lingering: ReadonlySet<string>,
   isEnabled: JobCommandEnabled,
@@ -150,6 +153,7 @@ export function jobsBarModel(
     items: items.map((item) =>
       jobTileItem(
         t,
+        paths,
         item,
         jobs.find((job) => job.id === item.jobId),
         isEnabled,

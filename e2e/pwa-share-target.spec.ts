@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { LONG_FILE_NAME, WORK_ROOT } from "./fixtures/work-root.ts";
 import { BrowserHistory } from "./pages/browser-history.ts";
@@ -46,15 +47,15 @@ test("files shared by another app are uploaded into the folder chosen in the pic
   const title = await shareTwoFiles(app, pwa, new ShareTargetSharing(page));
   // A read-only root cannot take the files.
   await app.picker.open(title, "Roots", "archive");
-  await app.picker.expectFolder(title, "/archive");
+  await app.picker.expectFolder(title, shown("/archive"));
   await app.picker.expectChooseDisabled(title);
   await app.picker.up(title);
   await app.picker.open(title, "Roots", "work");
   await app.picker.openFolder(title, "dst");
-  await app.picker.expectFolder(title, "/work/dst");
+  await app.picker.expectFolder(title, shown("/work/dst"));
   await app.picker.choose(title);
   await app.picker.expectClosed(title);
-  await expect(app.notice).toHaveText("Done: Upload 2 items to /work/dst");
+  await expect(app.notice).toHaveText(shown("Done: Upload 2 items to /work/dst"));
   expect(readFileSync(join(WORK_ROOT, "dst", "shared one.txt"), "utf8")).toBe("first");
   expect(readFileSync(join(WORK_ROOT, "dst", "shared two.txt"), "utf8")).toBe("second");
   await app.showFolder("/work/dst", "dst");
@@ -91,7 +92,7 @@ test("the folder picker asking where shared files go never makes the page overfl
   await app.picker.expectOpen(title);
   await atEveryWidth(app, () => app.expectNoPageOverflow());
   await app.picker.open(title, "Roots", "work");
-  await app.picker.expectFolder(title, "/work");
+  await app.picker.expectFolder(title, shown("/work"));
   await atEveryWidth(app, () => app.expectNoPageOverflow());
   await app.picker.cancel(title);
   await app.picker.expectClosed(title);

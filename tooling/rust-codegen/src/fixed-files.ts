@@ -27,7 +27,9 @@ export function fixedFiles(): FixedFile[] {
 }
 
 /** The cases of rules that the core and the web app share, written by people. */
-const SHARED_CASES = ["rendition-names", "text-edit", "text-search"].map((name) => `${FOLDER}/${name}.json`);
+const SHARED_CASES = ["path-styles", "rendition-names", "text-edit", "text-search"].map(
+  (name) => `${FOLDER}/${name}.json`,
+);
 
 /** Files of the folder with the vectors that the generator leaves alone. */
 export const keptFiles = (): ReadonlySet<string> =>

@@ -2,7 +2,11 @@
 
 use std::future::{Ready, ready};
 
-use fdash_contracts::{HealthResponse, ListRootsResponse, MeResponseDto, MeResponseLimits};
+use fdash_contracts::{
+    HealthResponse, ListRootsResponse, MeResponseDto, MeResponseLimits, WindowsPathsDrivesItem,
+    WindowsPathsDto,
+};
+use fdash_domain::DriveRoot;
 
 use super::Handled;
 use crate::dispatch::{Context, Input, Reply};
@@ -35,5 +39,19 @@ fn caller(api: &Context, input: &Input) -> Handled {
 pub(super) async fn list_roots(api: &Context, input: Input) -> Handled {
     let roots = api.use_cases.list_roots.execute(input.caller()?).await;
     let roots = roots.iter().map(to_root_dto).collect();
-    Ok(Reply::new(ListRootsResponse { roots }))
+    let windows_paths = api.path_style.drives().map(windows_paths_dto);
+    Ok(Reply::new(ListRootsResponse {
+        roots,
+        windows_paths,
+    }))
+}
+
+fn windows_paths_dto(drives: &[DriveRoot]) -> WindowsPathsDto {
+    let drive = |drive: &DriveRoot| WindowsPathsDrivesItem {
+        letter: drive.letter.to_string(),
+        root_id: drive.root_id.to_string(),
+    };
+    WindowsPathsDto {
+        drives: drives.iter().map(drive).collect(),
+    }
 }

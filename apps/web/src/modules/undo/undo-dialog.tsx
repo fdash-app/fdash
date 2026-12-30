@@ -1,9 +1,10 @@
-import { formatPathText, type JobDto, type UndoPreviewDto } from "@fdash-app/contracts";
+import type { JobDto, UndoPreviewDto } from "@fdash-app/contracts";
 import { Button, Checkbox, FieldGroup, FormError, LongList, Modal } from "@fdash-app/ui-kit";
 import { jobUndoKind } from "@fdash-app/web-core";
 import type { TFunction } from "i18next";
 import { useMemo, useState } from "react";
 import { jobLabelTexts } from "../../features/jobs/job-label-text.ts";
+import { usePathStyle } from "../../features/paths/path-style-context.tsx";
 import type { ShownUndo, UndoDialogActions } from "./undo-dialog-state.ts";
 import { reasonText, stepText } from "./undo-texts.ts";
 
@@ -21,10 +22,11 @@ export interface UndoDialogProps {
  */
 export function UndoDialog({ t, shown, jobs, actions }: UndoDialogProps) {
   const { job, passed, step } = shown;
+  const paths = usePathStyle();
   const [excluded, setExcluded] = useState<ReadonlySet<number>>(new Set());
   // Taking back an undo does the job again.
   const kind = jobUndoKind(job, jobs) === "undo" ? "redo" : "undo";
-  const title = t(`undo.title.${kind}`, { label: jobLabelTexts(t, job.label).long });
+  const title = t(`undo.title.${kind}`, { label: jobLabelTexts(t, paths, job.label).long });
   const plan = step.kind === "preview" ? step.preview.plan : undefined;
   const total = plan?.operations.length ?? 0;
   const chosen = total - excluded.size;
@@ -63,7 +65,7 @@ export function UndoDialog({ t, shown, jobs, actions }: UndoDialogProps) {
       }
     >
       {passed === undefined ? null : (
-        <p className="m-0">{t("undo.passed", { label: jobLabelTexts(t, passed.label).long })}</p>
+        <p className="m-0">{t("undo.passed", { label: jobLabelTexts(t, paths, passed.label).long })}</p>
       )}
       {step.kind === "looking" ? (
         <p role="status" className="m-0">
@@ -102,6 +104,7 @@ interface UndoStepsProps {
 
 /** How many items go back and how many stay, then the steps. */
 function UndoSteps({ t, preview, excluded, onToggle, disabled }: UndoStepsProps) {
+  const paths = usePathStyle();
   const { plan, leftOutCount } = preview;
   const lostOthers = useMemo(() => new Set(preview.lostOthers), [preview]);
   const operations = plan?.operations ?? [];
@@ -123,7 +126,7 @@ function UndoSteps({ t, preview, excluded, onToggle, disabled }: UndoStepsProps)
             const operation = operations[index];
             return operation === undefined ? null : (
               <Checkbox
-                label={stepText(t, operation)}
+                label={stepText(t, paths, operation)}
                 {...(lostOthers.has(index) ? { description: t("undo.lostOther") } : {})}
                 checked={!excluded.has(index)}
                 disabled={disabled}
@@ -139,6 +142,7 @@ function UndoSteps({ t, preview, excluded, onToggle, disabled }: UndoStepsProps)
 
 /** What stays as it is, each with the reason; the core names the first ones and counts them all. */
 function LeftAsIs({ t, preview }: { readonly t: TFunction; readonly preview: UndoPreviewDto }) {
+  const paths = usePathStyle();
   const { leftOut, leftOutCount } = preview;
   if (leftOutCount === 0) return null;
   const label = t("undo.stayList", { count: leftOutCount });
@@ -152,7 +156,7 @@ function LeftAsIs({ t, preview }: { readonly t: TFunction; readonly preview: Und
           const item = leftOut[index];
           return item === undefined ? null : (
             <p className="m-0 grid py-1">
-              <span>{formatPathText(item.path)}</span>
+              <span>{paths.text(item.path)}</span>
               <span className="text-meta text-muted-fg">{reasonText(t, item.reason)}</span>
             </p>
           );

@@ -1,5 +1,5 @@
-import { formatPathText, type UndoPreviewDto } from "@fdash-app/contracts";
-import type { CoreClientError, UndoOutcome } from "@fdash-app/web-core";
+import type { UndoPreviewDto } from "@fdash-app/contracts";
+import type { CoreClientError, PathStyle, UndoOutcome } from "@fdash-app/web-core";
 import type { TFunction } from "i18next";
 import { errorText } from "../../features/errors/error-text.ts";
 import { operationText } from "../../ui/plan-texts.ts";
@@ -8,10 +8,10 @@ import { UNDO_STRINGS } from "./undo-strings.ts";
 type Operation = NonNullable<UndoPreviewDto["plan"]>["operations"][number];
 
 /** One step of the undo in words: what goes where, or what is removed. */
-export function stepText(t: TFunction, operation: Operation): string {
+export function stepText(t: TFunction, paths: PathStyle, operation: Operation): string {
   return operation.type === "delete"
-    ? t("undo.remove", { path: formatPathText(operation.path) })
-    : operationText(t, operation);
+    ? t("undo.remove", { path: paths.text(operation.path) })
+    : operationText(t, paths, operation);
 }
 
 /** Why an item stays; a reason of a later core reads as "cannot tell". */

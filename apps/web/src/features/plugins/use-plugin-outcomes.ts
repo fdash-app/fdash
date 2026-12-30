@@ -7,6 +7,7 @@ import { useCoreClient } from "../core-client-context.tsx";
 import { errorText } from "../errors/error-text.ts";
 import { jobName } from "../jobs/job-label-text.ts";
 import { rememberJob, rememberStarted } from "../jobs/use-jobs.ts";
+import { usePathStyle } from "../paths/path-style-context.tsx";
 import { schedule } from "../schedule.ts";
 import type { PostMessage } from "../shell/use-status-messages.ts";
 import { usePlanPreview } from "./use-plan-preview.ts";
@@ -48,6 +49,7 @@ const BY_USER: AskedBy = { unasked: false };
 export function usePluginOutcomes(deps: PluginOutcomeDeps) {
   const { t, setNotice, openFolder, pointer, onJobStarted } = deps;
   const client = useCoreClient();
+  const paths = usePathStyle();
   const queryClient = useQueryClient();
   const [openDialogs] = useState(() => new OpenDialogs(schedule));
   const { preview, showPlan, decide, dropPlan } = usePlanPreview(t, setNotice, onJobStarted, openDialogs);
@@ -83,7 +85,7 @@ export function usePluginOutcomes(deps: PluginOutcomeDeps) {
         case "task":
           onJobStarted(result.job.id);
           rememberStarted(queryClient, result.job, () =>
-            setNotice(t("plugins.taskStarted", { label: jobName(t, result.job.label) })),
+            setNotice(t("plugins.taskStarted", { label: jobName(t, paths, result.job.label) })),
           );
           return;
         case "plan":
@@ -96,7 +98,7 @@ export function usePluginOutcomes(deps: PluginOutcomeDeps) {
           // A job waiting for Start (ADR-0027): its chip shows on the jobs bar.
           onJobStarted(result.job.id);
           rememberJob(queryClient, result.job);
-          setNotice(t("plugins.draftCreated", { label: jobName(t, result.job.label) }));
+          setNotice(t("plugins.draftCreated", { label: jobName(t, paths, result.job.label) }));
           return;
         case "openPath":
           openFolder(result.path);
@@ -106,7 +108,7 @@ export function usePluginOutcomes(deps: PluginOutcomeDeps) {
           return;
       }
     },
-    [client, t, setNotice, openFolder, onJobStarted, putForm, queryClient, showPlan],
+    [client, t, paths, setNotice, openFolder, onJobStarted, putForm, queryClient, showPlan],
   );
 
   const runCommand = useCallback(

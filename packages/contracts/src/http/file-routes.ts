@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { ProviderIdSchema, VfsPathSchema, VfsPathTextSchema } from "../common.ts";
-import { DirectoryListingSchema, EntrySchema, ListingCursorSchema, RootSchema } from "../entries.ts";
+import {
+  DirectoryListingSchema,
+  EntrySchema,
+  ListingCursorSchema,
+  RootSchema,
+  WindowsPathsSchema,
+} from "../entries.ts";
 import { PluginIdParams } from "../plugins/plugin-dto.ts";
 import { ListingItemSchema, ListingTagSchema } from "./listing-parts.ts";
 import type { RouteContract } from "./route.ts";
@@ -16,7 +22,11 @@ export const fileRoutes = {
   listRoots: {
     method: "GET",
     path: "/roots",
-    response: z.object({ roots: z.array(RootSchema) }),
+    response: z.object({
+      roots: z.array(RootSchema),
+      /** API 7.2.0. Set by a core that runs on Windows: clients show paths as Windows writes them. */
+      windowsPaths: WindowsPathsSchema.optional(),
+    }),
     mutating: false,
   },
   /**
@@ -113,6 +123,19 @@ export const fileRoutes = {
     path: "/fs/parse",
     query: z.object({ path: VfsPathTextSchema }),
     response: z.object({ path: VfsPathSchema }),
+    mutating: false,
+  },
+  /**
+   * API 7.2.0. What a text leads to that a person typed or pasted, read in the style of the core: its text form, and
+   * on Windows also `C:\\Users` as Explorer writes it. `path` absent: the roots overview. Nothing is read from the
+   * filesystem. `VALIDATION_ERROR` or `INVALID_NAME` when the text is no path, `UNSUPPORTED` (details `reason:
+   * "networkPath"`) for a network path, `NOT_FOUND` (details `reason: "noDrive"`) for a letter without a drive.
+   */
+  readTypedPath: {
+    method: "GET",
+    path: "/fs/typed",
+    query: z.object({ text: z.string().min(1).max(32_768) }),
+    response: z.object({ path: VfsPathSchema.optional() }),
     mutating: false,
   },
   /**

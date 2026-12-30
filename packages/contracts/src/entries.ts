@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { FileTimeSchema, VfsPathSchema } from "./common.ts";
+import { FileTimeSchema, RootIdSchema, VfsPathSchema } from "./common.ts";
 
 /**
  * Which names a root can store (G45): `posix` refuses only `/`; `windows` also `< > : " \\ | ? *`,
@@ -36,6 +36,16 @@ export const RootSchema = z.object({
   volumeName: z.string().min(1).optional(),
   capabilities: RootCapabilitiesSchema,
 });
+
+/**
+ * API 7.2.0. A core that runs on Windows says so with this: `drives` are the roots that have a drive letter, also
+ * drives that are not there now. A path on one is written `C:\\Users`, any other with `\\` for `/`.
+ */
+export const WindowsPathsSchema = z.object({
+  drives: z.array(z.object({ letter: z.string().regex(/^[A-Z]$/), rootId: RootIdSchema })),
+});
+
+export type WindowsPathsDto = z.infer<typeof WindowsPathsSchema>;
 
 /** What a symlink leads to, with every link on the way followed: a link is never what is at the end. */
 export const LinkTargetKindSchema = z.enum(["file", "directory", "other"]);

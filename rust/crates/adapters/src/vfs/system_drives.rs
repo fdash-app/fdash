@@ -202,20 +202,24 @@ impl Drives for SystemDrives {
 
 /// Whether both paths are one, also when each writes the drive another way: `D:/`, `d:\`, `\\?\D:\`.
 pub(super) fn is_same_place(one: &Path, other: &Path) -> bool {
-    let whole_drive = |path: &Path| {
-        let mut parts = path.components();
-        let (Component::Prefix(drive), Some(Component::RootDir), None) =
-            (parts.next()?, parts.next(), parts.next())
-        else {
-            return None;
-        };
-        match drive.kind() {
-            Prefix::Disk(letter) | Prefix::VerbatimDisk(letter) => Some(letter),
-            _ => None,
-        }
+    let drive = drive_letter(one);
+    one == other || drive.is_some() && drive == drive_letter(other)
+}
+
+/// The letter, in upper case, when `path` is a whole drive of Windows.
+pub(super) fn drive_letter(path: &Path) -> Option<char> {
+    let mut parts = path.components();
+    let (Component::Prefix(drive), Some(Component::RootDir), None) =
+        (parts.next()?, parts.next(), parts.next())
+    else {
+        return None;
     };
-    let drive = whole_drive(one);
-    one == other || drive.is_some() && drive == whole_drive(other)
+    match drive.kind() {
+        Prefix::Disk(letter) | Prefix::VerbatimDisk(letter) => {
+            Some(char::from(letter).to_ascii_uppercase())
+        }
+        _ => None,
+    }
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {

@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT } from "./fixtures/work-root.ts";
 import { writeZip } from "./fixtures/zip-file.ts";
@@ -35,7 +36,7 @@ test("opens a zip with Enter, browses a subfolder, copies a file out and goes ba
   await app.left.openWithDoubleClick("inner");
   await app.left.click("deep.txt");
   await app.press("F5");
-  await expect(app.fileDialog.targetField("Copy")).toHaveValue("/work/dst");
+  await expect(app.fileDialog.targetField("Copy")).toHaveValue(shown("/work/dst"));
   await app.fileDialog.confirm("Copy");
   await expect(app.right.row("deep.txt")).toBeVisible();
   expect(fileText("dst", "deep.txt")).toBe("D");

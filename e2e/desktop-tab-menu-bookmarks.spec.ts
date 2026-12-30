@@ -1,3 +1,4 @@
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { clearBookmarks } from "./pages/bookmarks-places.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
@@ -25,8 +26,8 @@ test("bookmarks a tab's folder from the tab menu and opens it from the places di
   await app.left.goTo("/work");
   await app.left.expectFolder("work");
   const places = await app.openPlaces();
-  await places.expectGroup("Bookmarks", ["/media/Movies"]);
-  await places.open("Bookmarks", "/media/Movies");
+  await places.expectGroup("Bookmarks", [shown("/media/Movies")]);
+  await places.open("Bookmarks", shown("/media/Movies"));
   await app.left.expectFolder("Movies");
 
   // The menu now offers to remove it.

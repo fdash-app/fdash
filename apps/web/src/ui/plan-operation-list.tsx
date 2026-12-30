@@ -4,6 +4,7 @@ import { editOf, isPlanRowIn, type PlanFilterId, planFilters, planRows } from "@
 import { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Formatters } from "../features/panel/format.ts";
+import { usePathStyle } from "../features/paths/path-style-context.tsx";
 import { PlanEditRow } from "./plan-edit-row.tsx";
 import { PlanGroupHeading } from "./plan-group-heading.tsx";
 import { filterText, operationText } from "./plan-texts.ts";
@@ -28,6 +29,7 @@ export interface PlanOperationListProps {
  */
 export function PlanOperationList({ plan, formats, excluded, onToggle, disabled }: PlanOperationListProps) {
   const { t } = useTranslation();
+  const paths = usePathStyle();
   const id = useId();
   const rows = useMemo(() => planRows(plan), [plan]);
   const filters = useMemo(() => planFilters(plan, rows), [plan, rows]);
@@ -76,7 +78,7 @@ export function PlanOperationList({ plan, formats, excluded, onToggle, disabled 
             onCheckedChange: (checked: boolean) => onToggle(row.index, checked),
           };
           if (operation.type !== "writeFile" || edit === undefined)
-            return <Checkbox label={operationText(t, operation)} {...control} />;
+            return <Checkbox label={operationText(t, paths, operation)} {...control} />;
           const group = row.group === shown[at - 1]?.group ? undefined : row.group;
           const headingId = group === undefined ? undefined : `${id}-${row.index}`;
           return (

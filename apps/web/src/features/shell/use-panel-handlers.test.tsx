@@ -40,6 +40,7 @@ function setup() {
         menus: { openTabMenu: () => undefined, openPathMenu: () => undefined },
       }),
     {
+      readTypedPath: async () => ({ ok: true, value: { path: other } }),
       stat: async () => ({
         ok: true,
         value: { path: other, displayName: "other", kind: "directory", mtimeMs: 0, isHidden: false },

@@ -10,6 +10,7 @@ describe("PathBar menu by keyboard (m6-accessibility item 8)", () => {
     const opened: HTMLElement[] = [];
     render(
       <PathBar
+        separator="/"
         label="Path"
         crumbs={[
           { id: "root", label: "Root" },
@@ -38,6 +39,7 @@ describe("PathBar menu by keyboard (m6-accessibility item 8)", () => {
     const points: { x: number; y: number }[] = [];
     render(
       <PathBar
+        separator="/"
         label="Path"
         crumbs={[{ id: "root", label: "Root" }]}
         text="/"

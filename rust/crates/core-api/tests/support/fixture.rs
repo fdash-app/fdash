@@ -134,6 +134,7 @@ impl TestApi {
             events: events.clone(),
             mounts: deps.resolver.clone(),
             changed_files: deps.changed_files.clone(),
+            path_style: fdash_domain::PathStyle::default(),
             user_data: USER_DATA,
             modules: Vec::new(),
             max_upload_bytes: 1024 * 1024,

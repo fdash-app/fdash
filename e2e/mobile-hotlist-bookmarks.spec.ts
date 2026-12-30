@@ -1,3 +1,4 @@
+import { shown } from "./fixtures/shown-path.ts";
 import { test } from "./fixtures/test.ts";
 import { singleHotlist } from "./pages/bookmarks-hotlist.ts";
 import { clearBookmarks } from "./pages/bookmarks-places.ts";
@@ -31,7 +32,7 @@ test("the bookmark button opens the hotlist as a sheet, adds the folder and open
   await app.single.expectFolder("src");
   await hotlist.expectBookmarked(false);
   await hotlist.open();
-  await hotlist.choose("/work/dst");
+  await hotlist.choose(shown("/work/dst"));
   await app.single.expectFolder("dst");
   await hotlist.expectBookmarked(true);
 });

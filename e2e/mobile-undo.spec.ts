@@ -1,3 +1,4 @@
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { workNames } from "./fixtures/work-root.ts";
 import { FINGER } from "./pages/embedded-targets.ts";
@@ -21,7 +22,7 @@ test("a new folder goes away again from the jobs list, with a finger", async ({ 
   await app.jobs.expectRowTargets(label, UNDO, "Remove", FINGER);
   await app.single.touch.tap(app.jobs.action(label, UNDO));
   const undo = new UndoDialog(page, label);
-  await expect(undo.step("Remove /work/src/Trip")).toBeChecked();
+  await expect(undo.step(shown("Remove /work/src/Trip"))).toBeChecked();
   await app.single.touch.tap(undo.confirmButton("Undo 1 item"));
   await expect(undo.dialog).toBeHidden();
   await app.jobs.expectStatus(/^Create folder/, "Undone");

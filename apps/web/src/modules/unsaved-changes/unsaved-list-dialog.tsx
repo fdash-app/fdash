@@ -1,7 +1,8 @@
-import { type ChangedFileDto, formatPathText } from "@fdash-app/contracts";
+import type { ChangedFileDto } from "@fdash-app/contracts";
 import { Button, EntryRow, Modal } from "@fdash-app/ui-kit";
-import { viewedName } from "@fdash-app/web-core";
+import { type PathStyle, viewedName } from "@fdash-app/web-core";
 import type { TFunction } from "i18next";
+import { usePathStyle } from "../../features/paths/path-style-context.tsx";
 
 export interface UnsavedListDialogActions {
   readonly close: () => void;
@@ -22,11 +23,12 @@ export interface UnsavedListDialogProps {
   readonly actions: UnsavedListDialogActions;
 }
 
-const folderOf = ({ path }: ChangedFileDto) =>
-  formatPathText({ ...path, segments: path.segments.slice(0, -1) });
+const folderOf = ({ path }: ChangedFileDto, paths: PathStyle) =>
+  paths.text({ ...path, segments: path.segments.slice(0, -1) });
 
 /** The files with unsaved changes, each with Open and Discard; Discard asks first, with the focus on Cancel. */
 export function UnsavedListDialog({ t, files, asked, inUse, actions }: UnsavedListDialogProps) {
+  const paths = usePathStyle();
   if (asked !== null) {
     const name = viewedName(asked);
     return (
@@ -67,7 +69,7 @@ export function UnsavedListDialog({ t, files, asked, inUse, actions }: UnsavedLi
           {files.map((file) => {
             const name = viewedName(file);
             return (
-              <EntryRow key={file.id} label={name} description={folderOf(file)}>
+              <EntryRow key={file.id} label={name} description={folderOf(file, paths)}>
                 <Button
                   size="sm"
                   aria-label={t("unsavedList.openFile", { name })}

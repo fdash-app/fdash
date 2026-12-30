@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setWritable } from "./fixtures/folder-access.ts";
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT } from "./fixtures/work-root.ts";
 import { FINGER } from "./pages/embedded-targets.ts";
@@ -23,7 +24,7 @@ test("a failed job's Retry, finger-sized on its chip and row, runs it again once
   await app.single.longPressRow("a.txt");
   await app.single.action("Copy to clipboard");
   const target = join(WORK_ROOT, "dst");
-  const label = 'Copy "a.txt" to /work/dst';
+  const label = shown('Copy "a.txt" to /work/dst');
   await app.single.goTo("/work/dst");
   await app.single.expectFolder("dst");
   setWritable(target, false);

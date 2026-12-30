@@ -1,4 +1,5 @@
 import { formatSegmentDisplay, type RootDto, type VfsPathDto } from "@fdash-app/contracts";
+import type { PathStyle } from "../paths/path-style.ts";
 import type { TabLocation } from "../workspace/tab-location.ts";
 
 export interface Crumb {
@@ -40,7 +41,12 @@ export function crumbsOf(
 }
 
 /** A path as the user reads it in messages: root label and names, e.g. "Media / Movies / a.mkv". */
-export function pathLabel(path: VfsPathDto, roots: readonly RootDto[], rootsLabel: string): string {
+export function pathLabel(
+  path: VfsPathDto,
+  roots: readonly RootDto[],
+  rootsLabel: string,
+  style: PathStyle,
+): string {
   const folders = crumbsOf(
     path.segments.length === 0 ? path : { ...path, segments: path.segments.slice(0, -1) },
     roots,
@@ -49,5 +55,5 @@ export function pathLabel(path: VfsPathDto, roots: readonly RootDto[], rootsLabe
     .slice(1)
     .map((crumb) => crumb.label);
   const last = path.segments.at(-1);
-  return [...folders, ...(last === undefined ? [] : [formatSegmentDisplay(last)])].join(" / ");
+  return style.label(path, [...folders, ...(last === undefined ? [] : [formatSegmentDisplay(last)])]);
 }

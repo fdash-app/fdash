@@ -11,12 +11,8 @@
  * Words come from the app's translations through `translate` (keys under `jobLabel.`), so web-core
  * stays free of i18n libraries; names and paths are inserted as they display.
  */
-import {
-  formatPathText,
-  formatSegmentDisplay,
-  type JobLabelDto,
-  type JobLabelItemsDto,
-} from "@fdash-app/contracts";
+import { formatSegmentDisplay, type JobLabelDto, type JobLabelItemsDto } from "@fdash-app/contracts";
+import type { PathStyle } from "../paths/path-style.ts";
 
 /** Translates a key with its values (i18next's `t` in the app); `count` selects the plural. */
 export type Translate = (key: string, values?: Readonly<Record<string, string | number>>) => string;
@@ -46,12 +42,12 @@ export function jobLabelShort(label: JobLabelDto, translate: Translate): string 
 }
 
 /** The long form: the job's accessible name and how messages name it. */
-export function jobLabelLong(label: JobLabelDto, translate: Translate): string {
+export function jobLabelLong(label: JobLabelDto, translate: Translate, style: PathStyle): string {
   switch (label.kind) {
     case "upload":
       return translate("jobLabel.long.upload", {
         what: longItems(label.items, translate),
-        target: formatPathText(label.target),
+        target: style.text(label.target),
       });
     case "copy":
     case "move":
@@ -59,7 +55,7 @@ export function jobLabelLong(label: JobLabelDto, translate: Translate): string {
         ? jobLabelShort(label, translate)
         : translate(`jobLabel.long.${label.kind}`, {
             what: longItems(label.items, translate),
-            target: formatPathText(label.target),
+            target: style.text(label.target),
           });
     case "delete":
       return translate("jobLabel.long.delete", { what: longItems(label.items, translate) });
@@ -77,7 +73,7 @@ export function jobLabelLong(label: JobLabelDto, translate: Translate): string {
       return translate("jobLabel.long.newFolder", {
         count: label.items.count,
         what: longItems(label.items, translate),
-        target: formatPathText(label.target),
+        target: style.text(label.target),
       });
     case "plugin":
     case "text":

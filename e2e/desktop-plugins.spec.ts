@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { endSlowTask, WORK_ROOT } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
@@ -73,7 +74,7 @@ test("previews a plugin's plan: Cancel changes nothing, Run creates the folder",
   await app.left.click("a.txt");
   await app.left.list.press("Shift+F10");
   await app.menus.choose(FILE_MENU, "Propose a folder");
-  await app.plugins.expectOperations("Create from-plugin", ["Create folder /work/src/from-plugin"]);
+  await app.plugins.expectOperations("Create from-plugin", [shown("Create folder /work/src/from-plugin")]);
   await app.plugins.cancelPlan("Create from-plugin");
   expect(existsSync(join(WORK_ROOT, "src", "from-plugin"))).toBe(false);
 
@@ -92,10 +93,10 @@ test("an operation unticked in the preview is left out of the job", async ({ pag
   await app.left.list.press("Shift+F10");
   await app.menus.choose(FILE_MENU, "Propose two folders");
   await app.plugins.expectOperations("Create two folders", [
-    "Create folder /work/src/first",
-    "Create folder /work/src/second",
+    shown("Create folder /work/src/first"),
+    shown("Create folder /work/src/second"),
   ]);
-  await app.plugins.untick("Create two folders", "Create folder /work/src/second");
+  await app.plugins.untick("Create two folders", shown("Create folder /work/src/second"));
   await app.plugins.runPlan("Create two folders");
   await expect.poll(() => existsSync(join(WORK_ROOT, "src", "first"))).toBe(true);
   await app.jobs.open();
@@ -111,9 +112,9 @@ test("a plan the core refuses stays in the preview with the reason and runs once
   await app.left.click("a.txt");
   await app.left.list.press("Shift+F10");
   await app.menus.choose(FILE_MENU, "Propose a folder tree");
-  await app.plugins.untick("Create a tree", "Create folder /work/src/tree");
-  await app.plugins.runRefused("Create a tree", "/work/src/tree: The item does not exist (any more).");
-  await app.plugins.tick("Create a tree", "Create folder /work/src/tree");
+  await app.plugins.untick("Create a tree", shown("Create folder /work/src/tree"));
+  await app.plugins.runRefused("Create a tree", shown("/work/src/tree: The item does not exist (any more)."));
+  await app.plugins.tick("Create a tree", shown("Create folder /work/src/tree"));
   await app.plugins.runPlan("Create a tree");
   await expect.poll(() => existsSync(join(WORK_ROOT, "src", "tree", "leaf"))).toBe(true);
 });

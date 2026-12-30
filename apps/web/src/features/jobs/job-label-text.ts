@@ -1,5 +1,5 @@
 import type { JobLabelDto } from "@fdash-app/contracts";
-import { jobLabelLong, jobLabelShort } from "@fdash-app/web-core";
+import { jobLabelLong, jobLabelShort, type PathStyle } from "@fdash-app/web-core";
 import type { TFunction } from "i18next";
 
 /**
@@ -10,16 +10,20 @@ import type { TFunction } from "i18next";
  */
 export function jobLabelTexts(
   t: TFunction,
+  paths: PathStyle,
   label: JobLabelDto,
   undo?: "undo" | "redo",
 ): { readonly short: string; readonly long: string } {
   const translate = (key: string, values?: Readonly<Record<string, string | number>>) =>
     t(key, { ...values });
   const named = (text: string) => (undo === undefined ? text : t(`jobLabel.${undo}`, { label: text }));
-  return { short: named(jobLabelShort(label, translate)), long: named(jobLabelLong(label, translate)) };
+  return {
+    short: named(jobLabelShort(label, translate)),
+    long: named(jobLabelLong(label, translate, paths)),
+  };
 }
 
 /** The long form alone: how messages and accessible names name a job. */
-export function jobName(t: TFunction, label: JobLabelDto, undo?: "undo" | "redo"): string {
-  return jobLabelTexts(t, label, undo).long;
+export function jobName(t: TFunction, paths: PathStyle, label: JobLabelDto, undo?: "undo" | "redo"): string {
+  return jobLabelTexts(t, paths, label, undo).long;
 }

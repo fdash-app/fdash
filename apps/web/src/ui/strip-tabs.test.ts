@@ -8,7 +8,7 @@ const roots: readonly RootDto[] = [
   { path: { rootId: "media", segments: [] }, label: "Media", capabilities: {} as never },
 ];
 
-const LABELS = { roots: "Roots", unsaved: "not saved" };
+const LABELS = { roots: "Roots", unsaved: "not saved", separator: "/" };
 
 describe("the tabs of a strip", () => {
   it("draw the drive for the roots overview and the name for a folder", () => {
@@ -33,7 +33,7 @@ describe("the tabs of a strip", () => {
       undefined,
     ]);
     const { t } = createI18n();
-    expect(allTabsMenu(t, tabs, "a", roots).items.map(({ label }) => label)).toEqual([
+    expect(allTabsMenu(t, tabs, "a", roots, "/").items.map(({ label }) => label)).toEqual([
       "Movies, not saved",
       "Movies",
     ]);

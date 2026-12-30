@@ -1,4 +1,4 @@
-import { formatPathText, formatSegmentDisplay, type RootDto, type VfsPathDto } from "@fdash-app/contracts";
+import { formatSegmentDisplay, type RootDto, type VfsPathDto } from "@fdash-app/contracts";
 import { Button, ChoiceList, FieldGroup, FormError, Modal } from "@fdash-app/ui-kit";
 import { leadsToFolder, parentOf, sameLocation } from "@fdash-app/web-core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,6 +8,7 @@ import { useCoreClient } from "../features/core-client-context.tsx";
 import { failureText } from "../features/errors/error-text.ts";
 import type { FolderPickerRequest } from "../features/folder-picker/use-folder-picker.ts";
 import { folderListingQuery } from "../features/panel/listing-queries.ts";
+import { usePathStyle } from "../features/paths/path-style-context.tsx";
 import type { FolderGroup } from "../modules/index.ts";
 
 export interface FolderPickerProps {
@@ -90,6 +91,7 @@ function FolderButtons({
 
 function Start(props: FolderPickerProps & { readonly onOpen: (path: VfsPathDto) => void }) {
   const { t } = useTranslation();
+  const paths = usePathStyle();
   const tabs = props.openTabs.filter(
     (path, index) => props.openTabs.findIndex((other) => sameLocation(other, path)) === index,
   );
@@ -97,7 +99,7 @@ function Start(props: FolderPickerProps & { readonly onOpen: (path: VfsPathDto) 
     <>
       <FolderButtons
         label={t("picker.openTabs")}
-        folders={tabs.map((path) => ({ path, name: formatPathText(path) }))}
+        folders={tabs.map((path) => ({ path, name: paths.text(path) }))}
         onOpen={props.onOpen}
       />
       <FolderButtons
@@ -125,7 +127,7 @@ function Browse({
 }) {
   const { t } = useTranslation();
   const client = useCoreClient();
-  const text = formatPathText(folder);
+  const text = usePathStyle().text(folder);
   const listing = useQuery(folderListingQuery(client, useQueryClient(), folder));
   const subfolders = (listing.data?.rows ?? []).filter((entry) => leadsToFolder(entry) && !entry.isHidden);
   const parent = parentOf(folder);

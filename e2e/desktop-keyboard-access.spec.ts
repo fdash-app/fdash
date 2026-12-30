@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { setWritable } from "./fixtures/folder-access.ts";
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
@@ -35,8 +36,8 @@ test("Alt+J takes the focus to the jobs, arrows walk them and Tab and Enter canc
   const app = new FdashApp(page);
   const keys = new KeyboardAccess(page);
   await openWork(app);
-  const failed = 'Copy "a.txt" to /work/dst';
-  const waiting = 'Copy "c.txt" to /work/dst';
+  const failed = shown('Copy "a.txt" to /work/dst');
+  const waiting = shown('Copy "c.txt" to /work/dst');
   setWritable(join(WORK_ROOT, "dst"), false);
   try {
     await app.left.click("a.txt");
@@ -73,7 +74,7 @@ test("the focus shows as an outline in forced colours (item 2)", async ({ page }
   await openWork(app);
   await waitingCopy(app, "c.txt");
   await page.emulateMedia({ forcedColors: "active" });
-  const waiting = 'Copy "c.txt" to /work/dst';
+  const waiting = shown('Copy "c.txt" to /work/dst');
   await app.left.list.focus();
   await app.press("Alt+j");
   await keys.expectFocusOutline(app.jobs.job(waiting));

@@ -1,3 +1,4 @@
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { panelHotlist } from "./pages/bookmarks-hotlist.ts";
 import { clearBookmarks } from "./pages/bookmarks-places.ts";
@@ -35,7 +36,7 @@ test("the bookmark button adds and removes the folder and shows whether it is bo
   await panelHotlist(page, app.right).expectBookmarked(false);
 
   await hotlist.open();
-  await hotlist.expectItems(["/work/src", "Remove current folder", "Manage bookmarks…"]);
+  await hotlist.expectItems([shown("/work/src"), "Remove current folder", "Manage bookmarks…"]);
   await hotlist.choose("Remove current folder");
   await expect(app.notice).toHaveText("Bookmark removed.");
   await hotlist.expectBookmarked(false);
@@ -56,7 +57,7 @@ test("a bookmark opens in the panel whose bookmark button was used; Ctrl+D opens
   await app.left.goTo("/work/src");
   await app.left.expectFolder("src");
   await panelHotlist(page, app.left).open();
-  await panelHotlist(page, app.left).choose("/work/dst");
+  await panelHotlist(page, app.left).choose(shown("/work/dst"));
   await app.left.expectFolder("dst");
   await panelHotlist(page, app.left).expectBookmarked(true);
 
@@ -67,7 +68,11 @@ test("a bookmark opens in the panel whose bookmark button was used; Ctrl+D opens
   const button = await panelHotlist(page, app.left).buttonBox();
   expect(await app.pressIsKeptFromBrowser("Control+d")).toBe(true);
   await panelHotlist(page, app.left).expectAtButton(button);
-  await panelHotlist(page, app.left).expectItems(["/work/dst", "Add current folder", "Manage bookmarks…"]);
+  await panelHotlist(page, app.left).expectItems([
+    shown("/work/dst"),
+    "Add current folder",
+    "Manage bookmarks…",
+  ]);
   await panelHotlist(page, app.left).choose("Manage bookmarks…");
   await expect(app.dialog("Bookmarks")).toBeVisible();
 });
@@ -102,5 +107,5 @@ test("on the tab of a file Ctrl+D acts on the file's folder, which the menu of t
   await expect(app.notice).toHaveText("Bookmark added.");
   // Bookmarked: Ctrl+D offers the other one now.
   await app.press("Control+d");
-  await hotlist.expectItems(["/work/src", "Remove current folder", "Manage bookmarks…"]);
+  await hotlist.expectItems([shown("/work/src"), "Remove current folder", "Manage bookmarks…"]);
 });

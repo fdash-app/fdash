@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDropState } from "../../../features/drag/drop-zones.ts";
 import { useTouchGestures } from "../../../features/gestures/use-touch-gestures.ts";
+import { usePathStyle } from "../../../features/paths/path-style-context.tsx";
 import { useTabStripDrag } from "../../../features/tab-drag/use-tab-strip-drag.ts";
 import { allTabsMenu, stripTabs } from "../../strip-tabs.ts";
 import { panelElementId } from "./panel-element-id.ts";
@@ -37,6 +38,7 @@ export function PanelTabs(props: PanelTabsProps) {
   const { zones, highlight } = useDropState();
   const [strip, setStrip] = useState<HTMLElement | null>(null);
   const [pressedTab, setPressedTab] = useState<string | null>(null);
+  const paths = usePathStyle();
   useTouchGestures(strip, {
     viewportWidth: props.viewportWidth,
     onLongPress: () => {
@@ -55,7 +57,7 @@ export function PanelTabs(props: PanelTabsProps) {
         tabs={stripTabs(
           props.panel.tabs,
           props.roots,
-          { roots: t("panel.roots"), unsaved: t("panel.unsaved") },
+          { roots: t("panel.roots"), unsaved: t("panel.unsaved"), separator: paths.separator },
           (tabId) => canCloseTab(props.workspace, tabId),
         )}
         activeTabId={props.panel.activeTabId}
@@ -76,6 +78,7 @@ export function PanelTabs(props: PanelTabsProps) {
           props.panel.tabs,
           props.panel.activeTabId,
           props.roots,
+          paths.separator,
           t("panel.allTabsOf", { panel: t(props.index === 0 ? "tabMenu.leftPanel" : "tabMenu.rightPanel") }),
         )}
         {...tabDrag}

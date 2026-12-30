@@ -9,7 +9,7 @@ import {
 import type { TFunction } from "i18next";
 import { useEffect, useRef } from "react";
 import { errorText } from "../errors/error-text.ts";
-import { resolveTypedPath } from "../panel/open-path.ts";
+import { resolveAddress } from "../panel/open-path.ts";
 import type { WorkspaceStore } from "../workspace/workspace-store.ts";
 import { useSelectionBack } from "./use-selection-back.ts";
 
@@ -19,7 +19,7 @@ type Unresolved = { readonly path: string; readonly error: CoreClientError | nul
 /**
  * The navigation controller of the page (brief 11.12): the address names the active tab's folder,
  * and Back and Forward walk the folder changes of all tabs. The core parses the loaded address,
- * as it does a typed path.
+ * as the path field's text after reading it.
  */
 export function createNavigation(
   platform: Platform,
@@ -30,7 +30,7 @@ export function createNavigation(
     history: platform.history,
     workspace: store,
     resolve: async (text): Promise<AddressResolution> => {
-      const result = await resolveTypedPath(client, text);
+      const result = await resolveAddress(client, text);
       if (!result.ok) return { ok: false, error: { path: text, error: result.error } satisfies Unresolved };
       if (result.value === null)
         return { ok: false, error: { path: text, error: null } satisfies Unresolved };

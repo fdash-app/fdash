@@ -163,6 +163,7 @@ pub(crate) fn probe(name: RouteName) -> Probe {
         RouteName::Health | RouteName::Me => probe.public(),
         // Syntax only: nothing is read.
         RouteName::ParsePath => probe.path_query().public(),
+        RouteName::ReadTypedPath => probe.query(&format!(r#"{{"text":"{FILE}"}}"#)).public(),
         RouteName::GetSettings
         | RouteName::GetRestartState
         | RouteName::CancelRestart => probe,

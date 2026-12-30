@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
@@ -78,12 +79,12 @@ test("a long-press on the path bar offers to edit or copy the path", async ({ pa
   await app.menus.expectItems("Path", ["Edit path", "Copy path"]);
   await app.single.checks.expectTouchTargets(app.menus.items("Path"));
   await app.menus.choose("Path", "Edit path");
-  await expect(app.single.pathField).toHaveValue("/work/src");
+  await expect(app.single.pathField).toHaveValue(shown("/work/src"));
   await app.press("Escape");
   await app.single.longPressPathBar();
   await app.menus.choose("Path", "Copy path");
   await expect(app.notice).toHaveText("Path copied.");
-  await app.expectClipboardText("/work/src");
+  await app.expectClipboardText(shown("/work/src"));
   // The ⋮ button at the end of the breadcrumb row opens the same menu.
   await app.single.openPathMenu();
   await app.menus.expectItems("Path", ["Edit path", "Copy path"]);

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setWritable } from "./fixtures/folder-access.ts";
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT } from "./fixtures/work-root.ts";
 import { FINGER } from "./pages/embedded-targets.ts";
@@ -96,7 +97,7 @@ test("a failed job's chip stays until its X removes it", async ({ page }) => {
   await openSrc(app);
   await copyDraft(app, "a.txt", false);
   const target = join(WORK_ROOT, "dst");
-  const label = 'Copy "a.txt" to /work/dst';
+  const label = shown('Copy "a.txt" to /work/dst');
   await app.single.goTo("/work/dst");
   await app.single.expectFolder("dst");
   setWritable(target, false);
@@ -110,7 +111,7 @@ test("a failed job's chip stays until its X removes it", async ({ page }) => {
   await app.jobsBar.expectChips([label]);
   await app.jobsBar.expectAll("1 failed", ["1"]);
   // The error shows in the status line in the count's place; a tap opens the jobs and dismisses it.
-  await expect(app.messages.error).toHaveText(/^Failed: Copy "a.txt" to \/work\/dst/);
+  await expect(app.messages.error).toHaveText(/^Failed: Copy "a.txt" to [/\\]work[/\\]dst/);
   await app.messages.expectNoneInHeader();
   await app.single.touch.tap(app.messages.error);
   await app.jobs.expectPanelAboveStatusLine();
@@ -130,8 +131,8 @@ test("a finished job's chip lingers 3 s, then the job waits in the jobs panel's 
   await copyDraft(app, "a.txt", false);
   await copyDraft(app, "b.txt", true);
   const target = join(WORK_ROOT, "dst");
-  const failed = 'Copy "a.txt" to /work/dst';
-  const done = 'Copy "b.txt" to /work/dst';
+  const failed = shown('Copy "a.txt" to /work/dst');
+  const done = shown('Copy "b.txt" to /work/dst');
   await app.single.goTo("/work/dst");
   await app.single.expectFolder("dst");
   setWritable(target, false);

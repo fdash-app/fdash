@@ -18,16 +18,18 @@ export interface PathCrumb {
 export interface PathBarProps {
   /** Accessible name of the breadcrumb navigation, e.g. "Left panel path". */
   readonly label: string;
-  /** The first crumb is the top of the hierarchy (the roots overview): shown as `/`, named by its label. */
+  /** The first crumb is the top of the hierarchy (the roots overview): shown as the separator, named by its label. */
   readonly crumbs: readonly PathCrumb[];
   /**
    * The crumb of the folder shown, drawn strong; the crumbs after it are deeper folders of the
    * trail, drawn muted like the ones above it. Defaults to the last crumb.
    */
   readonly current?: number;
-  /** The text form shown when editing. */
+  /** What stands between the folders, as the paths of this core are written. */
+  readonly separator: string;
+  /** The path as text, shown when editing. */
   readonly text: string;
-  /** What copying the whole row puts on the clipboard: the text form of the trail's end. */
+  /** What copying the whole row puts on the clipboard: the text of the trail's end. */
   readonly copyText?: string;
   readonly editLabel: string;
   readonly inputLabel: string;
@@ -160,8 +162,8 @@ export function PathBar(props: PathBarProps) {
         className="flex min-w-0 flex-1 touch-pan-x self-stretch overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none]"
         {...scroll}
         onCopy={(event) => {
-          // The crumbs read like the path (`/media/Deep`); copying all of them gives the exact text
-          // form, which the path field opens, also for names that display differently (`%`, `:`).
+          // The crumbs read like the path (`/media/Deep`); copying all of them gives its exact
+          // text, which the path field opens, also for names that display differently (`%`, `:`).
           const selected = event.currentTarget.ownerDocument.getSelection()?.toString() ?? "";
           if (selected.trim() !== (event.currentTarget.textContent ?? "").trim()) return;
           event.preventDefault();
@@ -182,10 +184,10 @@ export function PathBar(props: PathBarProps) {
                 index === 0 && "coarse:-mr-[calc(var(--fd-hit-area)/2)]",
               )}
             >
-              {/* The first crumb is the `/` of the path; every later folder is preceded by one. */}
+              {/* The first crumb is the leading separator; every later folder is preceded by one. */}
               {index > 1 ? (
                 <span aria-hidden="true" className="text-muted-fg">
-                  /
+                  {props.separator}
                 </span>
               ) : null}
               <Button
@@ -207,7 +209,7 @@ export function PathBar(props: PathBarProps) {
                   index === current ? "font-semibold" : "text-muted-fg hover:text-fg",
                 )}
               >
-                <span className="block min-w-0 truncate">{index === 0 ? "/" : crumb.label}</span>
+                <span className="block min-w-0 truncate">{index === 0 ? props.separator : crumb.label}</span>
               </Button>
             </li>
           ))}

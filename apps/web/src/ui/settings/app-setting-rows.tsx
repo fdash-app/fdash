@@ -8,6 +8,7 @@ import {
 } from "@fdash-app/web-core";
 import { useTranslation } from "react-i18next";
 import type { useFolderPicker } from "../../features/folder-picker/use-folder-picker.ts";
+import { usePathStyle } from "../../features/paths/path-style-context.tsx";
 import { type FolderAccess, SettingItem, settingText } from "./setting-item.tsx";
 import type { AppSettings } from "./use-app-settings.ts";
 
@@ -48,10 +49,11 @@ export interface AppSettingItemProps extends Omit<AppSettingRowsProps, "category
 /** One setting of the app in the values shown. */
 export function AppSettingItem({ row, found, settings, examples, roots, pickFolder }: AppSettingItemProps) {
   const { t } = useTranslation();
+  const paths = usePathStyle();
   const folders: FolderAccess = {
     labelOf: (value) =>
       value !== null && typeof value === "object" && "rootId" in value
-        ? pathLabel(value, roots, t("panel.roots"))
+        ? pathLabel(value, roots, t("panel.roots"), paths)
         : t("settings.homeFolderNone"),
     choose: (one, onChosen) =>
       void pickFolder({ title: settingText(t, one.label), canChoose: () => true }).then((folder) => {

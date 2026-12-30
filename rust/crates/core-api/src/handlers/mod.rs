@@ -58,6 +58,7 @@ handlers! {
     Stat => files::stat,
     FileEncoding => file_encoding::file_encoding,
     ParsePath => files::parse_path,
+    ReadTypedPath => files::read_typed_path,
     FileHints => renditions::file_hints,
 
     ListChangedFiles => changed_files::list,

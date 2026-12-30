@@ -24,8 +24,9 @@ export function allTabsEntries(
   tabs: readonly TabState[],
   activeTabId: string,
   names: TabNames,
+  separator?: string,
 ): readonly AllTabsEntry[] {
-  const titles = tabTitles(tabs, names);
+  const titles = tabTitles(tabs, names, separator);
   return tabs.map((tab, index) => ({
     id: tab.id,
     title: titles[index]?.title ?? "",

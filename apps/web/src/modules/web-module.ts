@@ -53,6 +53,8 @@ export interface ModuleHost {
   readonly userData: UserDataAccess;
   /** The app's strings (the module's own are merged in). */
   readonly t: TFunction;
+  /** A location as a person reads it, in the style of the core's system. */
+  readonly pathText: (path: VfsPathDto) => string;
   /** Whether a command can run now (with `extra` added to the context) and its icon. */
   readonly commandState: (
     commandId: string,

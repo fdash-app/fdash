@@ -12,6 +12,8 @@ const REASONS: readonly ErrorReason[] = [
   "restartFirst",
   "pluginNotRunning",
   "pluginRefused",
+  "networkPath",
+  "noDrive",
   "network",
   "protocol",
 ];

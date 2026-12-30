@@ -2,7 +2,7 @@ import { INITIAL_WINDOW_RETURN, nextWindowReturn, type Platform } from "@fdash-a
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { listingsQueryKey } from "./listing-queries.ts";
-import { rootsQueryKey } from "./use-panel-view.ts";
+import { rootsQueryKey } from "./roots-query.ts";
 
 /**
  * Loads the listings and roots shown now again when the user comes back to fdash (web-core

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
@@ -12,7 +13,7 @@ test("a copy whose conflict is answered with Skip says so on its chip, in the me
   page,
 }) => {
   const app = new FdashApp(page);
-  const label = 'Copy "c.txt" to /work/dst';
+  const label = shown('Copy "c.txt" to /work/dst');
   await app.openSingle();
   await app.single.goTo("/work/src");
   await app.single.expectFolder("src");

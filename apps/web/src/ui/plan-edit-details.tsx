@@ -1,6 +1,7 @@
-import { type FileEditSummaryDto, formatPathText } from "@fdash-app/contracts";
+import type { FileEditSummaryDto } from "@fdash-app/contracts";
 import { useTranslation } from "react-i18next";
 import type { Formatters } from "../features/panel/format.ts";
+import { usePathStyle } from "../features/paths/path-style-context.tsx";
 import { changeText } from "./plan-texts.ts";
 
 export interface PlanEditDetailsProps {
@@ -16,6 +17,7 @@ export interface PlanEditDetailsProps {
  */
 export function PlanEditDetails({ edit, newSize, formats }: PlanEditDetailsProps) {
   const { t } = useTranslation();
+  const paths = usePathStyle();
   return (
     <div className="grid gap-1 pb-2 text-sm text-muted-fg wrap-anywhere">
       <span>{t(edit.changes.length === 0 ? "plugins.edit.saysNothing" : "plugins.edit.says")}</span>
@@ -35,7 +37,7 @@ export function PlanEditDetails({ edit, newSize, formats }: PlanEditDetailsProps
       </span>
       {edit.takesFrom.length === 0 ? null : (
         <span className="text-fg">
-          {t("plugins.edit.takesFrom", { files: edit.takesFrom.map(formatPathText).join(", ") })}
+          {t("plugins.edit.takesFrom", { files: edit.takesFrom.map((path) => paths.text(path)).join(", ") })}
         </span>
       )}
       {(edit.hardLinks ?? 1) > 1 ? (

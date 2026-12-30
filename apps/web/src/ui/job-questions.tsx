@@ -21,6 +21,7 @@ import { errorText } from "../features/errors/error-text.ts";
 import { jobName } from "../features/jobs/job-label-text.ts";
 import { useJobActions } from "../features/jobs/use-jobs.ts";
 import type { Formatters } from "../features/panel/format.ts";
+import { usePathStyle } from "../features/paths/path-style-context.tsx";
 import type { PostMessage } from "../features/shell/use-status-messages.ts";
 import { ChoiceDialog } from "./choice-dialog.tsx";
 import { ConflictDialog } from "./conflict-dialog.tsx";
@@ -53,6 +54,7 @@ export interface JobQuestionsProps {
 export function JobQuestions(props: JobQuestionsProps) {
   const { jobs, elsewhere, roots, questions, onQuestions, onNotice, onAsked } = props;
   const { t } = useTranslation();
+  const paths = usePathStyle();
   const { answer, run } = useJobActions();
   // The state of an answer belongs to its question: a new question starts without an error (W-8).
   const [answering, setAnswering] = useState<{
@@ -70,7 +72,7 @@ export function JobQuestions(props: JobQuestionsProps) {
       ? answering
       : null;
   const answerRequest = useRef<AbortController | null>(null);
-  const label = (path: VfsPathDto) => pathLabel(path, roots, t("panel.roots"));
+  const label = (path: VfsPathDto) => pathLabel(path, roots, t("panel.roots"), paths);
 
   // Jobs that ended are announced in the status line (a polite live region), W-10.
   const statuses = useRef<ReadonlyMap<string, JobStatusDto> | undefined>(undefined);
@@ -80,10 +82,10 @@ export function JobQuestions(props: JobQuestionsProps) {
     statuses.current = jobStatuses(jobs);
     if (ended.length === 0) return;
     onNotice(
-      ended.map((job) => endedText(t, job, jobs)).join(" "),
+      ended.map((job) => endedText(t, paths, job, jobs)).join(" "),
       ended.some((job) => job.status === "failed") ? "error" : "info",
     );
-  }, [jobs, elsewhere, props.loaded, onNotice, t]);
+  }, [jobs, elsewhere, props.loaded, onNotice, t, paths]);
 
   if (waiting === undefined || question === undefined) return null;
   const close = () => {
@@ -113,7 +115,7 @@ export function JobQuestions(props: JobQuestionsProps) {
     return (
       <ChoiceDialog
         key={question.questionId}
-        jobLabel={jobName(t, waiting.label)}
+        jobLabel={jobName(t, paths, waiting.label)}
         title={question.title}
         message={question.message}
         choices={question.choices}
@@ -129,7 +131,7 @@ export function JobQuestions(props: JobQuestionsProps) {
     return (
       <InvalidNameDialog
         key={question.questionId}
-        jobLabel={jobName(t, waiting.label)}
+        jobLabel={jobName(t, paths, waiting.label)}
         question={question}
         sourceLabel={label(question.source)}
         targetLabel={label(question.target)}
@@ -150,7 +152,7 @@ export function JobQuestions(props: JobQuestionsProps) {
   return (
     <ConflictDialog
       key={question.questionId}
-      jobLabel={jobName(t, waiting.label)}
+      jobLabel={jobName(t, paths, waiting.label)}
       question={question}
       sourceLabel={label(question.source)}
       targetLabel={label(question.target)}

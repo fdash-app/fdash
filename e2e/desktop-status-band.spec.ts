@@ -53,7 +53,7 @@ test("an error keeps its X at the band's end; in narrow windows nothing overflow
     await app.press("F5");
     await app.fileDialog.confirm("Copy");
     await app.fileDialog.expectClosed("Copy");
-    await expect(app.messages.error).toHaveText(/^Failed: Copy "a.txt" to \/work\/dst/);
+    await expect(app.messages.error).toHaveText(/^Failed: Copy "a.txt" to [/\\]work[/\\]dst/);
   } finally {
     setWritable(target, true);
   }

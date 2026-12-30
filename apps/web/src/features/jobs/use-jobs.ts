@@ -14,7 +14,7 @@ import { useCallback, useEffect, useState } from "react";
 import { callValue } from "../core-call.ts";
 import { useCoreClient } from "../core-client-context.tsx";
 import { listingsQueryKey } from "../panel/listing-queries.ts";
-import { rootsQueryKey } from "../panel/use-panel-view.ts";
+import { rootsQueryKey } from "../panel/roots-query.ts";
 import { pluginsQueryKey } from "../plugins/plugin-keys.ts";
 import { allPluginSettingsKey, pluginSettingsKey } from "../plugins/plugin-settings-query.ts";
 import { type StoredSettings, settingsQueryKey } from "../settings/use-settings.ts";

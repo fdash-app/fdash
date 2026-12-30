@@ -18,6 +18,8 @@ export interface StripLabels {
   readonly roots: string;
   /** Said of a tab with unsaved changes. */
   readonly unsaved: string;
+  /** What stands between the folders of a long name. */
+  readonly separator: string;
 }
 
 /**
@@ -28,10 +30,10 @@ export interface StripLabels {
 export function stripTabs(
   tabs: readonly TabState[],
   roots: readonly RootDto[],
-  { roots: rootsLabel, unsaved }: StripLabels,
+  { roots: rootsLabel, unsaved, separator }: StripLabels,
   canClose: (tabId: string) => boolean,
 ): TabStripTab[] {
-  const titles = tabTitles(tabs, { roots, rootsLabel });
+  const titles = tabTitles(tabs, { roots, rootsLabel }, separator);
   return tabs.map((tab, index) => {
     const title = titles[index] ?? { name: "", start: "", middle: "", title: "" };
     const icon = STRIP_ICONS[tabIcon(tab)];
@@ -67,6 +69,7 @@ export function allTabsMenu(
   tabs: readonly TabState[],
   activeTabId: string,
   roots: readonly RootDto[],
+  separator: string,
   label: string = t("panel.allTabs"),
 ): { readonly label: string; readonly items: readonly MenuItem[] } {
   const says = ({ id, title, locked }: AllTabsEntry) => [
@@ -82,6 +85,6 @@ export function allTabsMenu(
   });
   return {
     label,
-    items: allTabsEntries(tabs, activeTabId, { roots, rootsLabel: t("panel.roots") }).map(item),
+    items: allTabsEntries(tabs, activeTabId, { roots, rootsLabel: t("panel.roots") }, separator).map(item),
   };
 }

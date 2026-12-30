@@ -25,6 +25,7 @@ RouteName {
     ListDirectoryParts = "listDirectoryParts",
     Stat = "stat",
     ParsePath = "parsePath",
+    ReadTypedPath = "readTypedPath",
     Content = "content",
     Upload = "upload",
     TransferPlan = "transferPlan",
@@ -327,6 +328,20 @@ pub static ROUTES: &[Route] = &[
         query: Some(&PARSE_PATH_QUERY),
         body: None,
         response: Some(&PARSE_PATH_RESPONSE),
+        streaming: None,
+        mutating: false,
+        needs_identity: true,
+        revision: None,
+        body_limit_bytes: None,
+    },
+    Route {
+        name: RouteName::ReadTypedPath,
+        method: HttpMethod::Get,
+        path: "/fs/typed",
+        params: None,
+        query: Some(&READ_TYPED_PATH_QUERY),
+        body: None,
+        response: Some(&READ_TYPED_PATH_RESPONSE),
         streaming: None,
         mutating: false,
         needs_identity: true,
@@ -1474,14 +1489,17 @@ pub static HEALTH_RESPONSE_SCHEMA: Schema = Schema::Object { others: OtherFields
 #[derive(Debug, Clone, PartialEq)]
 pub struct ListRootsResponse {
     pub roots: Vec<entries::RootDto>,
+    pub windows_paths: Option<entries::WindowsPathsDto>,
 }
 
 wire_object!(ListRootsResponse = LIST_ROOTS_RESPONSE, [], {
     required roots "roots",
+    optional windows_paths "windowsPaths",
 });
 
 pub static LIST_ROOTS_RESPONSE: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "roots", required: true, schema: &Schema::List { item: &entries::ROOT_SCHEMA, checks: &[] } },
+    Field { name: "windowsPaths", required: false, schema: &entries::WINDOWS_PATHS_SCHEMA },
 ] };
 
 /// `ListMountProvidersQuery`.
@@ -1694,6 +1712,34 @@ wire_object!(ParsePathResponse = PARSE_PATH_RESPONSE, [], {
 
 pub static PARSE_PATH_RESPONSE: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "path", required: true, schema: &common::VFS_PATH_SCHEMA },
+] };
+
+/// `ReadTypedPathQuery`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReadTypedPathQuery {
+    pub text: WireText,
+}
+
+wire_object!(ReadTypedPathQuery = READ_TYPED_PATH_QUERY, [], {
+    required text "text",
+});
+
+pub static READ_TYPED_PATH_QUERY: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "text", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None }), TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 32_768, message: None })] } },
+] };
+
+/// `ReadTypedPathResponse`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReadTypedPathResponse {
+    pub path: Option<common::VfsPathDto>,
+}
+
+wire_object!(ReadTypedPathResponse = READ_TYPED_PATH_RESPONSE, [], {
+    optional path "path",
+});
+
+pub static READ_TYPED_PATH_RESPONSE: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "path", required: false, schema: &common::VFS_PATH_SCHEMA },
 ] };
 
 /// `ContentQuery`.

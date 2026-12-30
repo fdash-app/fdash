@@ -29,6 +29,8 @@ mod operation;
 mod own_temporary;
 mod partial_file;
 mod path_key;
+mod path_style;
+mod path_style_windows;
 mod path_text;
 mod plan;
 mod plan_builder;
@@ -89,6 +91,7 @@ pub use partial_file::{
     upload_temp_file_name,
 };
 pub use path_key::{loose_name_key, loose_path_key, name_key, path_contains, path_key};
+pub use path_style::{DriveRoot, PathStyle};
 pub use path_text::{decode_segment, encode_segment};
 pub use plan::{Plan, PlanOrigin};
 pub use plan_builder::{

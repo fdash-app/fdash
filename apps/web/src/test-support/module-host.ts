@@ -1,3 +1,4 @@
+import { formatPathText } from "@fdash-app/contracts";
 import { type CoreClient, DEFAULT_INPUT } from "@fdash-app/web-core";
 import { QueryClient } from "@tanstack/react-query";
 import { userDataAccess } from "../features/user-data/user-data-sync.ts";
@@ -27,6 +28,7 @@ export function testModuleHost(
     rowsOf: parts.rowsOf ?? (() => []),
     input: parts.input ?? (() => DEFAULT_INPUT),
     t: parts.t ?? (((key: string) => key) as unknown as ModuleHost["t"]),
+    pathText: parts.pathText ?? formatPathText,
     commandState: parts.commandState ?? (() => ({ enabled: true, icon: iconOf(undefined) })),
     notify: parts.notify ?? (() => undefined),
     newId: parts.newId ?? (() => "new-id"),

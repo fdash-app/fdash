@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setWritable } from "./fixtures/folder-access.ts";
+import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT } from "./fixtures/work-root.ts";
 import { clearFinishedButton, expectClearFinishedOnHeadingRow } from "./pages/clear-finished-button.ts";
@@ -28,8 +29,8 @@ test("Clear finished on the heading row removes the done and cancelled jobs; a f
   const app = new FdashApp(page);
   await openWork(app);
   const target = join(WORK_ROOT, "dst");
-  const failed = 'Copy "a.txt" to /work/dst';
-  const done = 'Copy "b.txt" to /work/dst';
+  const failed = shown('Copy "a.txt" to /work/dst');
+  const done = shown('Copy "b.txt" to /work/dst');
   setWritable(target, false);
   try {
     await app.left.click("a.txt");

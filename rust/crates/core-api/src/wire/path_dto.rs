@@ -90,7 +90,9 @@ pub fn plain_text(text: &WireText) -> Result<String, DomainError> {
 #[cfg(test)]
 mod tests {
     use fdash_contracts::{Contract as _, PathSegmentBytes, PathSegmentDto, VfsPathDto, Wire as _};
-    use fdash_domain::{DomainErrorCode, EntryName, MountSpec, ProviderId, VfsPath};
+    use fdash_domain::{
+        DomainErrorCode, DriveRoot, EntryName, MountSpec, PathStyle, ProviderId, RootId, VfsPath,
+    };
     use fdash_json::{Json, WireText};
 
     use super::{from_path_dto, from_segment_dto, to_path_dto};
@@ -155,6 +157,45 @@ mod tests {
         ] {
             let error = from_segment_dto(&refused).unwrap_err();
             assert_eq!(error.code, DomainErrorCode::InvalidName);
+        }
+    }
+
+    /// What the web app writes too (`path-style.ts` of web-core): both styles of a path are read back to it.
+    #[test]
+    fn what_a_windows_core_shows_it_reads_back() {
+        let vectors = include_str!("../../../../vectors/path-styles.json");
+        let vectors = Json::parse(vectors).unwrap();
+        let member = |json: &Json, name: &str| {
+            json.as_object()
+                .and_then(|of| of.get(name))
+                .unwrap()
+                .clone()
+        };
+        let text = |json: &Json| {
+            json.as_text()
+                .and_then(WireText::as_str)
+                .unwrap()
+                .to_owned()
+        };
+        let list = |json: &Json| {
+            let Json::List(items) = json else {
+                panic!("a list");
+            };
+            items.clone()
+        };
+        let drives = list(&member(&vectors, "drives"));
+        let drives = drives.iter().map(|drive| DriveRoot {
+            letter: text(&member(drive, "letter")).chars().next().unwrap(),
+            root_id: RootId::parse(&text(&member(drive, "rootId"))).unwrap(),
+        });
+        let style = PathStyle::Windows(drives.collect());
+        for case in list(&member(&vectors, "windows")) {
+            let [wire, shown] = &list(&case)[..] else {
+                panic!("a path and its text");
+            };
+            let path = from_path_dto(&VfsPathDto::parse(wire.clone()).unwrap()).unwrap();
+            assert_eq!(style.write(&path), text(shown));
+            assert_eq!(style.read(&text(shown)).unwrap(), Some(path));
         }
     }
 }

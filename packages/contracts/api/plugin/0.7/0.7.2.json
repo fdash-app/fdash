@@ -1,6 +1,6 @@
 {
   "version": "0.7.2",
-  "released": null,
+  "released": "v0.16.0",
   "shape": {
     "facts": {
       "wit log": "a plugin's import",

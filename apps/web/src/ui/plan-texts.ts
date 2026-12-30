@@ -1,34 +1,38 @@
-import { formatPathText, formatSegmentDisplay, type PlanDto } from "@fdash-app/contracts";
-import type { PlanChange, PlanFilterId } from "@fdash-app/web-core";
+import { formatSegmentDisplay, type PlanDto } from "@fdash-app/contracts";
+import type { PathStyle, PlanChange, PlanFilterId } from "@fdash-app/web-core";
 import type { TFunction } from "i18next";
 
-/** One operation of a plan in words, paths in their text form. */
-export function operationText(t: TFunction, operation: PlanDto["operations"][number]): string {
+/** One operation of a plan in words, paths as the core's system writes them. */
+export function operationText(
+  t: TFunction,
+  paths: PathStyle,
+  operation: PlanDto["operations"][number],
+): string {
   switch (operation.type) {
     case "writeFile":
       return t(operation.edit === undefined ? "plugins.operation.writeFile" : "plugins.operation.editFile", {
-        path: formatPathText(operation.path),
+        path: paths.text(operation.path),
       });
     case "mkdir":
     case "delete":
-      return t(`plugins.operation.${operation.type}`, { path: formatPathText(operation.path) });
+      return t(`plugins.operation.${operation.type}`, { path: paths.text(operation.path) });
     case "copy":
     case "move":
       return t(`plugins.operation.${operation.type}`, {
-        from: formatPathText(operation.from),
-        to: formatPathText(operation.to),
+        from: paths.text(operation.from),
+        to: paths.text(operation.to),
       });
     case "rename":
       return t("plugins.operation.rename", {
-        path: formatPathText(operation.path),
+        path: paths.text(operation.path),
         name: formatSegmentDisplay(operation.newName),
       });
     case "pluginOperation":
       return t("plugins.operation.pluginOperation", {
         operation: operation.operationId,
         plugin: operation.pluginId,
-        from: operation.inputs.map(formatPathText).join(", "),
-        to: operation.declaredOutputs.map(formatPathText).join(", "),
+        from: operation.inputs.map((path) => paths.text(path)).join(", "),
+        to: operation.declaredOutputs.map((path) => paths.text(path)).join(", "),
       });
   }
 }
