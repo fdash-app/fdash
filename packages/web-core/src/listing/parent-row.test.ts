@@ -104,7 +104,7 @@ describe("the parent row", () => {
     expect(itemCount(rows)).toBe(3);
     expect(itemCount(view([]))).toBe(0);
     expect(selectionSummary(rows, ["..", "b.mkv"])).toEqual({ count: 1, bytes: 500 });
-    expect(entryIcon(rows[0] ?? fail())).toBe("parent");
+    expect(entryIcon((rows[0] ?? fail()).kind)).toBe("parent");
   });
 
   it("is not where a folder opens its cursor, unless the folder is empty", () => {

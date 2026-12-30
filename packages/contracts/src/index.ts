@@ -38,6 +38,7 @@ export * from "./plugins/manifest.ts";
 export * from "./plugins/manifest-rules.ts";
 export * from "./plugins/network-allowlist.ts";
 export * from "./plugins/page-data.ts";
+export * from "./plugins/page-entry.ts";
 export * from "./plugins/plugin-dto.ts";
 export type * from "./plugins/plugin-module.ts";
 export * from "./plugins/plugin-process.ts";

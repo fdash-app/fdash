@@ -1,6 +1,6 @@
 import type { PluginDto, PluginFileTypeDto } from "@fdash-app/contracts";
 import { type EntryIcon, entryIcon } from "../listing/file-type.ts";
-import type { Row } from "../listing/listing-view.ts";
+import { actsAs, leadsToFile, type Row } from "../listing/listing-view.ts";
 import { MATCH_RANK, matchedExtension, mimeRank, mimeTypeOf } from "./file-match.ts";
 
 /** A file type that applies to a file, with the plugin that declares it (OQ-7). */
@@ -141,8 +141,8 @@ export function rowIcon(
     readonly probed?: ProbedType | undefined;
   } = {},
 ): RowIcon {
-  const icon = entryIcon(row);
-  if (row.kind !== "file") return { icon };
+  const icon = entryIcon(actsAs(row));
+  if (!leadsToFile(row)) return { icon };
   const decided = decideFileType(row.displayName, table, options);
   return decided.pending || decided.fileType === undefined ? { icon } : { icon, fileType: decided.fileType };
 }

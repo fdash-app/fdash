@@ -62,6 +62,8 @@ export interface BrowseContext {
    * live events never call it.
    */
   readonly reloaded?: (location: VfsPathDto | null) => void;
+  /** Tells the user that the link they opened leads nowhere fdash can open. */
+  readonly noteDeadLink?: () => void;
   /** Tells the user where a tab went, or why it could not (the status line, read out by screen readers). */
   readonly noteTabMove: (note: TabMoveNote) => void;
   /** Moves a tab to a window of its own; absent where the environment opens no windows. */

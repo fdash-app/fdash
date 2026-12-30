@@ -68,6 +68,10 @@ export const EN = {
     /** The status line's info after an explicit reload (owner decision 2026-12-21). */
     reloaded: "Reloaded {{path}}",
     rootsReloaded: "Roots reloaded",
+    rowLink: "link",
+    linkToFolder: "link to a folder",
+    linkToFile: "link to a file",
+    deadLink: "This link leads nowhere fdash can open",
   },
   columns: { name: "Name", ext: "Ext", size: "Size", mtime: "Modified" },
   functionKeys: {

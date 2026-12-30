@@ -2360,6 +2360,9 @@
             "properties": {
               "target": {
                 "$ref": "#/types/VfsPath"
+              },
+              "targetKind": {
+                "$ref": "#/types/LinkTargetKind"
               }
             }
           },
@@ -2375,6 +2378,10 @@
         "type": "integer",
         "minimum": -9007199254740991,
         "maximum": 9007199254740991
+      },
+      "LinkTargetKind": {
+        "type": "string",
+        "enum": ["file", "directory", "other"]
       },
       "ListingTag": {
         "type": "string",
@@ -2480,6 +2487,9 @@
                     },
                     "path": {
                       "$ref": "#/types/VfsPath"
+                    },
+                    "kind": {
+                      "$ref": "#/types/LinkTargetKind"
                     }
                   },
                   "required": ["at", "path"]

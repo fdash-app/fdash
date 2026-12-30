@@ -4,6 +4,8 @@ import type { Row } from "@fdash-app/web-core";
 export interface RowTexts {
   readonly readOnly: string;
   readonly parent: string;
+  /** A link's description: what it leads to, or that it is a link when that is not known. */
+  readonly link: (to: "file" | "directory" | "other" | undefined) => string;
   /** A folder's description: "Folder", or "Folder, 3 items" when its child count is known. */
   readonly folder: (count: number | undefined, formatted: string) => string;
 }
@@ -18,6 +20,7 @@ export function rowDescription(
   texts: RowTexts,
 ): string {
   const folder = row.kind === "directory" ? texts.folder(row.childCount, cells.count) : "";
-  const parts = [row.readOnly ? texts.readOnly : "", folder, cells.size, cells.modified];
+  const link = row.kind === "symlink" ? texts.link(row.link?.kind) : "";
+  const parts = [row.readOnly ? texts.readOnly : "", link, folder, cells.size, cells.modified];
   return parts.filter((part) => part !== "").join(", ");
 }

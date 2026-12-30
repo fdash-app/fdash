@@ -5,6 +5,7 @@ import { type RowTexts, rowDescription } from "./row-description.ts";
 const texts: RowTexts = {
   readOnly: "read-only",
   parent: "Parent folder",
+  link: (to) => (to === undefined ? "link" : `link to a ${to}`),
   folder: (count, formatted) => (count === undefined ? "Folder" : `Folder, ${formatted} items`),
 };
 

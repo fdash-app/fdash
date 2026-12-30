@@ -13,19 +13,15 @@ function row(displayName: string, kind: EntryDto["kind"] = "file") {
 
 describe("entryIcon", () => {
   it("gives every file the generic file icon: formats are file types of plugins (OQ-7)", () => {
-    expect(["a.MP3", "b.jpeg", "f.bin", "noext", ".hidden"].map((name) => entryIcon(row(name)))).toEqual([
-      "file",
-      "file",
-      "file",
-      "file",
-      "file",
-    ]);
+    expect(["a.MP3", "b.jpeg", "f.bin", "noext", ".hidden"].map((name) => entryIcon(row(name).kind))).toEqual(
+      ["file", "file", "file", "file", "file"],
+    );
   });
 
   it("uses the kind for folders, links, other items and roots", () => {
-    expect(entryIcon(row("x.mp3", "directory"))).toBe("folder");
-    expect(entryIcon(row("x.mp3", "symlink"))).toBe("symlink");
-    expect(entryIcon(row("fifo", "other"))).toBe("other");
+    expect(entryIcon(row("x.mp3", "directory").kind)).toBe("folder");
+    expect(entryIcon(row("x.mp3", "symlink").kind)).toBe("symlink");
+    expect(entryIcon(row("fifo", "other").kind)).toBe("other");
     const [root] = rootRows([
       {
         path: { rootId: "media", segments: [] },
@@ -38,6 +34,6 @@ describe("entryIcon", () => {
         },
       },
     ]);
-    expect(root === undefined ? undefined : entryIcon(root)).toBe("root");
+    expect(root === undefined ? undefined : entryIcon(root.kind)).toBe("root");
   });
 });

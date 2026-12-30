@@ -140,20 +140,27 @@ impl LocalVfs {
         let look = || place.folder.stats_of(&name);
         let stats = self.disk.call(DiskUse::Metadata, &place.key, look);
         let stats = stats.map_err(|error| fs_error(&error, path))?;
-        let link = (stats.kind == ItemKind::Link).then(|| Symlink {
-            target: self.disk.call_each(DiskUse::Metadata, &place.key, || {
-                self.link_target(&root, path)
-            }),
+        let link = (stats.kind == ItemKind::Link).then(|| {
+            let look = || self.link(&root, path);
+            self.disk.call_each(DiskUse::Metadata, &place.key, look)
         });
         let entry = self.entry(path.clone(), &stats.look(), link);
         Ok(with_identity(entry, &stats))
     }
 
-    /// Where the link at `path` leads, when that is inside the root.
-    fn link_target(&self, root: &Root, path: &VfsPath) -> Option<VfsPath> {
+    /// Where the link at `path` leads and what is there, when that is inside the root; nothing of what is not.
+    fn link(&self, root: &Root, path: &VfsPath) -> Symlink {
+        self.inside(root, path).unwrap_or_default()
+    }
+
+    fn inside(&self, root: &Root, path: &VfsPath) -> Option<Symlink> {
         let real = root.real_names(&os_names(path).ok()?).ok()?;
         let names = real.iter().map(|name| entry_name(name).ok());
-        Some(self.root.with_segments(names.collect::<Option<Vec<_>>>()?))
+        let target = self.root.with_segments(names.collect::<Option<Vec<_>>>()?);
+        Some(Symlink {
+            target: Some(target),
+            target_kind: kind_at(root, &real),
+        })
     }
 
     fn entry(&self, path: VfsPath, look: &ItemLook, symlink: Option<Symlink>) -> Entry {
@@ -293,9 +300,7 @@ impl Listed<'_> {
         let path = self.dir.child(name);
         let found = call(&|| {
             let look = self.items.look(os_name)?;
-            let link = (look.kind == ItemKind::Link).then(|| Symlink {
-                target: self.vfs.link_target(self.root, &path),
-            });
+            let link = (look.kind == ItemKind::Link).then(|| self.vfs.link(self.root, &path));
             Ok((look, link))
         });
         match found {
@@ -309,6 +314,21 @@ impl Listed<'_> {
 }
 
 type Found = std::io::Result<(ItemLook, Option<Symlink>)>;
+
+/// What the real names `names` lead to from the root. The folder is reached inside the root and the item itself is not
+/// followed: one that became a link since its names were told has no kind.
+fn kind_at(root: &Root, names: &[OsString]) -> Option<EntryKind> {
+    let Some((name, folders)) = names.split_last() else {
+        return Some(EntryKind::Directory);
+    };
+    let stats = root.folder(folders).ok()?.stats_of(name).ok()?;
+    match stats.kind {
+        ItemKind::File => Some(EntryKind::File),
+        ItemKind::Folder => Some(EntryKind::Directory),
+        ItemKind::Other => Some(EntryKind::Other),
+        ItemKind::Link => None,
+    }
+}
 
 fn with_identity(entry: Entry, stats: &Stats) -> Entry {
     let (born, born_uncertain) = born_of(stats);

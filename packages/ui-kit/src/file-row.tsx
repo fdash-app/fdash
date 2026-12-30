@@ -4,6 +4,7 @@ import { cursorState, type RowCursor } from "./cursor-state.ts";
 import { type FileIconType, FileTypeIcon } from "./file-type-icon.tsx";
 import { Icon } from "./icons.tsx";
 import { InlineNameEditor, type InlineNameEditorProps } from "./inline-name-editor.tsx";
+import { LinkMarked } from "./link-mark.tsx";
 import { accessibleNameOf, NameText } from "./name-text.tsx";
 
 /**
@@ -29,6 +30,8 @@ export interface FileListRow {
   readonly icon: FileIconType;
   /** A file type's own icon from its plugin (sanitised SVG, drawn as a mask; OQ-7). */
   readonly iconSvg?: string;
+  /** A link that leads somewhere: its icon, that of what it leads to, carries the link mark. */
+  readonly isLink?: boolean;
   /** Drawn in place of the type icon ({@link RowLeading}); the icon when absent. */
   readonly leading?: RowLeading;
   /** Direct children of a folder, formatted; shown as "(N)" on a two-line row. Absent: unknown. */
@@ -222,6 +225,11 @@ export function FileRowEditor({
  * by colour alone. Decorative like the icon: the option's `aria-selected` carries the state.
  */
 function RowIcon({ row, className }: { readonly row: FileListRow; readonly className?: string }) {
+  const icon = <PlainRowIcon row={row} {...(className === undefined ? {} : { className })} />;
+  return row.isLink === true ? <LinkMarked>{icon}</LinkMarked> : icon;
+}
+
+function PlainRowIcon({ row, className }: { readonly row: FileListRow; readonly className?: string }) {
   if (row.selected) {
     return (
       <span
@@ -249,8 +257,9 @@ function DetailsContent({
 }) {
   return (
     <>
-      {/* An edited name cell does not clip, so the editor's message can show below it. */}
-      <span className={cn(editor === undefined ? CELL : "min-w-0 pr-2", "flex items-center gap-1.5")}>
+      {/* The name cell does not clip, its text cuts itself: so a link's mark can reach beside its icon and an editor's
+          message below the row. */}
+      <span className="flex min-w-0 items-center gap-1.5 pr-2">
         {/* The file type icon, as in the two-line rows, at the size of the compact rows. */}
         <RowIcon row={row} className="size-(--fd-icon-size) shrink-0" />
         {editor === undefined ? (

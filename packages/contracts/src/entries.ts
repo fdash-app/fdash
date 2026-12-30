@@ -37,6 +37,9 @@ export const RootSchema = z.object({
   capabilities: RootCapabilitiesSchema,
 });
 
+/** What a symlink leads to, with every link on the way followed: a link is never what is at the end. */
+export const LinkTargetKindSchema = z.enum(["file", "directory", "other"]);
+
 export const EntrySchema = z.object({
   path: VfsPathSchema,
   /**
@@ -49,7 +52,10 @@ export const EntrySchema = z.object({
   mtimeMs: FileTimeSchema,
   mode: z.int().nonnegative().optional(),
   isHidden: z.boolean(),
-  symlink: z.object({ target: VfsPathSchema.optional() }).optional(),
+  /** Of a symlink: where it leads and what is there, both only when that is inside the root. */
+  symlink: z
+    .object({ target: VfsPathSchema.optional(), targetKind: LinkTargetKindSchema.optional() })
+    .optional(),
   /** Direct children of a directory (hidden ones included); absent when the server did not count. */
   childCount: z.int().nonnegative().optional(),
 });
@@ -71,4 +77,5 @@ export const DirectoryListingSchema = z.object({
 
 export type RootDto = z.infer<typeof RootSchema>;
 export type EntryDto = z.infer<typeof EntrySchema>;
+export type LinkTargetKindDto = z.infer<typeof LinkTargetKindSchema>;
 export type DirectoryListingDto = z.infer<typeof DirectoryListingSchema>;

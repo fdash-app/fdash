@@ -48,11 +48,23 @@ pub struct Entry {
     pub links: Option<u64>,
 }
 
+impl Entry {
+    /// A folder, or a link that leads to one: items can be put into it.
+    pub fn leads_to_folder(&self) -> bool {
+        let link = self.symlink.as_ref();
+        self.kind == EntryKind::Directory
+            || link.is_some_and(|link| link.target_kind == Some(EntryKind::Directory))
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Symlink {
     /// Set only when the link resolves inside the same root; a link pointing outside every root or a
     /// broken link has no target.
     pub target: Option<VfsPath>,
+    /// What the target is, with every link followed: a file, a directory or something else, never a link. Only
+    /// beside a target; absent when it cannot be looked at.
+    pub target_kind: Option<EntryKind>,
 }
 
 /// One page of a directory listing (brief 9, envelope `{ entries, complete, cursor? }`). v1 providers

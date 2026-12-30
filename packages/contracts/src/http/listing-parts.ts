@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ErrorBodySchema, FileTimeSchema, PathSegmentSchema, VfsPathSchema } from "../common.ts";
+import { LinkTargetKindSchema } from "../entries.ts";
 
 /** Which entry of its part: the first one is 0. */
 const AtSchema = z.int().nonnegative();
@@ -22,8 +23,10 @@ const PartSchema = z.object({
   hidden: z.array(AtSchema).optional(),
   /** Of names that are not valid UTF-8: as `displayName` of an entry. */
   displayNames: z.array(z.object({ at: AtSchema, name: z.string().min(1) })).optional(),
-  /** Where symlinks lead, when that is inside the root. */
-  targets: z.array(z.object({ at: AtSchema, path: VfsPathSchema })).optional(),
+  /** Where symlinks lead and what is there (`symlink` of an entry), when that is inside the root. */
+  targets: z
+    .array(z.object({ at: AtSchema, path: VfsPathSchema, kind: LinkTargetKindSchema.optional() }))
+    .optional(),
   /** As `childCount` of an entry. */
   childCounts: z.array(z.object({ at: AtSchema, count: z.int().nonnegative() })).optional(),
 });

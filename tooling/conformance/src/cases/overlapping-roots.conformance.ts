@@ -85,18 +85,31 @@ describe.each(OVERLAPS)("jobs on $name", { timeout: 60_000 }, ({ all, media, sam
   });
 
   it("refuses a folder into itself through the other root or a link, before anything is made", async () => {
-    // The target must be a folder, so the link is one above it. A junction needs no rights on Windows;
-    // elsewhere the type is ignored.
+    // A junction needs no rights on Windows; elsewhere the type is ignored.
     await mkdir(folder("show", "s1", "deep"));
     await symlink(join(core().media, own, "show", "s1"), join(core().media, own, "link"), "junction");
     for (const type of ["move", "copy"] as const) {
       refused(await run([{ type, from: inAll("show"), to: inMedia("show", "s1", "show") }]));
       refused(await run([{ type, from: inMedia("show"), to: inMedia("link", "deep", "show") }]));
+      refused(await run([{ type, from: inMedia("show"), to: inMedia("link", "show") }]));
       refused(await run([{ type, from: inAll(), to: inMedia("copy") }]));
     }
     expect((await readdir(folder("show", "s1"))).sort()).toEqual(["deep", "e1.mkv"]);
     expect(await readdir(folder("show", "s1", "deep"))).toEqual([]);
     expect((await readdir(folder())).sort()).toEqual(["a.txt", "link", "show"]);
+  });
+
+  it("refuses files and folders onto themselves through a link to their folder, and loses none", async () => {
+    await symlink(join(core().media, own), join(core().media, own, "here"), "junction");
+    for (const type of ["move", "copy"] as const) {
+      for (const policy of ["overwrite", "rename"] as const) {
+        refused(await run([{ type, from: inMedia("a.txt"), to: inMedia("here", "a.txt") }], policy));
+        refused(await run([{ type, from: inMedia("here", "show"), to: inMedia("show") }], policy));
+      }
+    }
+    expect((await readdir(folder())).sort()).toEqual(["a.txt", "here", "show"]);
+    expect(await read("a.txt")).toBe("content");
+    expect(await read("show", "s1", "e1.mkv")).toBe("episode");
   });
 
   it("still moves files and folders to other places through the other root", async () => {

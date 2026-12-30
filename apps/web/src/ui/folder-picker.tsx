@@ -1,6 +1,6 @@
 import { formatPathText, formatSegmentDisplay, type RootDto, type VfsPathDto } from "@fdash-app/contracts";
 import { Button, ChoiceList, FieldGroup, FormError, Modal } from "@fdash-app/ui-kit";
-import { parentOf, sameLocation } from "@fdash-app/web-core";
+import { leadsToFolder, parentOf, sameLocation } from "@fdash-app/web-core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -127,9 +127,7 @@ function Browse({
   const client = useCoreClient();
   const text = formatPathText(folder);
   const listing = useQuery(folderListingQuery(client, useQueryClient(), folder));
-  const subfolders = (listing.data?.rows ?? []).filter(
-    (entry) => entry.kind === "directory" && !entry.isHidden,
-  );
+  const subfolders = (listing.data?.rows ?? []).filter((entry) => leadsToFolder(entry) && !entry.isHidden);
   const parent = parentOf(folder);
   return (
     <>

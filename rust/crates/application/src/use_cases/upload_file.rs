@@ -258,12 +258,12 @@ impl Drop for InFlight<'_> {
     }
 }
 
-/// Fails unless `dir` is a folder.
+/// Fails unless `dir` is a folder or a link to one.
 pub(super) async fn check_folder(
     provider: &Arc<dyn VfsProvider>,
     dir: &VfsPath,
 ) -> Result<(), DomainError> {
-    if provider.stat(dir).await?.kind == EntryKind::Directory {
+    if provider.stat(dir).await?.leads_to_folder() {
         return Ok(());
     }
     Err(

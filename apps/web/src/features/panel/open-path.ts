@@ -34,7 +34,9 @@ export async function resolveTypedPath(
   }
   const stat = await client.stat({ query: { path: trimmed } }, options);
   if (!stat.ok) return missing(client, trimmed, stat, options);
-  return { ok: true, value: stat.value.kind === "directory" ? { location: stat.value.path } : null };
+  const { kind, symlink, path } = stat.value;
+  const isFolder = kind === "directory" || symlink?.targetKind === "directory";
+  return { ok: true, value: isFolder ? { location: path } : null };
 }
 
 /** A path the core did not find is still opened; any other failure is reported as it is. */

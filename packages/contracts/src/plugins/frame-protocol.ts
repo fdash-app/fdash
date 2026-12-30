@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { ErrorBodySchema, IdSchema, VfsPathSchema } from "../common.ts";
-import { DirectoryListingSchema, EntrySchema } from "../entries.ts";
 import { PixelSizeSchema, PlaceholderSchema } from "../http/rendition-routes.ts";
 import { JobProgressSchema, JobStatusSchema } from "../jobs.ts";
 import { KeyChordSchema } from "./manifest.ts";
 import { PageDataKeySchema } from "./page-data.ts";
+import { PageEntrySchema, PageListingSchema } from "./page-entry.ts";
 import { FormValuesSchema } from "./plugin-settings-dto.ts";
 import { ShortcutKeysSchema } from "./shortcuts.ts";
 import { ViewStateSchema } from "./view-state.ts";
@@ -71,7 +71,7 @@ export const FrameFileSchema = z.object({
  * A file or folder handed to a page in a tab of its own; `kind` as in listings, since such a page cannot
  * ask with `stat`.
  */
-const HandedFileSchema = FrameFileSchema.extend({ kind: EntrySchema.shape.kind });
+const HandedFileSchema = FrameFileSchema.extend({ kind: PageEntrySchema.shape.kind });
 
 /**
  * A rendition of a file for a viewer page (capability `frame.renditions`, ADR-0034 viewer use):
@@ -123,9 +123,9 @@ export const FrameNeighboursSchema = z.object({
 export const FRAME_RPC = {
   listDirectory: {
     params: z.strictObject({ path: VfsPathSchema, cursor: z.string().min(1).optional() }),
-    result: DirectoryListingSchema,
+    result: PageListingSchema,
   },
-  stat: { params: z.strictObject({ path: VfsPathSchema }), result: EntrySchema },
+  stat: { params: z.strictObject({ path: VfsPathSchema }), result: PageEntrySchema },
   /** A capability URL for reading one file, valid for `expiresInSeconds` (at most 3600). */
   "file.url": {
     params: z.strictObject({ path: VfsPathSchema }),

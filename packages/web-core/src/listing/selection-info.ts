@@ -41,7 +41,7 @@ function itemInfo(row: Row): ItemInfo {
     name: row.displayName,
     path: row.path,
     kind: row.kind,
-    type: entryIcon(row),
+    type: entryIcon(row.kind),
     ...(row.kind === "file" && row.size !== undefined ? { size: row.size } : {}),
     mtimeMs: row.mtimeMs,
     ...(row.childCount === undefined ? {} : { childCount: row.childCount }),

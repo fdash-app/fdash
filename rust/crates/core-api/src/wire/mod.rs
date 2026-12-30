@@ -46,5 +46,5 @@ pub use values::{
     capabilities_from_dto, capabilities_to_dto, clipboard_mode_from_dto, clipboard_mode_to_dto,
     conflict_policy_from_dto, conflict_policy_to_dto, conflict_resolution_from_dto,
     conflict_resolution_to_dto, entry_kind_from_dto, entry_kind_to_dto, error_code_from_dto,
-    error_code_to_dto,
+    error_code_to_dto, link_target_kind_to_dto,
 };

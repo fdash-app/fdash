@@ -79,15 +79,28 @@ pub static ENTRY_KIND_SCHEMA: Schema = Schema::Values(&[Literal::Text("file"), L
 #[derive(Debug, Clone, PartialEq)]
 pub struct EntrySymlink {
     pub target: Option<common::VfsPathDto>,
+    pub target_kind: Option<LinkTargetKindDto>,
 }
 
 wire_object!(EntrySymlink = ENTRY_SYMLINK_SCHEMA, [], {
     optional target "target",
+    optional target_kind "targetKind",
 });
 
 pub static ENTRY_SYMLINK_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "target", required: false, schema: &common::VFS_PATH_SCHEMA },
+    Field { name: "targetKind", required: false, schema: &LINK_TARGET_KIND_SCHEMA },
 ] };
+
+wire_values!(
+/// `LinkTargetKindSchema`.
+LinkTargetKindDto = LINK_TARGET_KIND_SCHEMA {
+    File = "file",
+    Directory = "directory",
+    Other = "other",
+});
+
+pub static LINK_TARGET_KIND_SCHEMA: Schema = Schema::Values(&[Literal::Text("file"), Literal::Text("directory"), Literal::Text("other")]);
 
 /// `ListingCursorSchema`.
 pub type ListingCursor = WireText;

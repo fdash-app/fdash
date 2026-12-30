@@ -1,7 +1,7 @@
 /** What is done with viewers' tabs: open, leave, show another file, another viewer. */
 import { formatPathText, type VfsPathDto } from "@fdash-app/contracts";
 import type { TabPlaceContext } from "../../commands/tab-place.ts";
-import type { Row } from "../../listing/listing-view.ts";
+import { leadsToFile, type Row } from "../../listing/listing-view.ts";
 import {
   activeTab,
   allTabs,
@@ -88,7 +88,7 @@ export function followShownFile(
   const { opener } = data;
   if (opener === null) return;
   const text = formatPathText(path);
-  const row = rowsOfTab(opener)?.find((each) => each.kind === "file" && formatPathText(each.path) === text);
+  const row = rowsOfTab(opener)?.find((each) => leadsToFile(each) && formatPathText(each.path) === text);
   if (row !== undefined) dispatch({ type: "setCursor", name: row.name, tabId: opener });
 }
 

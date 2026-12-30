@@ -42,6 +42,7 @@ export function toFileListRow(
     modified,
     kind: row.kind,
     ...iconOf(row, fileTypes),
+    ...(row.link === undefined ? {} : { isLink: true }),
     ...(row.childCount === undefined ? {} : { count }),
     selected: false,
     hidden: row.isHidden,

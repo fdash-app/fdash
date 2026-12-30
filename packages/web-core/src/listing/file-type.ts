@@ -8,9 +8,9 @@ import type { Row } from "./listing-view.ts";
 
 export type EntryIcon = "root" | "parent" | "folder" | "symlink" | "file" | "other";
 
-/** The generic icon of a row, by its kind. */
-export function entryIcon(row: Row): EntryIcon {
-  switch (row.kind) {
+/** The generic icon of a kind of row. */
+export function entryIcon(kind: Row["kind"]): EntryIcon {
+  switch (kind) {
     case "root":
       return "root";
     case "parent":

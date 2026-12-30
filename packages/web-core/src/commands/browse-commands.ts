@@ -4,7 +4,7 @@
  * decided here and tested without React. Cursor, selection and tab strip commands live in their
  * own modules and are listed here in the same order as before.
  */
-import { isFolder, type Row } from "../listing/listing-view.ts";
+import { leadsToFile, leadsToFolder, type Row } from "../listing/listing-view.ts";
 import { targetRows } from "../listing/target-rows.ts";
 import { activeFolder, activeTab, folderOf, otherPanel } from "../workspace/workspace-state.ts";
 import {
@@ -33,7 +33,7 @@ function downloadable(context: BrowseContext): Row | undefined {
   if (folder === undefined) return undefined;
   const targets = targetRows(folder, rows(context), context.menuScope);
   const [row] = targets;
-  return targets.length === 1 && row?.kind === "file" ? row : undefined;
+  return targets.length === 1 && row !== undefined && leadsToFile(row) ? row : undefined;
 }
 
 const SORT_ICONS = { name: "sortName", ext: "sortExt", size: "sortSize", mtime: "sortDate" } as const;
@@ -71,10 +71,10 @@ export const BROWSE_COMMANDS: readonly BrowseCommand[] = [
     run: async (context) => {
       const row = cursorRow(context);
       if (row === undefined) return;
-      // Links are opened as folders; a link to a file shows the error and the download action.
       if (row.kind === "parent") goParent(context);
-      else if (isFolder(row) || row.kind === "symlink") go(context, row.path);
-      else if (row.kind === "file") await openFile(context, row);
+      else if (leadsToFolder(row)) go(context, row.path);
+      else if (leadsToFile(row)) await openFile(context, row);
+      else if (row.kind === "symlink") context.noteDeadLink?.();
     },
   },
   {
@@ -84,11 +84,11 @@ export const BROWSE_COMMANDS: readonly BrowseCommand[] = [
     // A middle click on a folder row, or the file menu: the folder opens behind the active tab.
     isEnabled: (context) => {
       const row = cursorRow(context);
-      return row !== undefined && isFolder(row);
+      return row !== undefined && leadsToFolder(row);
     },
     run: (context) => {
       const row = cursorRow(context);
-      if (row === undefined || !isFolder(row)) return;
+      if (row === undefined || !leadsToFolder(row)) return;
       openFolderTab(context, {
         panel: context.workspace.activePanel,
         id: context.newTabId(),

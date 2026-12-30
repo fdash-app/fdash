@@ -32,7 +32,10 @@ fn link(target: Option<&str>) -> Entry {
     let target = target.map(path);
     Entry {
         kind: EntryKind::Symlink,
-        symlink: Some(Symlink { target }),
+        symlink: Some(Symlink {
+            target,
+            target_kind: None,
+        }),
         ..file(None, false)
     }
 }

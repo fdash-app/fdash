@@ -5,10 +5,15 @@
  * order is total. A folder's view starts with its parent row (`..`, owner decision 2026-12-20),
  * whatever the sort. Cursor moves, ranges and the type-to-filter narrowing work on this view.
  */
-import type { EntryDto, RootDto, VfsPathDto } from "@fdash-app/contracts";
+import type { EntryDto, LinkTargetKindDto, RootDto, VfsPathDto } from "@fdash-app/contracts";
 import type { SortSpec } from "../tab-kinds/folder/index.ts";
 import { type EntryNameDto, sameName } from "../workspace/tab-location.ts";
 import { PARENT_ROW_NAME } from "./parent-row-name.ts";
+
+export interface LinkTo {
+  readonly kind: LinkTargetKindDto;
+  readonly path: VfsPathDto;
+}
 
 /**
  * One row of a panel: an entry of a folder, a root in the roots overview, or the parent row first
@@ -24,6 +29,11 @@ export interface Row {
    */
   readonly secondary?: string | undefined;
   readonly kind: "root" | "parent" | EntryDto["kind"];
+  /**
+   * What a link leads to, and where: absent for other rows, and for a link that leads nowhere fdash can go. Shown and
+   * opened, a row behaves as this (`actsAs`); what changes or removes files takes it for its `kind`, the link.
+   */
+  readonly link?: LinkTo | undefined;
   readonly size?: number | undefined;
   readonly mtimeMs: number;
   readonly isHidden: boolean;
@@ -49,7 +59,12 @@ export function entryRows(entries: readonly EntryDto[]): readonly Row[] {
     path: entry.path,
     readOnly: false,
     ...(entry.childCount === undefined ? {} : { childCount: entry.childCount }),
+    ...linkOf(entry.symlink?.target, entry.symlink?.targetKind),
   }));
+}
+
+function linkOf(path: VfsPathDto | undefined, kind: LinkTargetKindDto | undefined): Pick<Row, "link"> {
+  return path === undefined || kind === undefined ? {} : { link: { kind, path } };
 }
 
 export function rootRows(roots: readonly RootDto[]): readonly Row[] {
@@ -110,9 +125,20 @@ export function rowText(row: Row): string {
   return row.secondary === undefined ? row.displayName : `${row.displayName} ${row.secondary}`;
 }
 
-/** Rows that open as folders: roots and directories (links are resolved by opening them). */
-export function isFolder(row: Row): boolean {
-  return row.kind === "root" || row.kind === "directory";
+/** What a row is when it is shown or opened: a link is what it leads to, where that is known. */
+export function actsAs(row: Row): Row["kind"] {
+  return row.link?.kind ?? row.kind;
+}
+
+/** Rows that open as folders: roots, directories and links to them. */
+export function leadsToFolder(row: Row): boolean {
+  const kind = actsAs(row);
+  return kind === "root" || kind === "directory";
+}
+
+/** Rows that open as files: files and links to them. */
+export function leadsToFile(row: Row): boolean {
+  return actsAs(row) === "file";
 }
 
 export interface ViewOptions {
@@ -129,7 +155,7 @@ function lastSegment(path: VfsPathDto): EntryNameDto {
 
 /** The extension shown and sorted on: after the last dot, not for folders or names like `.bashrc`. */
 export function extensionOf(entry: Row): string {
-  if (isFolder(entry)) return "";
+  if (leadsToFolder(entry)) return "";
   const dot = entry.displayName.lastIndexOf(".");
   return dot <= 0 ? "" : entry.displayName.slice(dot + 1);
 }
@@ -155,7 +181,7 @@ export function rowOrder(
   const byKey = keyComparator(sort.key, collator, rows);
   const direction = sort.dir === "asc" ? 1 : -1;
   return (a, b) => {
-    const folders = Number(isFolder(b)) - Number(isFolder(a));
+    const folders = Number(leadsToFolder(b)) - Number(leadsToFolder(a));
     if (folders !== 0) return folders;
     return direction * (byKey(a, b) || byName(a, b));
   };

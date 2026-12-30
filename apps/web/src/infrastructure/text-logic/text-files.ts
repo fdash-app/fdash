@@ -92,6 +92,8 @@ export class CoreTextFiles implements TextFiles {
     if (isAway) return undefined;
     const isRootReadOnly = root.ok && !root.value.capabilities.writable;
     const mode = entry.ok ? entry.value.mode : undefined;
+    // A link is not edited in place (ADR-0049): it is opened to be read.
+    if (entry.ok && entry.value.kind === "symlink") return true;
     // The core writes to no file that nobody has the right to write to, whoever it runs as.
     return isRootReadOnly || (mode !== undefined && (mode & ANY_MAY_WRITE) === 0);
   }

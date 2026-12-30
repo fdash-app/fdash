@@ -6,7 +6,7 @@
  */
 import type { VfsPathDto } from "@fdash-app/contracts";
 import { parentOf } from "../commands/navigation.ts";
-import { indexOfName, isFolder, type Row } from "../listing/listing-view.ts";
+import { indexOfName, leadsToFolder, type Row } from "../listing/listing-view.ts";
 import { isWithin } from "../workspace/trail.ts";
 import {
   activeTab,
@@ -108,7 +108,7 @@ function resolve(
       if (row === undefined) return resolve(context, panel);
       const highlight: DropTarget = { ...target, index };
       if (row.kind === "parent") return { dir: parentOf(location)?.location ?? null, highlight };
-      return isFolder(row) ? { dir: row.path, highlight } : resolve(context, panel);
+      return leadsToFolder(row) ? { dir: row.path, highlight } : resolve(context, panel);
     }
   }
 }

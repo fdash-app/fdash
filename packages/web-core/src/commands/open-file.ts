@@ -8,7 +8,8 @@ import { viewedFile } from "./viewer-controls.ts";
  * opens gets "Open with…", which offers Download. Tap or Enter never downloads silently.
  */
 export async function openFile(context: BrowseContext, row: Row): Promise<void> {
-  if (await context.mountFile(row.path)) return;
+  // A link to an archive opens the archive itself: the core opens no link as a folder.
+  if (await context.mountFile(row.link?.path ?? row.path)) return;
   const { viewers } = context;
   if (viewers === undefined) return;
   if (viewers.count(viewedFile(row)) > 0) viewers.view(viewedFile(row));

@@ -6,7 +6,7 @@ use fdash_contracts::{
 };
 use fdash_domain::{Entry, EntryKind};
 
-use crate::wire::{to_path_dto, to_segment_dto};
+use crate::wire::{link_target_kind_to_dto, to_path_dto, to_segment_dto};
 
 /// `None` for no entries: a part has some.
 pub(crate) fn to_listing_part(entries: &[Entry]) -> Option<ListingItemPart> {
@@ -33,8 +33,10 @@ pub(crate) fn to_listing_part(entries: &[Entry]) -> Option<ListingItemPart> {
         })
     });
     let targets = numbered(entries).filter_map(|(at, entry)| {
-        let path = to_path_dto(entry.symlink.as_ref()?.target.as_ref()?);
-        Some(ListingItemPartTargetsItem { at, path })
+        let link = entry.symlink.as_ref()?;
+        let path = to_path_dto(link.target.as_ref()?);
+        let kind = link.target_kind.and_then(link_target_kind_to_dto);
+        Some(ListingItemPartTargetsItem { at, path, kind })
     });
     let child_counts = numbered(entries).filter_map(|(at, entry)| {
         let count = entry.child_count?;
@@ -119,9 +121,10 @@ mod tests {
         let target = VfsPath::parse_text("/media/docs/a.txt").unwrap();
         link.symlink = Some(Symlink {
             target: Some(target.clone()),
+            target_kind: Some(EntryKind::File),
         });
         let mut broken = named("broken", EntryKind::Symlink);
-        broken.symlink = Some(Symlink { target: None });
+        broken.symlink = Some(Symlink::default());
         let bytes = entry(&EntryName::from_bytes(b"f\xff").unwrap(), EntryKind::Other);
         let hidden = named(".hidden", EntryKind::File);
         let entries = [folder, link, broken, bytes, hidden];

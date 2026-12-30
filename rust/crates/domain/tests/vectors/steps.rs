@@ -85,6 +85,7 @@ fn entry(json: &Json) -> Entry {
         is_hidden: flag(field(json, "isHidden")),
         symlink: option(json, "symlink").map(|link| Symlink {
             target: option(link, "target").map(path),
+            target_kind: None,
         }),
         child_count: None,
         identity: mark.identity,

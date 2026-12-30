@@ -253,7 +253,7 @@ Additional rules:
 
 ### 5.2 Entries
 
-`Entry { path: VfsPath, name, displayName, kind: "file" | "directory" | "symlink" | "other", size?, mtime, mode?, isHidden, symlinkTarget?, childCount? }`.
+`Entry { path: VfsPath, name, displayName, kind: "file" | "directory" | "symlink" | "other", size?, mtime, mode?, isHidden, symlinkTarget?, childCount? }`. A symbolic link whose target is inside the root also says what it leads to, following links to the end (file, directory or other; nothing for a broken link, a circle or a target outside the root), and the app behaves by that: it opens and sorts as its target, while copy, move, delete and rename act on the link itself (owner decision 2026-12-30).
 `childCount` is the number of direct children of a directory, present only when the provider counted it.
 Hidden means "name starts with a dot" in v1. `displayName` is the readable rendering of `name` (escaped bytes as `\xNN`); the structured `name` is what commands use.
 

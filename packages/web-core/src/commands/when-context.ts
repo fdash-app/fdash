@@ -92,7 +92,6 @@ export function whenLookup(source: WhenContextSource): WhenLookup {
 
 /** `.zip` for `a.ZIP`; `""` for a folder or a name without an extension. */
 function dottedExtension(row: Row): string {
-  if (row.kind === "directory") return "";
   const extension = extensionOf(row).toLowerCase();
   return extension === "" ? "" : `.${extension}`;
 }

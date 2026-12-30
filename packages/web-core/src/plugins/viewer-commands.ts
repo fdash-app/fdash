@@ -1,7 +1,7 @@
 import type { BrowseContext } from "../commands/browse-context.ts";
 import type { Command } from "../commands/command-registry.ts";
 import { viewedFile } from "../commands/viewer-controls.ts";
-import type { Row } from "../listing/listing-view.ts";
+import { leadsToFile, type Row } from "../listing/listing-view.ts";
 import { targetRows } from "../listing/target-rows.ts";
 import { canShowTab, leaveViewer, showTab } from "../tab-kinds/index.ts";
 import { activeFolder } from "../workspace/workspace-state.ts";
@@ -19,7 +19,7 @@ function openable(context: ViewerCommandContext, ...kinds: readonly OpenerKind[]
   const folder = activeFolder(context.workspace);
   const targets = folder === undefined ? [] : targetRows(folder, rows, context.menuScope);
   const [row] = targets;
-  if (targets.length !== 1 || row?.kind !== "file") return undefined;
+  if (targets.length !== 1 || row === undefined || !leadsToFile(row)) return undefined;
   const file = viewedFile(row);
   return kinds.some((of) => (context.viewers?.count(file, of) ?? 0) > 0) ? row : undefined;
 }

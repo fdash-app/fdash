@@ -169,6 +169,7 @@ export function useShellContext(deps: ShellContextDeps) {
           : t("panel.reloaded", { path: formatPathText(location) }),
       ),
     noteTabMove,
+    noteDeadLink: () => deps.status.post(t("panel.deadLink")),
     isWritable,
     requestAction: files.request,
     askTarget: ({ mode, items }) =>

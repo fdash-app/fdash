@@ -92,6 +92,14 @@ export abstract class FileRows {
     return this.list.getByRole("option", { name, exact: true });
   }
 
+  /** The row at a place, counted from 0 (the parent row), is named so. */
+  async expectRowAt(at: number, name: string): Promise<void> {
+    await expect(this.row(name)).toBeVisible();
+    const row = (await this.allRows.all())[at];
+    if (row === undefined) throw new Error(`The list has no row ${at}`);
+    await expect(row).toHaveAccessibleName(name);
+  }
+
   /**
    * The named rows draw their file type's own icon from a plugin (`own`, a CSS mask; OQ-7) or the
    * core's generic icon (`generic`): no plugin names their type, or it is disabled.

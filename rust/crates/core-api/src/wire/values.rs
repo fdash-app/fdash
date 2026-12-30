@@ -31,6 +31,16 @@ same_values!(pub entry_kind_to_dto, entry_kind_from_dto: EntryKind = EntryKind {
     File, Directory, Symlink, Other,
 });
 
+/// What a link leads to; never another link.
+pub fn link_target_kind_to_dto(kind: domain::EntryKind) -> Option<dto::LinkTargetKindDto> {
+    match kind {
+        domain::EntryKind::File => Some(dto::LinkTargetKindDto::File),
+        domain::EntryKind::Directory => Some(dto::LinkTargetKindDto::Directory),
+        domain::EntryKind::Other => Some(dto::LinkTargetKindDto::Other),
+        domain::EntryKind::Symlink => None,
+    }
+}
+
 same_values!(pub(super) name_charset_to_dto, name_charset_from_dto: NameCharset = NameRulesCharset {
     Posix, Windows,
 });

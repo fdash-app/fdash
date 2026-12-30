@@ -37,7 +37,9 @@ async function pluginApiShape(): Promise<ApiShape> {
   const wit = witShape(await readWitSources());
   const file = join(REPOSITORY_ROOT, "packages/contracts/src", JAVASCRIPT_FILE);
   const entry = declarationFacts(file, await readFile(file, "utf8"));
-  const schemas = new SchemaReader(contracts);
+  // A page knows its own shapes of an entry and a listing by the names the plugin API has for them.
+  const { PageEntrySchema: EntrySchema, PageListingSchema: DirectoryListingSchema } = contracts;
+  const schemas = new SchemaReader({ ...contracts, EntrySchema, DirectoryListingSchema });
   const screens = screenParts(schemas);
   const takes = {
     ...wit.takes,

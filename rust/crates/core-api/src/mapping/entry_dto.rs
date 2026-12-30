@@ -3,7 +3,7 @@
 use fdash_contracts::{DirectoryListingDto, EntryDto, EntrySymlink, RootDto};
 use fdash_domain::{DirectoryListing, Entry, Root, VfsPath};
 
-use crate::wire::{capabilities_to_dto, entry_kind_to_dto, to_path_dto};
+use crate::wire::{capabilities_to_dto, entry_kind_to_dto, link_target_kind_to_dto, to_path_dto};
 
 pub(crate) fn to_root_dto(root: &Root) -> RootDto {
     RootDto {
@@ -27,6 +27,7 @@ pub(crate) fn to_entry_dto(entry: &Entry) -> EntryDto {
         is_hidden: entry.is_hidden,
         symlink: entry.symlink.as_ref().map(|symlink| EntrySymlink {
             target: symlink.target.as_ref().map(to_path_dto),
+            target_kind: symlink.target_kind.and_then(link_target_kind_to_dto),
         }),
         child_count: entry.child_count,
     }

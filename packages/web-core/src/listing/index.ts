@@ -9,14 +9,17 @@ export { type HoldIndicator, holdIndicator, holdPending } from "./hold-indicator
 export { clickRow } from "./interaction.ts";
 export { LIST_COLUMN_REM, type ListColumnId, listColumns, type ShownColumn } from "./list-columns.ts";
 export {
+  actsAs,
   type CursorMove,
   cursorIndex,
   cursorRow,
   entryRows,
   extensionOf,
   indexOfName,
-  isFolder,
   itemCount,
+  type LinkTo,
+  leadsToFile,
+  leadsToFolder,
   moveCursor,
   nameCollator,
   nameKey,

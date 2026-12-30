@@ -2,6 +2,8 @@ import {
   type ErrorBody,
   formatPathText,
   type JobDto,
+  PageEntrySchema,
+  PageListingSchema,
   type VfsPathDto,
   type ViewState,
 } from "@fdash-app/contracts";
@@ -52,6 +54,10 @@ const DONE: FrameCallResult = { ok: true, value: null };
 /** The answer of a call that only says whether it was done. */
 const done = (result: ClientResult<unknown>): FrameCallResult => (result.ok ? DONE : answer(result));
 
+/** An answer about files as the plugin API has it: what fdash alone knows of an entry stays behind. */
+const forPage = <T>(result: ClientResult<T>, page: { parse(value: unknown): T }): FrameCallResult =>
+  answer(result.ok ? { ...result, value: page.parse(result.value) } : result);
+
 /**
  * What a plugin page's calls do (brief 8.7), on behalf of the user and always through the core:
  * the core checks access and the plugin's permission again (`file.url`). A command runs like one
@@ -64,12 +70,14 @@ export function frameCalls(deps: FrameCallDeps): FrameCalls {
     refused === null ? DONE : { ok: false, error: refused };
   return {
     listDirectory: async (path, cursor) =>
-      answer(
+      forPage(
         await client.listDirectory({
           query: { path: formatPathText(path), ...(cursor === undefined ? {} : { cursor }) },
         }),
+        PageListingSchema,
       ),
-    stat: async (path) => answer(await client.stat({ query: { path: formatPathText(path) } })),
+    stat: async (path) =>
+      forPage(await client.stat({ query: { path: formatPathText(path) } }), PageEntrySchema),
     fileUrl: async (path) => answer(await client.pluginFileUrl(pluginId, formatPathText(path))),
     textUrl: async (path) => answer(await client.pluginTextUrl(pluginId, formatPathText(path))),
     invokeCommand: async (commandId) => atOnce(shell.runOnFile(pluginId, commandId, deps.file())),

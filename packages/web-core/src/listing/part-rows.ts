@@ -1,6 +1,6 @@
 import type { EntryDto, ListingPart, VfsPathDto } from "@fdash-app/contracts";
 import type { EntryNameDto } from "../workspace/workspace-state.ts";
-import type { Row } from "./listing-view.ts";
+import type { LinkTo, Row } from "./listing-view.ts";
 
 const KINDS: Readonly<Record<string, EntryDto["kind"]>> = {
   f: "file",
@@ -20,6 +20,7 @@ class PartRow implements Row {
   readonly mtimeMs: number;
   readonly isHidden: boolean;
   readonly childCount: number | undefined;
+  readonly link: LinkTo | undefined;
 
   constructor(folder: VfsPathDto, at: number, part: ListingPart, few: FewColumns) {
     const name = part.names[at] ?? "";
@@ -31,6 +32,7 @@ class PartRow implements Row {
     this.mtimeMs = part.times[at] ?? 0;
     this.isHidden = few.hidden.has(at);
     this.childCount = few.childCounts.get(at);
+    this.link = few.links.get(at);
   }
 
   /** The same object each time: caches are keyed by it. */
@@ -49,6 +51,7 @@ interface FewColumns {
   readonly hidden: ReadonlySet<number>;
   readonly displayNames: ReadonlyMap<number, string>;
   readonly childCounts: ReadonlyMap<number, number>;
+  readonly links: ReadonlyMap<number, LinkTo>;
 }
 
 /** The rows of a part of `folder`'s listing (ADR-0057); `undefined` when its columns do not have the same length. */
@@ -60,6 +63,9 @@ export function partRows(folder: VfsPathDto, part: ListingPart): readonly Row[] 
     hidden: new Set(part.hidden),
     displayNames: new Map(part.displayNames?.map(({ at, name }) => [at, name])),
     childCounts: new Map(part.childCounts?.map(({ at, count }) => [at, count])),
+    links: new Map(
+      part.targets?.flatMap(({ at, path, kind }) => (kind ? [[at, { kind, path }] as const] : [])),
+    ),
   };
   return part.names.map((_name, at) => new PartRow(folder, at, part, few));
 }

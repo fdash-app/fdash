@@ -27,7 +27,7 @@ import { MOUSE_HOLD_SLOP_PX, RIGHT_HOLD_MENU_MS } from "../gestures/gesture-cons
 import type { FolderData } from "../tab-kinds/folder/index.ts";
 import { sameName, type WorkspaceAction } from "../workspace/workspace-state.ts";
 import { clickRow } from "./interaction.ts";
-import { isFolder, type Row, rangeNames } from "./listing-view.ts";
+import { leadsToFolder, type Row, rangeNames } from "./listing-view.ts";
 
 /** The setting "Mouse selection". */
 export type MouseSelection = "totalCommander" | "standard";
@@ -253,7 +253,7 @@ export function pointerUp(
 ): PointerStep {
   const row = release.index === null ? undefined : rows[release.index];
   if (release.button === MOUSE_BUTTON.middle) {
-    return row !== undefined && isFolder(row)
+    return row !== undefined && leadsToFolder(row)
       ? { state, intent: { kind: "openInNewTab", actions: [cursorTo(row)] } }
       : { state, intent: null };
   }

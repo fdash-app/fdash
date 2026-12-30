@@ -5,7 +5,7 @@
  * (ADR-0004, decisions-log 2026-12-22).
  */
 import type { InputMode } from "../layout/layout-policy.ts";
-import { isEntryRow, isFolder } from "../listing/listing-view.ts";
+import { isEntryRow, leadsToFolder } from "../listing/listing-view.ts";
 import { targetRows } from "../listing/target-rows.ts";
 import { activeFolder, activeTab, type PanelIndex } from "../workspace/workspace-state.ts";
 import { type BrowseContext, moveTo } from "./browse-context.ts";
@@ -35,7 +35,7 @@ export function inlineRenameOf(context: BrowseContext): InlineRename | null {
   const targets = targetRows(folder, context.rowsOf(panel) ?? [], context.menuScope).filter(isEntryRow);
   const [row] = targets;
   if (row === undefined || targets.length !== 1 || typeof row.name !== "string") return null;
-  return { panel, tabId: tab.id, name: row.name, folder: isFolder(row) };
+  return { panel, tabId: tab.id, name: row.name, folder: leadsToFolder(row) };
 }
 
 /** The cursor goes to the edited row and the list shows it, so nobody renames a file out of view. */

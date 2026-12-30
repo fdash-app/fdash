@@ -5,7 +5,7 @@
 import { type FrameNeighbours, SCREEN_LIMITS, type ScreenMessage } from "@fdash-app/contracts";
 import type { EntryNameDto } from "../workspace/workspace-state.ts";
 import { folderView } from "./folder-view.ts";
-import { nameKey, type Row, rowOrder, type ViewOptions } from "./listing-view.ts";
+import { leadsToFile, nameKey, type Row, rowOrder, type ViewOptions } from "./listing-view.ts";
 import type { ListingNarrowing } from "./narrowing.ts";
 
 export interface FileList {
@@ -35,7 +35,7 @@ function filesOf(list: FileList): Files {
   const same = known.find(({ from }) => from.narrowing === narrowing && from.opens === opens);
   if (same !== undefined) return same;
   const files = view.filter(
-    (row) => row.kind === "file" && (narrowing === null || narrowing.keeps(row)) && opens(row.displayName),
+    (row) => leadsToFile(row) && (narrowing === null || narrowing.keeps(row)) && opens(row.displayName),
   );
   const indexes = new Map(files.map((row, index) => [nameKey(row.name), index]));
   const found = { from: list, files, indexes };

@@ -91,6 +91,8 @@ export function TabList(props: TabListProps) {
     const texts = {
       readOnly: t("panel.readOnly"),
       parent: t("panel.parentRow"),
+      link: (to: "file" | "directory" | "other" | undefined) =>
+        t(to === "directory" ? "panel.linkToFolder" : to === "file" ? "panel.linkToFile" : "panel.rowLink"),
       folder: (count: number | undefined, formatted: string) =>
         count === undefined ? t("panel.rowFolder") : t("panel.rowFolderItems", { count, formatted }),
     };

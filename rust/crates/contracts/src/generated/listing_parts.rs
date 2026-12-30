@@ -3,7 +3,7 @@
 
 use crate::schema::{Bound, Field, LengthCheck, Literal, NumberCheck, OtherFields, Pattern, Schema, TaggedOption, TextCheck};
 use fdash_json::WireText;
-use super::common;
+use super::{common, entries};
 
 /// `ListingItemSchema`.
 #[derive(Debug, Clone, PartialEq)]
@@ -97,16 +97,19 @@ pub static LISTING_ITEM_PART_DISPLAY_NAMES_ITEM_SCHEMA: Schema = Schema::Object 
 pub struct ListingItemPartTargetsItem {
     pub at: u64,
     pub path: common::VfsPathDto,
+    pub kind: Option<entries::LinkTargetKindDto>,
 }
 
 wire_object!(ListingItemPartTargetsItem = LISTING_ITEM_PART_TARGETS_ITEM_SCHEMA, [], {
     required at "at",
     required path "path",
+    optional kind "kind",
 });
 
 pub static LISTING_ITEM_PART_TARGETS_ITEM_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "at", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "path", required: true, schema: &common::VFS_PATH_SCHEMA },
+    Field { name: "kind", required: false, schema: &entries::LINK_TARGET_KIND_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

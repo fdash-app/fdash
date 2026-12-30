@@ -31,6 +31,14 @@ const KINDS = new Map<string, EntryDto["kind"]>([
   ["o", "other"],
 ]);
 
+/** The `symlink` of an entry, from what a part says of its link. */
+function linkOf(
+  link: NonNullable<ListingPart["targets"]>[number] | undefined,
+): NonNullable<EntryDto["symlink"]> {
+  if (link === undefined) return {};
+  return { target: link.path, ...(link.kind === undefined ? {} : { targetKind: link.kind }) };
+}
+
 /** The entries of a part as the listing in one piece has them. */
 function entriesOf(folder: VfsPathDto, part: ListingPart): EntryDto[] {
   for (const column of [part.kinds, part.sizes, part.times, part.modes ?? part.names])
@@ -43,7 +51,7 @@ function entriesOf(folder: VfsPathDto, part: ListingPart): EntryDto[] {
     if (kind === undefined || mtimeMs === undefined) throw new Error("A column is too short");
     const size = part.sizes[index] ?? undefined;
     const mode = part.modes?.[index];
-    const target = at(part.targets, index)?.path;
+    const link = at(part.targets, index);
     const childCount = at(part.childCounts, index)?.count;
     return {
       path: { ...folder, segments: [...folder.segments, name] },
@@ -53,7 +61,7 @@ function entriesOf(folder: VfsPathDto, part: ListingPart): EntryDto[] {
       isHidden: part.hidden?.includes(index) ?? false,
       ...(size === undefined ? {} : { size }),
       ...(mode === undefined ? {} : { mode }),
-      ...(kind === "symlink" ? { symlink: target === undefined ? {} : { target } } : {}),
+      ...(kind === "symlink" ? { symlink: linkOf(link) } : {}),
       ...(childCount === undefined ? {} : { childCount }),
     };
   });

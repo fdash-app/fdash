@@ -157,7 +157,11 @@ impl Node {
                 entry.kind = EntryKind::Symlink;
                 entry.mtime_ms = *mtime_ms;
                 let target = Some(target.clone());
-                entry.symlink = Some(Symlink { target });
+                // A node does not know the tree around it, so it cannot say what the target is.
+                entry.symlink = Some(Symlink {
+                    target,
+                    target_kind: None,
+                });
             }
         }
         entry

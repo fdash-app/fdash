@@ -15,6 +15,10 @@ of a folder that still loads, and small callers.
   (`pooled_vfs.rs`), so a slow phone holds nobody up. Dropping the answer stops it. A listing whose next part nobody
   takes for 45 s is closed and fails with `CANCELLED` (`pooled_listing.rs`): Windows renames no folder above an open one. The JSON answer joins the same parts.
   An item that goes away meanwhile is left out.
+- **Links.** The target of a symbolic link is told only when it is inside the root, and with it the `kind` it leads to
+  (file, directory, other; one more look per link). A link without a `kind` leads nowhere fdash can go. web-core
+  `listing/listing-view.ts` alone says how a row behaves (`leadsToFolder`, `leadsToFile`, `actsAs`); what changes or
+  removes files takes the row's own kind. Plugin pages are not told the kind.
 - **Ports.** `BlockingVfs::open_listing` gives a `ListingReader`, `VfsProvider::list_in_parts` a stream of entries; both
   have defaults that follow the pages of `list`, which mounts use.
 - **Numbers of children** share 1.5 s over the whole listing. Counting ends with the part that brings the listing over

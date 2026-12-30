@@ -192,7 +192,8 @@ async fn check_paths(resolver: &RootResolver, plan: &Plan) -> Result<(), DomainE
     let lookups = path_checks(plan)
         .into_iter()
         .map(|(check, path)| async move {
-            let kind = kind_of(resolver, &path).await;
+            let entry = entry_of(resolver, &path).await;
+            let kind = entry.map(|entry| check.kind_of(&entry));
             check.problem(&path, kind)
         });
     let mut results = stream::iter(lookups).buffered(PATH_CHECK_CONCURRENCY);
@@ -234,16 +235,21 @@ fn path_checks(plan: &Plan) -> Vec<(PathCheck, VfsPath)> {
     checks
 }
 
-async fn kind_of(resolver: &RootResolver, path: &VfsPath) -> Result<EntryKind, DomainError> {
-    Ok(entry_of(resolver, path).await?.kind)
-}
-
 async fn entry_of(resolver: &RootResolver, path: &VfsPath) -> Result<Entry, DomainError> {
     let provider = resolver.provider(path).await?;
     provider.stat(path).await
 }
 
 impl PathCheck {
+    /// What this check takes the item for. New items go into a folder also through a link to it; an item that is to
+    /// be a folder itself is the link.
+    fn kind_of(self, entry: &Entry) -> EntryKind {
+        match self {
+            Self::Folder if entry.leads_to_folder() => EntryKind::Directory,
+            _ => entry.kind,
+        }
+    }
+
     fn problem(
         self,
         path: &VfsPath,
