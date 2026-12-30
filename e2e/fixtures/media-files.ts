@@ -1,6 +1,7 @@
 import { mkdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
+import { hideItem } from "./hide-item.ts";
 import { pdf, writePdf } from "./pdf-files.ts";
 import { WORK_ROOT } from "./work-root.ts";
 
@@ -91,6 +92,7 @@ export function writeOrderedImages(): void {
     writeFileSync(path, Buffer.concat([png(40, 30, [40, 160, 60]), Buffer.alloc(padding)]));
     const time = new Date(2024, 0, day);
     utimesSync(path, time, time);
+    if (name.startsWith(".")) hideItem(path);
   }
 }
 

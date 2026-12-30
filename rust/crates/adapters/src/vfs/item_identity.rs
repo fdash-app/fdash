@@ -26,6 +26,7 @@ mod tests {
 
     fn stats(inode: u64, created: Option<i128>) -> Stats {
         Stats {
+            is_hidden: false,
             kind: ItemKind::File,
             size: 0,
             modified: FileTime::from_ms(0),

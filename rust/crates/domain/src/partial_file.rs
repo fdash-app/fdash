@@ -3,16 +3,14 @@
 use crate::entry_name::EntryName;
 use crate::ids::{JobId, is_opaque};
 use crate::operation::OutputKind;
+use crate::own_temporary::{PARTIAL_PREFIX, UPLOAD_PREFIX};
 use crate::vfs_path::VfsPath;
-
-const PREFIX: &str = ".fdash-partial-";
-const UPLOAD_PREFIX: &str = ".fdash-upload-";
 
 /// Name of the temporary file a step writes before renaming it into place (brief 7.5). A plugin
 /// operation step writes several outputs; each gets its own `part` number.
 pub fn partial_file_name(job_id: &JobId, seq: u64, part: Option<u64>) -> EntryName {
     let part = part.map_or_else(String::new, |part| format!("-{part}"));
-    EntryName::from_valid(format!("{PREFIX}{job_id}-{seq}{part}").into_bytes())
+    EntryName::from_valid(format!("{PARTIAL_PREFIX}{job_id}-{seq}{part}").into_bytes())
 }
 
 /// True when `path` names a temporary file of job `job_id`. The supervisor deletes an announced
@@ -22,7 +20,7 @@ pub fn is_partial_file_for(path: &VfsPath, job_id: &JobId) -> bool {
     path.name()
         .and_then(EntryName::as_str)
         .and_then(|name| {
-            name.strip_prefix(PREFIX)?
+            name.strip_prefix(PARTIAL_PREFIX)?
                 .strip_prefix(job_id.as_str())?
                 .strip_prefix('-')
         })

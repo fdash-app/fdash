@@ -9,6 +9,7 @@ use crate::file_edit::Sha256Sum;
 use crate::ids::JobId;
 use crate::job::{Job, JobKind, JobStatus};
 use crate::operation::Operation;
+use crate::own_temporary::UNDO_PREFIX;
 use crate::plan::Plan;
 use crate::step_intent::ItemMark;
 
@@ -97,17 +98,15 @@ impl Operation {
     }
 }
 
-const ASIDE: &str = ".fdash-undo-";
-
 /// The name that the undo `job` gives the file of its operation `index` before it removes it. It is no temporary file of a job,
 /// because nothing else may remove it: it can hold what the user saved.
 pub fn aside_name(job: &JobId, index: usize) -> String {
-    format!("{ASIDE}{job}-{index}")
+    format!("{UNDO_PREFIX}{job}-{index}")
 }
 
 /// The undo and its operation that gave a file this name.
 pub fn aside_of(name: &EntryName) -> Option<(JobId, usize)> {
-    let (job, index) = name.as_str()?.strip_prefix(ASIDE)?.rsplit_once('-')?;
+    let (job, index) = name.as_str()?.strip_prefix(UNDO_PREFIX)?.rsplit_once('-')?;
     Some((JobId::parse(job).ok()?, index.parse().ok()?))
 }
 

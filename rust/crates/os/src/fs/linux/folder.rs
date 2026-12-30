@@ -205,6 +205,7 @@ fn stats_at(folder: BorrowedFd<'_>, name: &OsStr, flags: AtFlags) -> io::Result<
         links: found.stx_nlink.into(),
         device: makedev(found.stx_dev_major, found.stx_dev_minor),
         inode: found.stx_ino,
+        is_hidden: name.as_bytes().starts_with(b"."),
     })
 }
 

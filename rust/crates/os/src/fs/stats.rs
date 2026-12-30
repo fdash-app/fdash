@@ -30,6 +30,8 @@ pub struct Stats {
     pub device: u64,
     /// 0 where the filesystem reports none.
     pub inode: u64,
+    /// Whether the system hides the item, see [`ItemLook::is_hidden`].
+    pub is_hidden: bool,
 }
 
 /// What a listing tells about an item. Nothing in it shows whether two items are one.
@@ -40,6 +42,10 @@ pub struct ItemLook {
     pub modified: FileTime,
     /// Permission bits; 0 on Windows.
     pub mode: u32,
+    /// Whether the system hides the item. Windows says it by an attribute of the item (of a link by the link's own). Linux
+    /// says it by a name that starts with a dot, so an open item that was asked about itself, without its name, is not
+    /// hidden there.
+    pub is_hidden: bool,
 }
 
 impl Stats {
@@ -49,6 +55,7 @@ impl Stats {
             size: self.size,
             modified: self.modified,
             mode: self.mode,
+            is_hidden: self.is_hidden,
         }
     }
 

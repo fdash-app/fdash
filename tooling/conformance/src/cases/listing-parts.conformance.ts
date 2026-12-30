@@ -10,6 +10,7 @@ import {
 } from "@fdash-app/contracts";
 import { beforeAll, describe, expect, it } from "vitest";
 import { useTestedCore } from "../harness/core.ts";
+import { hideItem } from "../harness/hide-item.ts";
 import { askParts, listingItems, wholeListing } from "../harness/listing-parts.ts";
 import { change, inMedia, rawRequest, refusal } from "../harness/requests.ts";
 
@@ -28,6 +29,7 @@ describe("a listing in parts", { timeout: 60_000 }, () => {
     await writeFile(join(docs, process.platform === "win32" ? "a b.txt" : "a:b.txt"), "0123456789");
     await writeFile(join(docs, "Žluťoučký 🐎.md"), "horse");
     await writeFile(join(docs, ".hidden"), "");
+    await hideItem(join(docs, ".hidden"));
     if (process.platform !== "win32") {
       await symlink("sub", join(docs, "inside"));
       await symlink("/nowhere", join(docs, "outside"));

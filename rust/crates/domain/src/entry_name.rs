@@ -90,11 +90,6 @@ impl EntryName {
         self.as_str().is_none()
     }
 
-    /// Hidden means "name starts with a dot" in v1.
-    pub fn is_hidden(&self) -> bool {
-        self.0.starts_with(b".")
-    }
-
     /// Splits `movie.final.mkv` into `movie.final` and `.mkv`. Dotfiles have no extension.
     pub fn split_extension(&self) -> (&[u8], &[u8]) {
         let dot = self.0.iter().rposition(|byte| *byte == b'.');

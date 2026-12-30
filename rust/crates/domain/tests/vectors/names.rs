@@ -102,7 +102,9 @@ fn about(name: &EntryName) -> Json {
         ("name", some(name)),
         ("bytes", some(name.as_bytes())),
         ("escaped", some(&name.has_escaped_bytes())),
-        ("hidden", some(&name.is_hidden())),
+        // The domain has no rule of hidden names any more (the system of a disk says it). The recorded answers have the
+        // key of the former rule, that of the dot, so that their other keys are still compared.
+        ("hidden", some(&name.as_bytes().starts_with(b"."))),
         ("stem", some(&stem)),
     ])
 }

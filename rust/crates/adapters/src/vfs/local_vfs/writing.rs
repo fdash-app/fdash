@@ -4,7 +4,7 @@ use std::ffi::{OsStr, OsString};
 use std::io::ErrorKind;
 use std::path::PathBuf;
 
-use fdash_domain::{DomainError, DomainErrorCode, VfsPath};
+use fdash_domain::{DomainError, DomainErrorCode, TEMPORARY_PREFIX, VfsPath};
 use fdash_os::fs::{Folder, ItemKind};
 
 use super::super::awake_disk::DiskUse;
@@ -153,7 +153,7 @@ pub(super) fn already_exists(path: &VfsPath) -> DomainError {
 /// A fresh, unlikely name, for content that is renamed into place.
 pub(super) fn temporary_name() -> OsString {
     let id = uuid::Uuid::now_v7().as_u64_pair().1;
-    format!(".fdash-tmp-{id:016x}").into()
+    format!("{TEMPORARY_PREFIX}{id:016x}").into()
 }
 
 /// The way from the folder `from` to `to`, both below one root: up to their common folder, then down;

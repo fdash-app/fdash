@@ -255,7 +255,7 @@ Additional rules:
 
 `Entry { path: VfsPath, name, displayName, kind: "file" | "directory" | "symlink" | "other", size?, mtime, mode?, isHidden, symlinkTarget?, childCount? }`. A symbolic link whose target is inside the root also says what it leads to, following links to the end (file, directory or other; nothing for a broken link, a circle or a target outside the root), and the app behaves by that: it opens and sorts as its target, while copy, move, delete and rename act on the link itself (owner decision 2026-12-30).
 `childCount` is the number of direct children of a directory, present only when the provider counted it.
-Hidden means "name starts with a dot" in v1. `displayName` is the readable rendering of `name` (escaped bytes as `\xNN`); the structured `name` is what commands use.
+An item is hidden when its system says so: on Windows by the hidden attribute (of a link by the link's own; a leading dot says nothing there), on Linux by a name that starts with a dot. fdash's own temporary files (`.fdash-*-`) are hidden on every system. Nothing inside a mounted archive or a plugin's mount is hidden. `displayName` is the readable rendering of `name` (escaped bytes as `\xNN`); the structured `name` is what commands use.
 
 A listing is an envelope `DirectoryListing { entries, complete, cursor? }` (owner decision C5). v1 returns everything with `complete: true`; clients already request the next page with `cursor` while `complete` is false, so paginated listings of huge folders need no contract change.
 

@@ -36,12 +36,6 @@ fn rejects_what_is_no_name_as_invalid_name() {
 }
 
 #[test]
-fn treats_names_starting_with_a_dot_as_hidden() {
-    assert!(name(".git").is_hidden());
-    assert!(!name("git").is_hidden());
-}
-
-#[test]
 fn splits_a_name_into_its_stem_and_its_extension() {
     for (value, stem, extension) in [
         ("movie.final.mkv", "movie.final", ".mkv"),

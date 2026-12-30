@@ -55,7 +55,9 @@ impl PluginMountProvider {
         let is_file = info.kind == EntryKind::File;
         let is_directory = info.kind == EntryKind::Directory;
         Entry {
-            is_hidden: info.name.is_hidden(),
+            // Nothing in a mount is hidden: who opens one wants to see what is in it, and a copy of everything selected
+            // must not leave something out unseen.
+            is_hidden: false,
             path,
             kind: info.kind,
             size: info.size.filter(|_| is_file),

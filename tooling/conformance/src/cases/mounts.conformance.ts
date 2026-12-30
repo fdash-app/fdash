@@ -70,6 +70,13 @@ describe("a file opened as a folder", { timeout: 60_000 }, () => {
     expect(folder.ok).toBe(false);
   });
 
+  it("shows everything in it, also what a disk would hide", async () => {
+    await archive("dots.arc", { ".htaccess": "deny", "x.txt": "inside x" });
+    const root = await rootOf("dots.arc");
+    // Listed without `hidden`.
+    expect(await namesIn(root.path)).toEqual([".htaccess", "x.txt"]);
+  });
+
   it("gives its files to a copy", async () => {
     const root = await rootOf("a.arc");
     await mkdir(file("copied"));

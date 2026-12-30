@@ -11,6 +11,7 @@ import {
 } from "@fdash-app/contracts";
 import { beforeAll, describe, expect, it } from "vitest";
 import { useTestedCore } from "../harness/core.ts";
+import { hideItem } from "../harness/hide-item.ts";
 import { rawRequest, refusal } from "../harness/requests.ts";
 
 describe("files", () => {
@@ -34,6 +35,7 @@ describe("files", () => {
     await writeFile(join(docs, "empty"), "");
     await writeFile(join(docs, "page.html"), "<script>alert(1)</script>");
     await writeFile(join(docs, ".hidden"), "");
+    await hideItem(join(docs, ".hidden"));
   });
 
   it("answers the roots and the root of a path", async () => {

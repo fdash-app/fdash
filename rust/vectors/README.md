@@ -34,6 +34,9 @@ that decide it. The core (`crates/application/tests/use_cases/rendition_names.rs
   (`tooling/architecture/src/name-filter-vectors.test.ts`).
 - `node_state.snap`: what `packages/adapters-node/src/stored-state.test.ts` stored at the same commit.
 
+The domain has no rule of hidden names any more: the `hidden` key of the answers about names in `domain/names.jsonl` is
+that of the former rule, the dot, which the replay puts in itself to compare the other keys.
+
 ## When a rule changes on purpose
 
 1. Give the new rule an example test (`rust/crates/domain/tests/examples/`).

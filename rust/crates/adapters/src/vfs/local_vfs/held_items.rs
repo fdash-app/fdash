@@ -63,6 +63,7 @@ mod tests {
 
     fn stats(kind: ItemKind) -> Stats {
         Stats {
+            is_hidden: false,
             kind,
             size: 3,
             modified: FileTime::from_ms(1),

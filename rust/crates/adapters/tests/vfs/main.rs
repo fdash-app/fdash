@@ -14,6 +14,7 @@ mod file_time;
 mod folder;
 #[cfg(windows)]
 mod held_files;
+mod hidden;
 mod item_identity;
 mod links;
 mod listing;

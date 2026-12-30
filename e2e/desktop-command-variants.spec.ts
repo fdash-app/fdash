@@ -1,5 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { hideItem } from "./fixtures/hide-item.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
@@ -11,6 +12,7 @@ import { FdashApp } from "./pages/fdash-app.ts";
  */
 test("the action bar names the hidden-files toggle by what it does now", async ({ page }) => {
   writeFileSync(join(WORK_ROOT, "src", ".secret"), "S");
+  hideItem(join(WORK_ROOT, "src", ".secret"));
   const app = new FdashApp(page);
   await app.resizeTo(820);
   await app.openSingle();

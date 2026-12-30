@@ -40,6 +40,16 @@ impl TestFolder {
         fs::write(file, content).unwrap();
     }
 
+    /// Marks an item as hidden where the system says it by a mark (Windows). Elsewhere a name that starts with a dot
+    /// says it.
+    pub(crate) fn hide(&self, path: &str) {
+        if cfg!(windows) {
+            let mut attrib = std::process::Command::new("attrib");
+            let done = attrib.arg("+h").arg(self.path(path)).output().unwrap();
+            assert!(done.status.success(), "{path}");
+        }
+    }
+
     pub(crate) fn folder(&self, path: &str) {
         fs::create_dir_all(self.path(path)).unwrap();
     }

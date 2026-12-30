@@ -19,6 +19,10 @@ of a folder that still loads, and small callers.
   (file, directory, other; one more look per link). A link without a `kind` leads nowhere fdash can go. web-core
   `listing/listing-view.ts` alone says how a row behaves (`leadsToFolder`, `leadsToFile`, `actsAs`); what changes or
   removes files takes the row's own kind. Plugin pages are not told the kind.
+- **Hidden.** The system's part of `fdash-os` says it in `ItemLook` (Windows: the hidden attribute, read with the rest
+  of the look; Linux: a name that starts with a dot); `LocalVfs` passes it on and adds fdash's own temporary names
+  (domain `is_own_temporary_name`). Nothing marks those on disk: the mark would stay on the final file. Mounts have no
+  hidden entries, so that "Select all" and a copy leave nothing out of an archive unseen.
 - **Ports.** `BlockingVfs::open_listing` gives a `ListingReader`, `VfsProvider::list_in_parts` a stream of entries; both
   have defaults that follow the pages of `list`, which mounts use.
 - **Numbers of children** share 1.5 s over the whole listing. Counting ends with the part that brings the listing over

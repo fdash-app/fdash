@@ -124,7 +124,10 @@ impl Node {
     /// The entry of this item at `path`, without its identity.
     pub(super) fn entry(&self, path: VfsPath) -> Entry {
         let mut entry = Entry {
-            is_hidden: path.name().is_some_and(EntryName::is_hidden),
+            // As a disk of Linux says it.
+            is_hidden: path
+                .name()
+                .is_some_and(|name| name.as_bytes().starts_with(b".")),
             path,
             kind: EntryKind::Directory,
             size: None,

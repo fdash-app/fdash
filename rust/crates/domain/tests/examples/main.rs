@@ -17,6 +17,7 @@ mod job_step;
 mod mount;
 mod name_filter;
 mod name_rules;
+mod own_temporary;
 mod partial_file;
 mod plan;
 mod plan_builder;

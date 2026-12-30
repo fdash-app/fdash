@@ -4,7 +4,7 @@ use std::ffi::{OsStr, OsString};
 use std::io::{self, ErrorKind};
 use std::path::Path;
 
-use fdash_domain::{NameCharset, NameRules, RootCapabilities};
+use fdash_domain::{NameCharset, NameRules, PROBE_PREFIX, RootCapabilities};
 use fdash_os::fs::{Folder, ItemKind, Root};
 
 use super::remove_tree::remove_tree;
@@ -52,7 +52,7 @@ fn probe_by_writing(path: &Path, found: &mut RootCapabilities) -> io::Result<()>
         io::Error::from(ErrorKind::NotFound)
     })?;
     let id = uuid::Uuid::now_v7().as_u64_pair().1;
-    let name = OsString::from(format!(".fdash-probe-{id:016x}"));
+    let name = OsString::from(format!("{PROBE_PREFIX}{id:016x}"));
     root.make_folder(&name)?;
     if let Ok(probe) = root.folder(&name) {
         probe_folder(&probe, found);

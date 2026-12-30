@@ -48,6 +48,6 @@
       "entry": ["src/infrastructure/service-worker/service-worker.ts"]
     }
   },
-  "ignoreBinaries": ["cargo-about", "dpkg-deb", "rustc"],
+  "ignoreBinaries": ["attrib", "cargo-about", "dpkg-deb", "rustc"],
   "ignore": ["spikes/**", "packages/contracts/api/plugin/**/*.js"]
 }

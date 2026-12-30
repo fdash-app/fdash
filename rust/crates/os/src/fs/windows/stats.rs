@@ -9,10 +9,10 @@ use std::path::Path;
 use windows_sys::Wdk::Storage::FileSystem::FILE_STAT_INFORMATION;
 use windows_sys::Win32::Foundation::{ERROR_INVALID_PARAMETER, FILETIME};
 use windows_sys::Win32::Storage::FileSystem::{
-    BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_REPARSE_POINT,
-    FILE_ATTRIBUTE_TAG_INFO, FILE_BASIC_INFO, FILE_TYPE_DISK, FileAttributeTagInfo, FileBasicInfo,
-    FindClose, FindFirstFileW, GetFileInformationByHandle, GetFileInformationByHandleEx,
-    GetFileType, WIN32_FIND_DATAW,
+    BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_HIDDEN,
+    FILE_ATTRIBUTE_REPARSE_POINT, FILE_ATTRIBUTE_TAG_INFO, FILE_BASIC_INFO, FILE_TYPE_DISK,
+    FileAttributeTagInfo, FileBasicInfo, FindClose, FindFirstFileW, GetFileInformationByHandle,
+    GetFileInformationByHandleEx, GetFileType, WIN32_FIND_DATAW,
 };
 
 use crate::fs::{FileTime, ItemKind, ItemLook, Stats};
@@ -52,6 +52,7 @@ pub(in crate::fs) fn stats_of_open(item: &impl AsRawHandle) -> io::Result<Stats>
         links: found.nNumberOfLinks.into(),
         device: found.dwVolumeSerialNumber.into(),
         inode: joined(found.nFileIndexHigh, found.nFileIndexLow),
+        is_hidden: is_hidden(found.dwFileAttributes),
     })
 }
 
@@ -63,6 +64,7 @@ pub(super) fn look_of(found: &FILE_STAT_INFORMATION) -> Option<ItemLook> {
         size: found.EndOfFile.cast_unsigned(),
         modified: time_of(found.LastWriteTime),
         mode: 0,
+        is_hidden: is_hidden(found.FileAttributes),
     })
 }
 
@@ -90,6 +92,7 @@ pub(super) fn stats_from_folder(folder: &Path, name: &OsStr) -> io::Result<Stats
         links: 1,
         device: 0,
         inode: 0,
+        is_hidden: is_hidden(found.dwFileAttributes),
     })
 }
 
@@ -100,6 +103,10 @@ fn is_link(tag: u32) -> bool {
         tag,
         IO_REPARSE_TAG_MOUNT_POINT | IO_REPARSE_TAG_SYMLINK | IO_REPARSE_TAG_APPEXECLINK
     )
+}
+
+fn is_hidden(attributes: u32) -> bool {
+    attributes & FILE_ATTRIBUTE_HIDDEN != 0
 }
 
 fn kind_of(attributes: u32, tag: u32) -> ItemKind {
@@ -149,6 +156,7 @@ fn not_on_a_disk() -> Stats {
         links: 1,
         device: 0,
         inode: 0,
+        is_hidden: false,
     }
 }
 

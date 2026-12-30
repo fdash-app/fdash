@@ -8,6 +8,7 @@ import {
   buildScreensPlugin,
 } from "../../tooling/sample-screens/build.mjs";
 import { writeNotesPlugin } from "./direct-plugin.ts";
+import { hideItem } from "./hide-item.ts";
 import { writeNewCommandPlugin } from "./new-command-plugin.ts";
 import { writePageApiPlugin } from "./page-api-plugin.ts";
 import { writeReleasedScreens } from "./released-screens.ts";
@@ -48,6 +49,7 @@ file("b2.txt", "two");
 file("b10.txt", "ten");
 file(COLON_NAME, "colon");
 file(".hidden", "hidden");
+hideItem(join(root, ".hidden"));
 writeFileSync(Buffer.concat([Buffer.from(`${root}/`), RAW_NAME]), "bytes");
 // Making a symlink needs special rights on Windows; an ordinary file takes its place there.
 if (process.platform === "win32") file("link to readme", "fdash end-to-end fixture\n");

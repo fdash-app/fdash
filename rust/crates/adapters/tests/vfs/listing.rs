@@ -39,6 +39,7 @@ impl Clock for TickingClock {
 fn lists_a_folder_with_kinds_sizes_and_hidden_flags_in_a_stable_order() {
     let folder = TestFolder::new();
     folder.file("root/.hidden", "");
+    folder.hide("root/.hidden");
     folder.file("root/Movie.mkv", "0123456789");
     let vfs = folder.root();
     let entries = list(&vfs, "/media");

@@ -246,6 +246,16 @@ fn browses_and_reads_an_archive_through_the_plugin_read_only() {
 }
 
 #[test]
+fn nothing_in_an_archive_is_hidden() {
+    let test = setup();
+    test.media
+        .seed_file("/a.zip", r#"{".htaccess": "deny", "x.txt": "inside"}"#);
+    let entries = test.list().unwrap().entries;
+    let hidden: Vec<_> = entries.iter().map(|entry| entry.is_hidden).collect();
+    assert_eq!(hidden, [false, false]);
+}
+
+#[test]
 fn opens_the_mount_again_when_the_plugin_host_was_restarted() {
     let test = setup();
     assert_eq!(test.names().len(), 2);

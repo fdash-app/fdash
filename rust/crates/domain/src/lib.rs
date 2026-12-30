@@ -26,6 +26,7 @@ mod mount;
 mod name_filter;
 mod name_rules;
 mod operation;
+mod own_temporary;
 mod partial_file;
 mod path_key;
 mod path_text;
@@ -82,6 +83,7 @@ pub use name_rules::{
     NameCharset, NameProblem, NameRules, is_windows_device_name, name_problem, safe_name,
 };
 pub use operation::{Operation, OperationType, OutputKind, PluginOperation};
+pub use own_temporary::{PROBE_PREFIX, TEMPORARY_PREFIX, is_own_temporary_name};
 pub use partial_file::{
     is_partial_file_for, is_partial_location_allowed, is_upload_temp_file_name, partial_file_name,
     upload_temp_file_name,

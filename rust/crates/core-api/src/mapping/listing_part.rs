@@ -83,7 +83,7 @@ mod tests {
 
     fn entry(name: &EntryName, kind: EntryKind) -> Entry {
         Entry {
-            is_hidden: name.is_hidden(),
+            is_hidden: false,
             path: VfsPath::parse_text("/media/docs").unwrap().child(name),
             kind,
             size: (kind == EntryKind::File).then_some(5),
@@ -126,7 +126,8 @@ mod tests {
         let mut broken = named("broken", EntryKind::Symlink);
         broken.symlink = Some(Symlink::default());
         let bytes = entry(&EntryName::from_bytes(b"f\xff").unwrap(), EntryKind::Other);
-        let hidden = named(".hidden", EntryKind::File);
+        let mut hidden = named(".hidden", EntryKind::File);
+        hidden.is_hidden = true;
         let entries = [folder, link, broken, bytes, hidden];
         let part = to_listing_part(&entries).unwrap();
 

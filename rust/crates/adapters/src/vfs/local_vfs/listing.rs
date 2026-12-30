@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use fdash_application::ports::{CancelSignal, ListOptions, ListingReader};
 use fdash_domain::{
     DirectoryListing, DomainError, DomainErrorCode, Entry, EntryKind, EntryName, Symlink, VfsPath,
+    is_own_temporary_name,
 };
 use fdash_os::fs::{ItemKind, ItemLook, ItemLooks, Root, Stats};
 
@@ -178,7 +179,10 @@ impl LocalVfs {
                 .capabilities
                 .supports_posix_permissions
                 .then_some(look.mode),
-            is_hidden: path.name().is_some_and(EntryName::is_hidden),
+            // A root has no name and is never hidden, whatever its disk says of it.
+            is_hidden: path
+                .name()
+                .is_some_and(|name| look.is_hidden || is_own_temporary_name(name)),
             symlink,
             child_count: None,
             identity: None,

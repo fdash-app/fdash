@@ -30,6 +30,8 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 - The titles of the columns of a file list stand over what is in the columns, also in a list with a scrollbar; before they stood a little to the right.
 - A new file that a plugin writes is on the disk before its job ends, so a power cut right after it does not lose the file.
+- On Windows, hidden files and folders are those that Windows marks as hidden, as in the Explorer (AppData among them); a name that starts with a dot no longer hides an item there.
+- Inside an opened archive nothing is hidden, also files whose names start with a dot.
 - A plugin that crashed for the third time could be started once more while fdash was still switching it off.
 
 ## 0.15.0 - 2026-12-29
