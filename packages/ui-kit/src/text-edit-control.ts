@@ -27,6 +27,19 @@ export interface TextEditEvents {
  */
 const MOST_TYPED_LINES = 100;
 
+/** How many times a text was drawn anew, in any area. */
+let drawings = 0;
+
+/**
+ * To be called before all lines of an area are made again. Chromium looks the style of each new line up among those of all lines before,
+ * also of ones that are gone, until it cleans up: 18,000 lines took 2 to 11 s, longer each time. A property that nothing else uses, with
+ * another value each time, makes it a new style to look up, and it takes under 2 s always.
+ */
+function drawAnew(area: HTMLTextAreaElement): void {
+  drawings += 1;
+  area.style.setProperty("--drawing", String(drawings));
+}
+
 /** What a text area does that is edited: what it tells of inputs, and how another text gets into it. */
 export class TextEditControl {
   readonly #area: HTMLTextAreaElement;
@@ -44,6 +57,7 @@ export class TextEditControl {
   constructor(area: HTMLTextAreaElement, text: string) {
     this.#area = area;
     if (area.value === text) return;
+    drawAnew(area);
     area.value = text;
     area.setSelectionRange(0, 0);
   }
@@ -161,7 +175,10 @@ export class TextEditControl {
       this.#put(text.slice(start, text.length - end), start, before.length - end);
       this.#isShowing = false;
       // Whatever the browser made of it.
-      if (area.value !== text) area.value = text;
+      if (area.value !== text) {
+        drawAnew(area);
+        area.value = text;
+      }
     }
     this.reveal(selection);
   }
@@ -196,6 +213,7 @@ export class TextEditControl {
       area.setSelectionRange(from, to);
       if (this.#typeInBrowser(text)) return;
     }
+    drawAnew(area);
     area.setRangeText(text, from, to, "preserve");
   }
 

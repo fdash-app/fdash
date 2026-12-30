@@ -77,6 +77,18 @@ describe("TextEditArea", () => {
     expect(area.value).toBe("one\ntwo");
   });
 
+  it("draws a long change as a new style each time, or the browser takes seconds for its lines", () => {
+    const { area, handle } = draw();
+    const drawing = () => area.style.getPropertyValue("--drawing");
+    const seen = [drawing()];
+    for (const text of ["x\n".repeat(500), "one\ntwo"]) {
+      handle.show(text, { from: 0, to: 0 });
+      expect(area.value).toBe(text);
+      seen.push(drawing());
+    }
+    expect(new Set(seen).size).toBe(3);
+  });
+
   it("writes a tab with Tab, and leaves Shift+Tab to the browser", () => {
     const { area, onInput } = draw();
     area.setSelectionRange(0, 3);

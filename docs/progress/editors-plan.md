@@ -93,6 +93,7 @@ Opening, and the median time from a key to the painted letter, in ms:
 
 - A long text that is opened again soon takes longer each time, until the browser cleans up: Chromium does so with a bare text area on an empty page too (256 KiB: 124, 469, 809, ... ms). Going back to a text that is still open takes 9 to 13 ms.
 - The mark of a found place, 256 KiB of 5,000 lines, medians of 25 without it / with it: a key 2.0 / 2.0 ms and with find open 3.0 / 3.0 ms, the next place 9.0 / 11.0 ms; with the processor slowed four times 13 / 12, 14 / 13 and 44 / 44 ms.
+- Replace all, undo, redo and undo again, in ms, before and with `--drawing` (decisions log): 64 KiB of short lines 71, 231, 321, 404 and 65, 70, 63, 64; 256 KiB 545, 2,802, 4,210, 5,670 and 478, 479, 486, 481; 18,000 lines with 20,000 places 1,336, 8,018, 12,510, 1,369 and 1,522, 1,243, 1,235, 1,241. A few very long lines take 20 to 70 in all. With the processor slowed four times 256 KiB takes 3 s and 18,000 lines 8 s for each: the browser's work for so many lines.
 - Not measured: Safari, Firefox, a real phone.
 
 ## Step 5: Edit (F4)
