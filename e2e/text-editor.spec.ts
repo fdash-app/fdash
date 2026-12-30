@@ -5,6 +5,7 @@ import {
   deleteEdited,
   expectKept,
   expectNothingKept,
+  expectWhole,
   keepTyped,
   readEdited,
   writeEdited,
@@ -61,7 +62,7 @@ async function closeTab(app: FdashApp, text: TextEditorPage, saved = false): Pro
 }
 
 const button = (text: TextEditorPage, name: string) => text.button(name);
-const expectFile = (content: string) => expect.poll(() => readEdited(FILE)).toBe(content);
+const expectFile = (content: string) => expectWhole(() => readEdited(FILE), content);
 
 test("what is typed is said to be changed, and Save writes it without the menu", async ({
   page,

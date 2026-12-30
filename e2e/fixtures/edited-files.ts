@@ -50,7 +50,7 @@ async function keptText(request: APIRequestContext): Promise<string | undefined>
 
 /** The core keeps this text, which is not in the file yet. */
 export const expectKept = (request: APIRequestContext, text: string): Promise<void> =>
-  expect.poll(() => keptText(request)).toBe(text);
+  expectWhole(() => keptText(request), text);
 
 export const expectNothingKept = (request: APIRequestContext): Promise<void> =>
   expect.poll(async () => (await keptFiles(request)).length).toBe(0);
@@ -81,4 +81,22 @@ export async function keepTyped(
     },
   });
   expect(response.ok(), await response.text()).toBe(true);
+}
+
+/**
+ * Waits until `read` gives `text`, and else says where they differ first. A poll that compares the texts themselves writes their whole
+ * difference down after each try, which takes longer than all its time for thousands of lines, so it would try only once.
+ */
+export const expectWhole = (
+  read: () => Promise<string | undefined> | string | undefined,
+  text: string,
+): Promise<void> => expect.poll(async () => firstDifference(await read(), text)).toBe("none");
+
+function firstDifference(is: string | undefined, text: string): string {
+  if (is === text) return "none";
+  if (is === undefined) return "there is no text";
+  let at = 0;
+  while (at < is.length && is[at] === text[at]) at++;
+  const part = (whole: string) => JSON.stringify(whole.slice(at, at + 80));
+  return `at ${at} of ${is.length}: ${part(is)} instead of ${part(text)} (of ${text.length})`;
 }
