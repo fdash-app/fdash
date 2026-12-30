@@ -370,6 +370,51 @@ test("a file of 256 KiB is edited, and one byte more is only read", async ({ pag
 
 const openReplace = (text: TextEditorPage) => text.openReplace(isPhone() ? "switch" : "keys");
 
+async function openViewer(app: FdashApp): Promise<void> {
+  if (isPhone()) {
+    await app.openSingle("/");
+    await app.single.goTo("/work/lines");
+    await app.single.tapRow(FILE);
+    return;
+  }
+  await app.open("/");
+  await app.left.goTo("/work/lines");
+  await app.left.expectFocused();
+  await app.left.cursorTo(FILE);
+  await app.left.list.press("F3");
+}
+
+async function editInPlaceOfViewer(app: FdashApp): Promise<void> {
+  if (isPhone()) {
+    await app.single.longPressTab(FILE);
+    await app.menus.choose(`Tab ${FILE}`, "Open with…");
+    await app.viewers.choose(FILE, "Text editor");
+    return;
+  }
+  await app.left.cursorTo(FILE);
+  await app.left.list.press("F4");
+}
+
+test("a search shows the first match while it is typed and Enter goes to the second, as in the viewer", async ({
+  page,
+}) => {
+  writeEdited(FILE, "one two one\n");
+  const app = new FdashApp(page);
+  const text = new TextEditorPage(page, FILE);
+  const search = async () => {
+    await text.openFind();
+    await text.typeFind("one");
+    await expect(text.screen.root).toContainText("1 of 2");
+    await text.find();
+    await expect(text.screen.root).toContainText("2 of 2");
+  };
+  await openViewer(app);
+  await search();
+  await editInPlaceOfViewer(app);
+  await text.expectEditable("one two one\n");
+  await search();
+});
+
 test("the marked match is replaced, then all of them, which one undo takes back", async ({
   page,
   request,
@@ -433,18 +478,15 @@ test("20,000 matches in the largest file are replaced, saved and taken back in o
   await expect(button(text, "Undo")).toBeDisabled();
 });
 
-/** A phone keeps its tabs: the page opens with the one of the editor. */
-async function openBeside(other: Page): Promise<void> {
-  if (isPhone()) await other.goto("/");
-  else await openEditor(other, "/work/lines", FILE);
-}
-
-test("what another window edits cannot be replaced in this one", async ({ page, context }) => {
+test("what another window edits cannot be replaced in this one", async ({ page, browser, request }) => {
   const { text } = await edit(page);
   await text.type("X", 0);
-  await text.rest();
-  const other = await context.newPage();
-  await openBeside(other);
+  // Until the core has it, another window would find nothing that is edited.
+  await expectKept(request, "Xone\ntwo\n");
+  // With tabs of its own: a window of the same browser would open with those that happen to be stored by now.
+  const beside = await browser.newContext();
+  const other = await beside.newPage();
+  await openEditor(other, "/work/lines", FILE);
   const there = new TextEditorPage(other, FILE);
   await there.expectReadOnly();
   await openReplace(there);
@@ -452,4 +494,5 @@ test("what another window edits cannot be replaced in this one", async ({ page, 
   await there.replaceWith.fill("1");
   await expect(there.replace).toBeDisabled();
   await expect(there.replaceAll).toBeDisabled();
+  await beside.close();
 });

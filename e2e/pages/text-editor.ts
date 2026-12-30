@@ -98,6 +98,11 @@ export class TextEditorPage extends EditedText {
     await expect(this.#find).toBeHidden();
   }
 
+  /** Types it letter by letter and leaves Enter to the caller. */
+  async typeFind(text: string): Promise<void> {
+    await this.#find.pressSequentially(text);
+  }
+
   /** Looks for a text, or for the next place of it; the focus stays in the field. */
   async find(text?: string): Promise<void> {
     if (text !== undefined) await this.#find.fill(text);

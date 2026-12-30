@@ -15,7 +15,10 @@ async function view(app: FdashApp, page: Page, file: string): Promise<LargeText>
   await app.left.click(file);
   await app.left.list.press("F3");
   await app.viewers.expectOpen(file, "Text viewer");
-  return new LargeText(page, file);
+  const text = new LargeText(page, file);
+  // The viewer is there before its text is read: until then there is nothing to select.
+  await expect(text.text).not.toBeEmpty();
+  return text;
 }
 
 async function openTexts(page: Page): Promise<FdashApp> {
