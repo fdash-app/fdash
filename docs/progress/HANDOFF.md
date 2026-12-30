@@ -59,7 +59,7 @@ The numbers 0054 and 0059 of ADRs are taken by these branches: a new ADR gets an
 - On GitHub: `backup/dev-before-squash`, `backup/rust-core-before-squash`, `backup/dev-before-final-squash`, `backup/dev-before-release-squash`. Hashes in old reviews, plans and logs are found only there.
 - Local: every other `backup/*`.
 
-`ci/*` on GitHub only start CI. `rust-core` and `feat/viewer-tabs` there are older states of what `dev` has.
+`ci/*` on GitHub only start CI. `rust-core` there is an older state of what `dev` has.
 
 ## The native app
 
