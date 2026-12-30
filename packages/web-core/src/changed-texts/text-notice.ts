@@ -29,6 +29,8 @@ export type TextNotice =
   /** What is typed is only in this page: fdash is not reached, or refuses it (`why`). */
   | { readonly is: "notKept"; readonly why?: string | undefined }
   | { readonly is: "notSaved"; readonly reason: NotSavedReasonDto; readonly why?: string | undefined }
+  /** The file has unsaved changes of an editor that does not show it as text. */
+  | { readonly is: "ofBytes" }
   /** There is no such file to open. */
   | { readonly is: "notThere" }
   /** The file is not there any more. `canSave`: a save makes it again, as the core has its changes. */
@@ -46,6 +48,7 @@ const ACTS: Readonly<Record<TextNotice["is"], readonly NoticeAct[]>> = {
   tooLong: [],
   notKept: ["retry"],
   notSaved: ["save"],
+  ofBytes: ["retry"],
   notThere: ["retry"],
   gone: ["retry"],
 };

@@ -17,7 +17,7 @@ pub struct ChangedFile {
     /// The plugin whose editor began.
     pub plugin_id: String,
     /// That of the original.
-    pub encoding: TextEncoding,
+    pub encoding: Option<TextEncoding>,
     pub original: KeptOriginal,
     /// The number of the last step, that of the original when there is none.
     pub last_step: u64,

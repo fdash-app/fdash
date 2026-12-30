@@ -36,6 +36,8 @@ export class TextStanding {
   notSaved: { readonly reason: NotSavedReasonDto; readonly why?: string } | undefined;
   /** The file is not on the disk any more. */
   isGone = false;
+  /** The changes that are kept of the file are those of an editor of bytes, which nobody reads as text. */
+  isOfBytes = false;
   /** The logic threw, and is of no use any more. */
   isBroken = false;
   /** The user gave the text up, which is done as soon as the core says so. Until then nothing can be typed. */
@@ -96,6 +98,7 @@ export class TextStanding {
 
   /** The most important thing there is to say. `isAway`: the core was not reached for a while. */
   notice(isAway: boolean): TextNotice | undefined {
+    if (this.state === "failed" && this.isOfBytes) return { is: "ofBytes" };
     if (this.state === "failed" && this.isGone) return { is: "notThere" };
     if (this.state === "failed") return { is: "notOpened", why: this.trouble?.why };
     if (this.state === "tooLarge") return { is: "tooLarge" };

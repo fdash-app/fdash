@@ -61,8 +61,11 @@ export const ChangedFileSchema = z.object({
   path: VfsPathSchema,
   /** The plugin whose editor began. */
   plugin: PluginSchema,
-  /** That of the original. The text has the one of the last step that names another. */
-  encoding: TextEncodingSchema,
+  /**
+   * How an editor of text reads the original; the text has the encoding of the last step that names another. Without one the changes are
+   * those of bytes, which nobody reads as text. fdash keeps it for the editor and does nothing by it.
+   */
+  encoding: TextEncodingSchema.optional(),
   /** What the steps begin from: the file as it was opened, or as it was saved last. */
   original: z.object({
     sha256: DigestSchema,
@@ -97,8 +100,8 @@ export const KeepChangedFileRequestSchema = z.object({
   view: IdSchema,
   /** Of the file as the page has it, which the steps begin from. */
   original: DigestSchema,
-  /** That of the original. */
-  encoding: TextEncodingSchema,
+  /** That of the original; without one its bytes are not read as text. */
+  encoding: TextEncodingSchema.optional(),
   steps: StepsSchema.min(1),
   /**
    * The kept file that this one takes the place of, in one go: a text that stays although somebody else changed the file ("Keep my text"),

@@ -122,7 +122,7 @@ export class FakeChangedFiles {
           id: this.#id("c"),
           path,
           plugin,
-          encoding,
+          ...(encoding === undefined ? {} : { encoding }),
           original: { sha256: original, size: from.length, step: base },
           lastStep: base,
           size: from.length,

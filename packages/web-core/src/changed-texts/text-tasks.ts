@@ -181,6 +181,11 @@ export class TextTasks {
       return undefined;
     }
     const { id } = file;
+    if (file.encoding === undefined) {
+      // Not this view's to go on with, nor to discard.
+      await this.#fail({ is: "taken", id }, () => (now.isOfBytes = true));
+      return undefined;
+    }
     if (this.#isOwn(file.claim.view) && !now.isTaken) {
       if (!isInUse) {
         now.watched = { file, isElsewhere: false };
@@ -229,7 +234,7 @@ export class TextTasks {
     const now = this.#now;
     return this.#replace(instead, () => {
       [now.state, now.watched, now.trouble] = ["failed", undefined, { why: undefined }];
-      now.isGone = false;
+      [now.isGone, now.isOfBytes] = [false, false];
       why();
       return false;
     });

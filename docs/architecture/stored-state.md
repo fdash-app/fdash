@@ -57,7 +57,7 @@ history): one row of values by name for a plugin, user, screen and kind of devic
 plugin's key-value store, and goes with the plugin's data when that is deleted
 ([Described screens](described-screens.md), "State and what is remembered").
 
-**Unsaved changes of editors** (ADR-0061) are in SQLite (`SqliteChangedFileStore`, schema version 15, which keeps the history): `changed_files` (one row for a user and
+**Unsaved changes of editors** (ADR-0061) are in SQLite (`SqliteChangedFileStore`, schema version 16; 15 had an encoding for every file; both keep the history): `changed_files` (one row for a user and
 a path: the claim, the numbers, a save that has not ended), `changed_file_originals` (the bytes the steps begin from) and `changed_file_steps`. How they are kept and saved: [Changed files](changed-files.md). They hold what
 the user typed, so:
 

@@ -64,6 +64,8 @@ fdash asks "Unsaved changes from yesterday 18:20: Continue or Discard". Unsaved 
 - **The kept text goes only when the disk keeps the file.** The job syncs the file and its folder before its step is `done`; without that record the core does it before it takes a file with the text for saved. If the disk does not confirm it, the text stays.
 - **The encoding belongs to a step.** The kept file has the encoding of its original, and a step names another one when the text has it from there on ("Change to UTF-8", and its undo). So an undo after a reload brings back
   the bytes together with the way to read them, and the original can be read too. A save gives the original the encoding of the saved step.
+- **What is kept is bytes; the encoding is a note of an editor of text.** It is optional, so an editor of bytes keeps, saves and undoes with the same requests and invents nothing. The core reads nothing with it. The text element always sends it and does not go on with
+  a record that has none.
 - **An undo or a redo that is not the next one of the kept steps is taken.** After a save the kept list begins at the saved text, while the undo of the open page reaches further back. Such a step
   carries the bytes that come back, so the text is right, and the core has no reason to refuse it; a refusal would lose what the user did from then on. Only the undo after a reload is shorter for it. What the core does
   refuse is a gap in the numbers and another step with a number that is kept, as passing over either would lose something without a word.

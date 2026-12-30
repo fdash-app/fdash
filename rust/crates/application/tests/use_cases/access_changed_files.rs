@@ -26,7 +26,7 @@ probe!(KeepChangedFile, |it, owner| {
         plugin_id: PLUGIN.to_owned(),
         view: "view".to_owned(),
         original: sha256(b"a"),
-        encoding: TextEncoding::Utf8,
+        encoding: Some(TextEncoding::Utf8),
         steps: vec![typed(1, 1, "b").into()],
         replaces: None,
     };

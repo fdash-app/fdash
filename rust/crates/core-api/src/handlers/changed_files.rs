@@ -35,7 +35,7 @@ pub(super) async fn keep(api: &Context, mut input: Input) -> Handled {
         plugin_id: request.plugin,
         view: request.view,
         original,
-        encoding: text_encoding_from_dto(request.encoding),
+        encoding: request.encoding.map(text_encoding_from_dto),
         steps: steps_from_dto(request.steps)?,
         replaces: replaces.transpose()?,
     };

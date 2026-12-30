@@ -16,7 +16,8 @@ plugin, the browser or the server. The user's file changes only by the job of a 
 **Keeping.** `POST /changed-files` brings the first steps and the SHA-256 of the file as the page has it. The core reads the file once and refuses when it is another one. A user has one record of
 a path. Steps have numbers without a gap: one that is kept already is passed over when it is the same and refused when it is another, so a page whose connection broke sends its batch again. A batch is taken whole or not at
 all, and it is on the disk when the answer comes. The number goes on over saves, and `original.step` says which steps the original has.
-The file has the encoding of its original; a step names another one when the text has it from there on, and a save gives the original that of the saved step.
+All of that is about bytes. An editor of text also says the `encoding` of the original; a step names another one when the text has it from there on, and a save gives the original that of the saved step. The core keeps and returns it and does nothing by it, except
+that a first request which is sent twice has to be the same in it, too. A record without one is that of an editor of bytes: `ui.textEdit` says so and leaves it alone.
 
 **The claim.** One view may change the file. `POST .../claim` gives the claim to another one; every request of the first is refused from then on (`claimed`). Another user sees nothing of the record (`NOT_FOUND`).
 

@@ -65,10 +65,14 @@ pub(crate) fn text_after(base: u64, text: &KeptText, up_to: u64) -> Result<Chang
     Ok(changes)
 }
 
-/// The encoding of the text up to a step.
-pub(crate) fn encoding_after(file: &ChangedFile, text: &KeptText, up_to: u64) -> TextEncoding {
+/// The encoding of the text up to a step; `None` when the bytes are not read as text.
+pub(crate) fn encoding_after(
+    file: &ChangedFile,
+    text: &KeptText,
+    up_to: u64,
+) -> Option<TextEncoding> {
     let named = steps_to(text, up_to).filter_map(|kept| kept.encoding);
-    named.last().unwrap_or(file.encoding)
+    named.last().or(file.encoding)
 }
 
 fn steps_to(text: &KeptText, up_to: u64) -> impl Iterator<Item = &KeptStep> {

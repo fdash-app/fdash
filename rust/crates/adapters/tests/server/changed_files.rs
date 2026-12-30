@@ -33,7 +33,7 @@ fn file(id: &str, owner: &str) -> ChangedFile {
         owner_id: UserId::parse(owner).unwrap(),
         path: path("/media").child(&byte_name()),
         plugin_id: "editor".to_owned(),
-        encoding: TextEncoding::Windows1250,
+        encoding: Some(TextEncoding::Windows1250),
         original: KeptOriginal {
             sha256: [0xab; 32],
             size: 28,
@@ -78,6 +78,7 @@ fn what_is_kept_outlives_the_process() {
             last_step: 7,
             saving: None,
             tried: None,
+            encoding: None,
             changed_at: 9,
             ..first.clone()
         };

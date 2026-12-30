@@ -223,7 +223,7 @@ pub(crate) fn kept_file(owner: &UserId) -> ChangedFile {
         owner_id: owner.clone(),
         path: test_path(FILE),
         plugin_id: PLUGIN.into(),
-        encoding: TextEncoding::Utf8,
+        encoding: Some(TextEncoding::Utf8),
         original: KeptOriginal {
             sha256: sha256(b"a"),
             size: 1,

@@ -192,8 +192,8 @@ impl Editing {
         let media = &self.test.core.media;
         match plan.operations.as_slice() {
             [Operation::EditFile(edit)] => {
-                let old = media.read_text(IN_ROOT).unwrap();
-                media.edit_file(IN_ROOT, edited(old.as_bytes(), edit));
+                let old = media.read_bytes(IN_ROOT).unwrap();
+                media.edit_file(IN_ROOT, edited(&old, edit));
             }
             [Operation::WriteFile { content, .. }] => {
                 media.seed_file(IN_ROOT, content.as_bytes().to_vec());
@@ -230,7 +230,7 @@ impl Editing {
     }
 
     /// Its bytes, and the encoding that they have.
-    pub(crate) fn read(&self, file: &ChangedFile) -> (Vec<u8>, TextEncoding) {
+    pub(crate) fn read(&self, file: &ChangedFile) -> (Vec<u8>, Option<TextEncoding>) {
         let (test, owner) = (&self.test, &self.test.owner);
         let content = test.run(test.use_cases.get_changed_file.execute(owner, &file.id));
         let content = content.unwrap();
@@ -241,7 +241,7 @@ impl Editing {
         let mut changes = Changes::new(bytes, original.step);
         let mut encoding = content.file.encoding;
         for kept in content.steps {
-            encoding = kept.encoding.unwrap_or(encoding);
+            encoding = kept.encoding.or(encoding);
             changes.apply(kept.step).unwrap();
         }
         assert_eq!(changes.last_number(), content.file.last_step);
@@ -320,7 +320,7 @@ pub(crate) fn new(steps: Vec<impl Into<KeptStep>>) -> NewChanges {
         plugin_id: PLUGIN.to_owned(),
         view: VIEW.to_owned(),
         original: sha256(b"abc"),
-        encoding: TextEncoding::Utf8,
+        encoding: Some(TextEncoding::Utf8),
         steps: kept_steps(steps),
         replaces: None,
     }

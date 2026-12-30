@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { fakeDigest, utf8 } from "../testing/fake-edit-logic.ts";
 import { FILE, openedPage, Page, settle } from "./editing-bench.ts";
 
 /** All that a user typed has to be in the file, kept by the core, or still in the page, which then asks before it goes. */
@@ -681,6 +682,24 @@ describe("what cannot be edited", () => {
     const page = new Page(core, later, { view: "view2" });
     await settle();
     expect(page.text.view()).toMatchObject({ state: "failed", notice: { is: "notThere" }, acts: ["retry"] });
+  });
+
+  it("is a file with unsaved changes of bytes, which stay with the editor that made them", async () => {
+    const { core, later } = await openedPage();
+    const first = {
+      ...{ path: FILE, plugin: "fdash.hex", view: "hex", original: fakeDigest(utf8("one\n")) },
+      steps: [{ number: 1, at: 0, went: 1, came: "AP8=", kind: "typed" as const, group: 1 }],
+    };
+    await core.client.keepChangedFile({ body: first });
+    const page = new Page(core, later, { view: "view2" });
+    await settle();
+    expect(page.text.view()).toMatchObject({ state: "failed", notice: { is: "ofBytes" }, acts: ["retry"] });
+    const [kept] = [...core.kept.values()];
+    expect([kept?.file.claim.view, kept?.steps.length]).toEqual(["hex", 1]);
+    core.kept.clear();
+    page.text.lookAgain();
+    await settle();
+    expect([page.state, page.notice, page.text.text]).toEqual(["editing", undefined, "one\n"]);
   });
 
   it("is a file over 256 KiB, one byte less can be", async () => {

@@ -211,6 +211,11 @@ pub(super) const MIGRATIONS: &[&str] = &[
        encoding TEXT,
        PRIMARY KEY (file_id, number)
      );",
+    // 15 -> 16: `encoding` may be NULL, as an editor of bytes has none. SQLite cannot take `NOT NULL` off a column.
+    "ALTER TABLE changed_files ADD COLUMN nullable_encoding TEXT;
+     UPDATE changed_files SET nullable_encoding = encoding;
+     ALTER TABLE changed_files DROP COLUMN encoding;
+     ALTER TABLE changed_files RENAME COLUMN nullable_encoding TO encoding;",
 ];
 
 /// Brings the schema to the latest version; a database newer than this build is refused.
@@ -378,6 +383,26 @@ mod tests {
     }
 
     #[test]
+    fn unsaved_changes_of_a_beta_keep_their_encoding() {
+        let kept = "INSERT INTO changed_files (id, owner_id, path, plugin_id, encoding, original_sha256,
+              original_size, original_step, last_step, size, steps_bytes, claim_id, claim_view,
+              started_at, changed_at, used_at)
+            VALUES ('c1', 'owner', '/media/a.txt', 'editor', 'windows-1250', zeroblob(32), 1, 0, 1, 2, 65,
+              'claim', 'view', 1, 1, 1);
+            INSERT INTO changed_file_originals VALUES ('c1', x'f8');
+            INSERT INTO changed_file_steps VALUES ('c1', 1, 1, 0, x'69', 'typed', 1, NULL);";
+        let (folder, jobs) = old_database(15, kept);
+        drop(jobs);
+        let connection = Connection::open(folder.path().join("fdash.db")).unwrap();
+        let of_file = "SELECT encoding, (SELECT count(*) FROM changed_file_steps),
+              (SELECT count(*) FROM changed_file_originals) FROM changed_files";
+        let read = connection.query_row(of_file, [], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+        });
+        assert_eq!(read, Ok(("windows-1250".to_owned(), 1, 1)));
+    }
+
+    #[test]
     fn a_database_is_migrated_once_and_a_newer_one_is_refused() {
         let folder = tempfile::tempdir().unwrap();
         let file = folder.path().join("fdash.db");
@@ -386,12 +411,12 @@ mod tests {
         }
         let connection = Connection::open(&file).unwrap();
         let version = connection.query_row("SELECT version FROM schema_meta", [], |row| row.get(0));
-        assert_eq!(version, Ok(15));
+        assert_eq!(version, Ok(16));
         connection
             .execute("UPDATE schema_meta SET version = 99", [])
             .unwrap();
         let refused = open(&file).unwrap_err().to_string();
-        let expected = "fdash.db has schema version 99, newer than this fdash build reads (15)";
+        let expected = "fdash.db has schema version 99, newer than this fdash build reads (16)";
         assert_eq!(refused, expected);
     }
 

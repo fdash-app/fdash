@@ -21,8 +21,8 @@ pub struct NewChanges {
     pub view: String,
     /// The digest of the file as the view has it, which the steps begin from.
     pub original: [u8; 32],
-    /// That of the original.
-    pub encoding: TextEncoding,
+    /// That of the original; `None`: an editor of bytes.
+    pub encoding: Option<TextEncoding>,
     /// One at least. The first one follows the number that the original stands for.
     pub steps: Vec<KeptStep>,
     /// The record in whose place this one comes, and its claim.
@@ -271,7 +271,7 @@ mod tests {
             plugin_id: "editor".to_owned(),
             view: "tab".to_owned(),
             original: sha256(original.as_bytes()),
-            encoding: TextEncoding::Utf8,
+            encoding: Some(TextEncoding::Utf8),
             steps: vec![step.clone().into()],
             replaces,
         };

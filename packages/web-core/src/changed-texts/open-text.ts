@@ -53,6 +53,8 @@ export class TextOpener {
       if (original === "gone") return { refusal: { is: "missing" } };
       const { file, steps } = content.value;
       if (original.sha256 !== file.original.sha256) continue;
+      // It became one of bytes just now: opening it again tells.
+      if (file.encoding === undefined) return { refusal: { is: "missing" } };
       const letters = await files.lettersIn(path, file.encoding);
       if (letters === undefined) return { refusal: { is: "away" } };
       return { file, steps, original: { ...letters, bytes: original.bytes } };

@@ -250,7 +250,7 @@ async fn seed_changes(core: &TestCore) -> Result<(), DomainError> {
         owner_id: UserIdentity::owner().id,
         path: test_path(FILE),
         plugin_id: PLUGIN.to_owned(),
-        encoding: TextEncoding::Utf8,
+        encoding: Some(TextEncoding::Utf8),
         original: KeptOriginal {
             sha256: sha256(&original),
             size: 1,

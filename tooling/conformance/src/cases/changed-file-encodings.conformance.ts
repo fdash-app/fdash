@@ -1,4 +1,4 @@
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ChangedFileSchema } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
@@ -55,5 +55,41 @@ describe("the encoding of a changed file", () => {
       );
       expect(await keptBytes(core(), file.id)).toEqual(typed);
     }
+  });
+
+  it("is not needed: bytes that are no text are kept, read, saved and taken back", async () => {
+    const [name, old, changed] = [
+      "bytes.bin",
+      Buffer.from("00ff0080", "hex"),
+      Buffer.from("0000fe0080", "hex"),
+    ];
+    await writeFile(join(core().media, name), old);
+    const of = (number: number, went: number, came: string) => ({
+      ...{ ...step(number, 1, went, ""), group: 1 },
+      came: Buffer.from(came, "hex").toString("base64"),
+    });
+    const { encoding: _, ...first } = firstSteps(name, "", [of(1, 1, "00fe")]);
+    const keep = () =>
+      answerOf(
+        change(core(), "POST", "/changed-files", { ...first, original: sha256(old) }),
+        ChangedFileSchema,
+      );
+    const file = await keep();
+    expect(file).not.toHaveProperty("encoding");
+    expect((await keep()).id).toBe(file.id);
+    expect(await keptBytes(core(), file.id)).toEqual(changed);
+
+    expect(await addSteps(core(), file, { ...of(2, 2, "ff"), kind: "undo" })).toBe(2);
+    expect(await keptBytes(core(), file.id)).toEqual(old);
+    succeeded(await stopped(core(), await saveByJob(core(), file, 1)));
+    expect(await readFile(join(core().media, name))).toEqual(changed);
+    const kept = await until(
+      () => changesOf(core(), file.id),
+      ({ file: now }) => now.original.step === 1,
+    );
+    expect(kept.file).not.toHaveProperty("encoding");
+    expect(await keptBytes(core(), file.id)).toEqual(old);
+    succeeded(await stopped(core(), await saveByJob(core(), file, 2)));
+    expect(await readFile(join(core().media, name))).toEqual(old);
   });
 });

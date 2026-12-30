@@ -41,7 +41,7 @@ fn back() -> KeptStep {
 fn opened(steps: Vec<KeptStep>) -> NewChanges {
     NewChanges {
         original: sha256(FILE),
-        encoding: OLD,
+        encoding: Some(OLD),
         ..new(steps)
     }
 }
@@ -56,10 +56,10 @@ fn editing() -> Editing {
 fn an_undo_after_a_reload_brings_back_the_encoding() {
     let editing = editing();
     let file = editing.try_keep(opened(to_utf8())).unwrap();
-    assert_eq!(file.encoding, OLD, "that of the original");
-    assert_eq!(editing.read(&file), ("při".as_bytes().to_vec(), NEW));
+    assert_eq!(file.encoding, Some(OLD), "that of the original");
+    assert_eq!(editing.read(&file), ("při".as_bytes().to_vec(), Some(NEW)));
     editing.add(&file, vec![back()]).unwrap();
-    assert_eq!(editing.read(&file), (TYPED.to_vec(), OLD));
+    assert_eq!(editing.read(&file), (TYPED.to_vec(), Some(OLD)));
 }
 
 #[test]
@@ -71,9 +71,9 @@ fn a_save_after_the_change_gives_the_original_the_new_encoding() {
     editing.add(&file, vec![back()]).unwrap();
     editing.work(&job);
     let kept = editing.kept(&file).unwrap();
-    assert_eq!((kept.encoding, kept.original.step), (NEW, 2));
+    assert_eq!((kept.encoding, kept.original.step), (Some(NEW), 2));
     assert_eq!(editing.on_disk().as_deref(), Some("při"));
-    assert_eq!(editing.read(&file), (TYPED.to_vec(), OLD));
+    assert_eq!(editing.read(&file), (TYPED.to_vec(), Some(OLD)));
 
     let _ = editing.told();
     let job = editing.save_job(&file, 3);
@@ -81,7 +81,7 @@ fn a_save_after_the_change_gives_the_original_the_new_encoding() {
     assert_eq!(editing.kept(&file), None);
     let told = editing.told();
     let end = told.iter().find(|change| change.ended.is_some()).unwrap();
-    assert_eq!((end.file.encoding, end.saved_up_to), (OLD, Some(3)));
+    assert_eq!((end.file.encoding, end.saved_up_to), (Some(OLD), Some(3)));
 }
 
 #[test]
@@ -90,8 +90,8 @@ fn a_save_before_the_change_leaves_the_original_its_encoding() {
     let file = editing.try_keep(opened(to_utf8())).unwrap();
     let job = editing.save_job(&file, 1);
     editing.work(&job);
-    assert_eq!(editing.kept(&file).unwrap().encoding, OLD);
-    assert_eq!(editing.read(&file), ("při".as_bytes().to_vec(), NEW));
+    assert_eq!(editing.kept(&file).unwrap().encoding, Some(OLD));
+    assert_eq!(editing.read(&file), ("při".as_bytes().to_vec(), Some(NEW)));
 }
 
 #[test]
@@ -103,8 +103,60 @@ fn a_step_with_another_encoding_is_another_step() {
     assert_eq!(reason(editing.add(&file, other)), "stepDiffers");
     // Nor is the original read in two ways.
     let other = NewChanges {
-        encoding: TextEncoding::Iso88592,
+        encoding: Some(TextEncoding::Iso88592),
         ..opened(to_utf8())
     };
     assert_eq!(reason(editing.try_keep(other)), "alreadyChanged");
+}
+
+/// Bytes that are no text in any encoding a reader would guess.
+const BYTES: &[u8] = &[0x00, 0xff, 0x00, 0x80];
+
+/// What an editor of bytes sends: `0xFF` becomes `0x00 0xFE`.
+fn of_bytes(kind: StepKind, number: u64, went: u64, came: &[u8]) -> KeptStep {
+    let step = Step {
+        went,
+        kind,
+        group: 1,
+        came: came.to_vec(),
+        ..typed(number, 1, "")
+    };
+    step.into()
+}
+
+#[test]
+fn bytes_that_are_no_text_are_kept_saved_and_taken_back_without_an_encoding() {
+    let editing = Editing::new();
+    let media = &editing.test.core.media;
+    media.edit_file(IN_ROOT, BYTES);
+    let changed = &[0x00, 0x00, 0xfe, 0x00, 0x80];
+    let first = NewChanges {
+        original: sha256(BYTES),
+        encoding: None,
+        ..new(vec![of_bytes(StepKind::Typed, 1, 1, &[0x00, 0xfe])])
+    };
+    let file = editing.try_keep(first.clone()).unwrap();
+    assert_eq!(editing.read(&file), (changed.to_vec(), None));
+    // The same once more is no other one, while one of text is.
+    assert_eq!(editing.try_keep(first.clone()).unwrap().id, file.id);
+    let as_text = NewChanges {
+        encoding: Some(NEW),
+        ..first
+    };
+    assert_eq!(reason(editing.try_keep(as_text)), "alreadyChanged");
+
+    let job = editing.save_job(&file, 1);
+    editing
+        .add(&file, vec![of_bytes(StepKind::Undo, 2, 2, &[0xff])])
+        .unwrap();
+    editing.work(&job);
+    assert_eq!(media.read_bytes(IN_ROOT).as_deref(), Some(&changed[..]));
+    let kept = editing.kept(&file).unwrap();
+    assert_eq!((kept.encoding, kept.original.step), (None, 1));
+    assert_eq!(editing.read(&file), (BYTES.to_vec(), None));
+
+    let job = editing.save_job(&file, 2);
+    editing.work(&job);
+    assert_eq!(media.read_bytes(IN_ROOT).as_deref(), Some(BYTES));
+    assert_eq!(editing.kept(&file), None);
 }

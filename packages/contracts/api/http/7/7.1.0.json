@@ -6997,7 +6997,6 @@
           "id",
           "path",
           "plugin",
-          "encoding",
           "original",
           "lastStep",
           "size",
@@ -7059,7 +7058,7 @@
             "required": ["id", "claim"]
           }
         },
-        "required": ["path", "plugin", "view", "original", "encoding", "steps"]
+        "required": ["path", "plugin", "view", "original", "steps"]
       },
       "ChangedStep": {
         "type": "object",

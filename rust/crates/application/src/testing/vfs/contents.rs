@@ -104,9 +104,15 @@ impl InMemoryVfs {
 
     /// Content of a file as text, or `None` when it is missing or not a file.
     pub fn read_text(&self, path: &str) -> Option<String> {
+        let content = self.read_bytes(path)?;
+        Some(String::from_utf8_lossy(&content).into_owned())
+    }
+
+    /// The same, byte for byte.
+    pub fn read_bytes(&self, path: &str) -> Option<Bytes> {
         let node = self.resolve(&self.path(path)).ok()?;
         match &node.kind {
-            NodeKind::File { content, .. } => Some(String::from_utf8_lossy(content).into_owned()),
+            NodeKind::File { content, .. } => Some(content.clone()),
             _ => None,
         }
     }

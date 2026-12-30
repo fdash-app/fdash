@@ -6,6 +6,7 @@ use fdash_application::ports::{
 use fdash_contracts::TextEncodingDto;
 use fdash_core_api::wire::{text_encoding_from_dto, text_encoding_to_dto};
 use fdash_domain::{ChangedFileId, JobId, UserId, VfsPath};
+use fdash_encodings::TextEncoding;
 use fdash_file_changes::{Step, StepKind};
 use rusqlite::{Connection, Row, params};
 
@@ -47,7 +48,7 @@ fn write_file(
         file.owner_id.as_str(),
         file.path.to_string(),
         file.plugin_id,
-        text_encoding_to_dto(file.encoding).as_str(),
+        encoding_text(file.encoding),
         file.original.sha256,
         integer(file.original.size),
         integer(file.original.step),
@@ -75,13 +76,12 @@ pub(super) fn file_from_row(row: &Row<'_>) -> rusqlite::Result<ChangedFile> {
         None => None,
     };
     let tried: Option<i64> = row.get("tried")?;
-    let encoding = named(row, "encoding", TextEncodingDto::from_text)?;
     Ok(ChangedFile {
         id: named(row, "id", |id| ChangedFileId::parse(id).ok())?,
         owner_id: named(row, "owner_id", |id| UserId::parse(id).ok())?,
         path: named(row, "path", |path| VfsPath::parse_text(path).ok())?,
         plugin_id: row.get("plugin_id")?,
-        encoding: text_encoding_from_dto(encoding),
+        encoding: encoding_of(row)?,
         original: KeptOriginal {
             sha256: row.get("original_sha256")?,
             size: natural(row, "original_size")?,
@@ -119,17 +119,12 @@ pub(super) fn insert_step(
         step.came,
         text_of(step.kind),
         integer(step.group),
-        encoding.map(|encoding| text_encoding_to_dto(encoding).as_str()),
+        encoding_text(*encoding),
     ])?;
     Ok(())
 }
 
 pub(super) fn step_from_row(row: &Row<'_>) -> rusqlite::Result<KeptStep> {
-    let encoding: Option<String> = row.get("encoding")?;
-    let encoding = match encoding {
-        Some(_) => Some(named(row, "encoding", TextEncodingDto::from_text)?),
-        None => None,
-    };
     let step = Step {
         number: natural(row, "number")?,
         at: natural(row, "at")?,
@@ -138,8 +133,23 @@ pub(super) fn step_from_row(row: &Row<'_>) -> rusqlite::Result<KeptStep> {
         kind: named(row, "kind", kind_of)?,
         group: natural(row, "step_group")?,
     };
-    let encoding = encoding.map(text_encoding_from_dto);
+    let encoding = encoding_of(row)?;
     Ok(KeptStep { step, encoding })
+}
+
+fn encoding_text(encoding: Option<TextEncoding>) -> Option<&'static str> {
+    encoding.map(|encoding| text_encoding_to_dto(encoding).as_str())
+}
+
+fn encoding_of(row: &Row<'_>) -> rusqlite::Result<Option<TextEncoding>> {
+    let encoding: Option<String> = row.get("encoding")?;
+    match encoding {
+        Some(_) => {
+            let encoding = named(row, "encoding", TextEncodingDto::from_text)?;
+            Ok(Some(text_encoding_from_dto(encoding)))
+        }
+        None => Ok(None),
+    }
 }
 
 fn text_of(kind: StepKind) -> &'static str {

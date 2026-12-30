@@ -392,6 +392,7 @@ export const EN = {
     notice: {
       notOpened: "The file cannot be opened: {{why}}",
       notReached: "fdash cannot be reached. The file opens when the connection is back.",
+      ofBytes: "The file has unsaved changes from an editor that does not show it as text.",
       notThere: "The file is not there.",
       tooLarge: "The file is larger than {{most}}. It can only be read.",
       otherTime: "Here are unsaved changes from {{when}}.",

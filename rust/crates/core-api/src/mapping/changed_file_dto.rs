@@ -65,7 +65,7 @@ pub(crate) fn changed_file_to_dto(file: &ChangedFile) -> ChangedFileDto {
         id: file.id.as_str().into(),
         path: to_path_dto(&file.path),
         plugin: file.plugin_id.clone(),
-        encoding: text_encoding_to_dto(file.encoding),
+        encoding: file.encoding.map(text_encoding_to_dto),
         original: ChangedFileOriginal {
             sha256: sha256_text(&file.original.sha256),
             size: file.original.size,

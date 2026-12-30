@@ -200,6 +200,7 @@ function useNoticeWords(): (notice: TextNotice) => string {
       case "elsewhere":
       case "taken":
       case "discarded":
+      case "ofBytes":
       case "notThere":
         return t(`textEdit.notice.${notice.is}`);
       case "changed":

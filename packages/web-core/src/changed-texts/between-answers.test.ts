@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fakeDigest, utf8 } from "../testing/fake-edit-logic.ts";
 import { FILE, openedPage, Page, settle } from "./editing-bench.ts";
 
 type Opened = Awaited<ReturnType<typeof openedPage>>;
@@ -105,6 +106,35 @@ describe("what happens between two answers", () => {
     a.text.answer("keep");
     await settle();
     expect(core.textOf(FILE)).toBe("one\nx");
+  });
+
+  it("letters are typed while it turns out that nobody can read the changes, or that the file is too large", async () => {
+    const first = {
+      ...{ path: FILE, plugin: "fdash.hex", view: "hex", original: fakeDigest(utf8("one\n")) },
+      steps: [{ number: 1, at: 0, went: 1, came: "AP8=", kind: "typed" as const, group: 1 }],
+    };
+    const { core, page } = await openedPage();
+    during(core, "list", () => page.type("x"));
+    await core.client.keepChangedFile({ body: first });
+    await settle();
+    expect([page.state, page.text.text, page.notice]).toEqual(["editing", "one\nx", "taken"]);
+
+    for (const [content, notice] of [
+      ["x".repeat(256 * 1024 + 1), "changed"],
+      [undefined, "gone"],
+    ] as const) {
+      const { core, page } = await openedPage();
+      const stop = core.subscribe(() => {
+        stop();
+        core.kept.clear();
+        if (content === undefined) core.disk.clear();
+        else core.write(FILE, content);
+      });
+      during(core, "read", () => page.type("x"));
+      await core.client.keepChangedFile({ body: first });
+      await settle();
+      expect([page.state, page.text.text, page.notice]).toEqual(["editing", "one\nx", notice]);
+    }
   });
 
   it("letters are typed while the file of another program is loaded by itself", async () => {

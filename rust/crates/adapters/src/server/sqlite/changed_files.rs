@@ -249,7 +249,7 @@ mod tests {
             owner_id: UserId::parse("owner").unwrap(),
             path: test_path(path),
             plugin_id: "editor".to_owned(),
-            encoding: TextEncoding::Utf8,
+            encoding: Some(TextEncoding::Utf8),
             original: KeptOriginal {
                 sha256: [0; 32],
                 size: 1,
