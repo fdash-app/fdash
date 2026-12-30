@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listMetrics } from "./density.ts";
 import { FileList, type FileListProps, type FileListRow } from "./file-list.tsx";
 import { thumbnailLeading } from "./row-thumbnail.tsx";
+import { allColumns } from "./test-support/all-columns.ts";
 import { UiRoot } from "./ui-root.tsx";
 
 /** The elements of rows that went out of view draw others (`row-slots.ts`): nothing of one file may stay in them. */
@@ -68,6 +69,7 @@ function setup(view: View, more: Partial<FileListProps> = {}) {
     <UiRoot input={view.input} density="compact" theme="light">
       <FileList
         label="Files"
+        columnsAt={allColumns()}
         count={1000}
         rowAt={rowAt}
         cursorIndex={0}

@@ -3,7 +3,16 @@ import { NO_BROWSER_MENU } from "./browser-menu-guard.ts";
 import { Button } from "./button.tsx";
 import { cn } from "./cn.ts";
 import { listMetrics } from "./density.ts";
-import { DETAILS_COLUMNS, type FileListRow, FileRow, FileRowEditor, type RowClick } from "./file-row.tsx";
+import {
+  columnsTemplate,
+  DETAILS_COLUMNS,
+  type FileListRow,
+  FileRow,
+  FileRowEditor,
+  type RowClick,
+  type ShownColumn,
+  sameColumns,
+} from "./file-row.tsx";
 import { focusIsFree } from "./focus-return.ts";
 import type { InlineNameEditorProps } from "./inline-name-editor.tsx";
 import { useKeyedFocus } from "./keyed-focus.ts";
@@ -12,8 +21,9 @@ import { type ListPlaceOptions, useListPlace } from "./list-place.ts";
 import { useRowSlots } from "./row-slots.ts";
 import { useRowWindow } from "./row-window.ts";
 import { useDensity, useInputDensity } from "./ui-root.tsx";
+import { useByWidth } from "./use-width.ts";
 
-export type { FileListRow } from "./file-row.tsx";
+export type { FileListRow, ShownColumn } from "./file-row.tsx";
 
 /**
  * A mouse or pen button in the list (fingers have their own gestures): pressed, moved while held,
@@ -69,6 +79,11 @@ export interface FileListProps {
    */
   readonly active: boolean;
   readonly columns: Readonly<Record<FileListColumn, string>>;
+  /**
+   * Which columns stand beside the Name in the details variant when the list is so wide, in the order they are drawn; the
+   * rows are drawn again only when that changes. `extra` entries are the first of `extraColumns`.
+   */
+  readonly columnsAt: (widthInRem: number | undefined) => readonly ShownColumn[];
   readonly sort: { readonly key: FileListColumn; readonly dir: "asc" | "desc" };
   /** Changes whenever the list should take keyboard focus; an inactive one leaves it. */
   readonly focusToken: number;
@@ -134,6 +149,7 @@ export function FileList(props: FileListProps) {
   );
   // The row a pointer went down on, until the press reaches the list itself (it bubbles there).
   const pressedRow = useRef<number | null>(null);
+  const shown = useByWidth(viewport, props.columnsAt, sameColumns);
   const rowWindow = useRowWindow({ viewport, rowHeight, count, cursorIndex });
   const { scroll, height, pageRows, first, last, rendered } = rowWindow;
   const { onPageSize } = props;
@@ -185,7 +201,6 @@ export function FileList(props: FileListProps) {
   useEffect(() => {
     onVisibleRange?.(first, last);
   }, [first, last, onVisibleRange]);
-  const extraCount = twoLine ? 0 : (props.extraColumns?.length ?? 0);
   const rowId = (index: number) => `${id}-row-${index}`;
   const hasCursor = cursorIndex >= 0 && cursorIndex < count;
   const { editor } = props;
@@ -220,12 +235,7 @@ export function FileList(props: FileListProps) {
   return (
     <div
       className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]"
-      style={{
-        "--list-columns":
-          extraCount === 0
-            ? "var(--fd-details-columns)"
-            : `var(--fd-details-columns) repeat(${extraCount}, var(--fd-extra-column-width))`,
-      }}
+      style={{ "--list-columns": columnsTemplate(shown) }}
       onPointerDown={() => {
         props.onRowPress?.(pressedRow.current);
         pressedRow.current = null;
@@ -233,7 +243,7 @@ export function FileList(props: FileListProps) {
       // The browser's context menu never opens over a file list (owner decision 2026-12-20).
       {...NO_BROWSER_MENU}
     >
-      {twoLine ? <div /> : <ListHeader {...props} />}
+      {twoLine ? <div /> : <ListHeader {...props} shown={shown} />}
       {/* The listbox and, over it, an inline rename's field, which may not sit inside an option. */}
       <div
         className="relative grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]"
@@ -268,6 +278,7 @@ export function FileList(props: FileListProps) {
                   top={rowWindow.topOf(index)}
                   count={count}
                   twoLine={twoLine}
+                  columns={shown}
                   cursor={index === cursorIndex ? cursor : "none"}
                   dropTarget={index === props.dropIndex}
                   onClick={props.onRowClick}
@@ -287,6 +298,7 @@ export function FileList(props: FileListProps) {
               row={props.drawnRow?.(editorRow, editor.index) ?? editorRow}
               top={editor.index * rowHeight - rowWindow.offset}
               twoLine={twoLine}
+              columns={shown}
               editor={editor}
             />
           </div>
@@ -300,10 +312,14 @@ export function FileList(props: FileListProps) {
  * The sortable column header of the details list. It clips its buttons' finger-sized reach, so a tap above it is the
  * path row's and one below it the first row's.
  */
-function ListHeader(props: FileListProps) {
+function ListHeader(props: FileListProps & { readonly shown: readonly ShownColumn[] }) {
+  const columns = (Object.keys(props.columns) as FileListColumn[]).filter(
+    (column) => column === "name" || props.shown.some(({ id }) => id === column),
+  );
+  const extras = props.extraColumns?.slice(0, props.shown.filter(({ id }) => id === "extra").length);
   return (
     <div className={cn(DETAILS_COLUMNS, LINE, "overflow-y-clip border-b border-border bg-columns-bg")}>
-      {(Object.keys(props.columns) as FileListColumn[]).map((column) => (
+      {columns.map((column) => (
         <Button
           key={column}
           variant="ghost"
@@ -321,7 +337,7 @@ function ListHeader(props: FileListProps) {
           </span>
         </Button>
       ))}
-      {props.extraColumns?.map((column) => (
+      {extras?.map((column) => (
         <span key={column.id} className="min-w-0 truncate px-2 text-muted-fg">
           {column.label}
         </span>

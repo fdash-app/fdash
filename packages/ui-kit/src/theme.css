@@ -367,10 +367,6 @@
     --fd-job-card-width: min(24rem, calc(100vw - var(--fd-screen-inset)));
     /* The smallest height of a text field of several lines (a plugin form's list of texts). */
     --fd-text-area-height: 4.5rem;
-    /* The details list's columns (header and rows): name, extension, size, modified. */
-    --fd-details-columns: minmax(0, 1fr) 4rem 6rem 9rem;
-    /* The width of each further column of the details list (a plugin's column). */
-    --fd-extra-column-width: 7rem;
     /* A plugin's screen: the least width of a field and of a card, the least height of a table that takes what is left, and
        how wide lines of text get. */
     --fd-field-min-width: 12rem;

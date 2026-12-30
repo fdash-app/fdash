@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FileList, type FileListRow } from "./file-list.tsx";
 import { InlineNameEditor, type InlineNameEditorProps } from "./inline-name-editor.tsx";
+import { allColumns } from "./test-support/all-columns.ts";
 import { rowsOf } from "./test-support/rows-of.ts";
 
 afterEach(cleanup);
@@ -109,6 +110,7 @@ describe("FileList with an editor", () => {
         cursorAsked={0}
         active
         columns={{ name: "Name", ext: "Ext", size: "Size", mtime: "Modified" }}
+        columnsAt={allColumns()}
         sort={{ key: "name", dir: "asc" }}
         focusToken={0}
         onRowClick={onRowClick}

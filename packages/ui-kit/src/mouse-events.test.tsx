@@ -6,6 +6,7 @@ import { FileList, type ListPointerEvent } from "./file-list.tsx";
 import type { MenuAnchor } from "./menu.tsx";
 import { PathBar } from "./path-bar.tsx";
 import { TabStrip } from "./tab-strip.tsx";
+import { allColumns } from "./test-support/all-columns.ts";
 import { rowsOf } from "./test-support/rows-of.ts";
 import { UiRoot } from "./ui-root.tsx";
 
@@ -36,6 +37,7 @@ function renderList(events: ListPointerEvent[]) {
         cursorAsked={0}
         active
         columns={{ name: "Name", ext: "Ext", size: "Size", mtime: "Modified" }}
+        columnsAt={allColumns()}
         sort={{ key: "name", dir: "asc" }}
         focusToken={0}
         onRowClick={() => undefined}

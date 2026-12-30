@@ -2,6 +2,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { FileList } from "./file-list.tsx";
+import { allColumns } from "./test-support/all-columns.ts";
 import { rowsOf } from "./test-support/rows-of.ts";
 import { UiRoot } from "./ui-root.tsx";
 
@@ -22,6 +23,7 @@ function view(focusToken: number, options: { readonly shown?: boolean; readonly 
           cursorAsked={0}
           active={active}
           columns={{ name: "Name", ext: "Ext", size: "Size", mtime: "Modified" }}
+          columnsAt={allColumns()}
           sort={{ key: "name", dir: "asc" }}
           focusToken={focusToken}
           onRowClick={nothing}

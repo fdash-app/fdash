@@ -20,6 +20,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ### Changed
 
+- In a narrow panel the list keeps the names readable: whole columns leave as the room gets short (first Ext, then those of plugins, then Modified, then Size; the one the list is sorted by last of all) and come back as the panel widens. The column Modified is wide enough for a whole date.
 - In the menu of a tab, "Open with another viewer" is now "Open with…", as it offers editors too.
 - On Linux only the user that runs fdash can read its database `fdash.db`.
 

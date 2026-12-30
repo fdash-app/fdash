@@ -7,6 +7,7 @@ export { type EntryIcon, entryIcon } from "./file-type.ts";
 export { folderView } from "./folder-view.ts";
 export { type HoldIndicator, holdIndicator, holdPending } from "./hold-indicator.ts";
 export { clickRow } from "./interaction.ts";
+export { LIST_COLUMN_REM, type ListColumnId, listColumns, type ShownColumn } from "./list-columns.ts";
 export {
   type CursorMove,
   cursorIndex,

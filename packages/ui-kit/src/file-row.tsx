@@ -56,8 +56,22 @@ export interface RowClick {
   readonly icon: boolean;
 }
 
-/** The columns of the details list (header and rows share them). */
-/** The details grid: `--list-columns` is set by the list (the fixed columns and any extra ones). */
+/** A column after the Name: one of the fixed ones, or `extra`, the next of the list's extra columns. */
+export interface ShownColumn {
+  readonly id: "ext" | "size" | "mtime" | "extra";
+  readonly widthInRem: number;
+}
+
+/** The grid of the Name and these columns; the Name takes what is left. */
+export function columnsTemplate(columns: readonly ShownColumn[]): string {
+  return ["minmax(0, 1fr)", ...columns.map(({ widthInRem }) => `${widthInRem}rem`)].join(" ");
+}
+
+export function sameColumns(one: readonly ShownColumn[], other: readonly ShownColumn[]): boolean {
+  return columnsTemplate(one) === columnsTemplate(other) && one.every(({ id }, at) => id === other[at]?.id);
+}
+
+/** The details grid of the header and the rows: `--list-columns` is set by the list. */
 export const DETAILS_COLUMNS = "grid grid-cols-(--list-columns) items-center";
 
 const CELL = "min-w-0 truncate pr-2";
@@ -70,6 +84,8 @@ export interface FileRowProps {
   readonly top: number;
   readonly count: number;
   readonly twoLine: boolean;
+  /** The columns beside the Name of a details row. */
+  readonly columns: readonly ShownColumn[];
   /** Whether the cursor is on this row, in the active panel's list or in another one. */
   readonly cursor: RowCursor;
   /** A drop would go into this row's folder (it is under dragged items). */
@@ -95,6 +111,7 @@ export function FileRow({
   top,
   count,
   twoLine,
+  columns,
   cursor,
   dropTarget = false,
   onClick,
@@ -140,7 +157,7 @@ export function FileRow({
       {twoLine ? (
         <TwoLineContent row={row} editor={undefined} onIconClick={click(true)} />
       ) : (
-        <DetailsContent row={row} editor={undefined} />
+        <DetailsContent row={row} columns={columns} editor={undefined} />
       )}
       {/* Marks the row a drop would go into, for tests: the frame itself is only a style. */}
       {dropTarget ? <span data-testid="drop-target-row" className="hidden" /> : null}
@@ -157,12 +174,14 @@ export function FileRowEditor({
   row,
   top,
   twoLine,
+  columns,
   editor,
 }: {
   readonly row: FileListRow;
   /** The row's offset from the top of the visible part of the list, in pixels. */
   readonly top: number;
   readonly twoLine: boolean;
+  readonly columns: readonly ShownColumn[];
   readonly editor: InlineNameEditorProps;
 }) {
   return (
@@ -176,7 +195,7 @@ export function FileRowEditor({
       {twoLine ? (
         <TwoLineContent row={row} editor={editor} onIconClick={() => undefined} />
       ) : (
-        <DetailsContent row={row} editor={editor} />
+        <DetailsContent row={row} columns={columns} editor={editor} />
       )}
     </div>
   );
@@ -206,9 +225,11 @@ function RowIcon({ row, className }: { readonly row: FileListRow; readonly class
 
 function DetailsContent({
   row,
+  columns,
   editor,
 }: {
   readonly row: FileListRow;
+  readonly columns: readonly ShownColumn[];
   readonly editor: InlineNameEditorProps | undefined;
 }) {
   return (
@@ -225,15 +246,22 @@ function DetailsContent({
           </span>
         )}
       </span>
-      <span className={CELL}>{row.ext}</span>
-      <span className={cn(CELL, "text-right")}>{row.size}</span>
-      <span className={CELL}>{row.modified}</span>
-      {row.extra?.map((text, column) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: the cells follow the list's extra columns, by position.
-        <span key={column} className={CELL}>
-          {text}
-        </span>
-      ))}
+      {columns.map(({ id }, at) => {
+        // The extra columns come last; a cell follows its column by position.
+        const extra = at - columns.findIndex((column) => column.id === "extra");
+        return (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a cell is its place in the row.
+          <span key={at} className={cn(CELL, id === "size" && "text-right")}>
+            {id === "ext"
+              ? row.ext
+              : id === "size"
+                ? row.size
+                : id === "mtime"
+                  ? row.modified
+                  : row.extra?.[extra]}
+          </span>
+        );
+      })}
     </>
   );
 }

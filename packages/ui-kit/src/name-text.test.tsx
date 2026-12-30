@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ChoiceList } from "./choice-list.tsx";
 import { FileList } from "./file-list.tsx";
+import { allColumns } from "./test-support/all-columns.ts";
 import { rowsOf } from "./test-support/rows-of.ts";
 import { UiRoot } from "./ui-root.tsx";
 
@@ -38,6 +39,7 @@ describe("a name with a secondary text", () => {
           cursorAsked={0}
           active
           columns={{ name: "Name", ext: "Ext", size: "Size", mtime: "Modified" }}
+          columnsAt={allColumns()}
           sort={{ key: "name", dir: "asc" }}
           focusToken={0}
           variant={variant}

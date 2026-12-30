@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it } from "vitest";
 import { FileList, type FileListRow } from "./file-list.tsx";
 import { thumbnailLeading } from "./row-thumbnail.tsx";
+import { allColumns } from "./test-support/all-columns.ts";
 import { rowsOf } from "./test-support/rows-of.ts";
 import { UiRoot } from "./ui-root.tsx";
 
@@ -35,6 +36,7 @@ function list(rows: readonly FileListRow[], variant: "details" | "compact") {
         cursorAsked={0}
         active
         columns={{ name: "Name", ext: "Ext", size: "Size", mtime: "Modified" }}
+        columnsAt={allColumns()}
         sort={{ key: "name", dir: "asc" }}
         focusToken={0}
         variant={variant}

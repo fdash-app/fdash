@@ -276,3 +276,8 @@ export const disableBuiltinEditor = (request: APIRequestContext): Promise<void> 
 
 export const enableEditor = (request: APIRequestContext): Promise<void> =>
   switchPlugin(request, EDITOR_PLUGIN, "enable");
+
+/** A file of `bytes` bytes in a folder of the work root. */
+export function writeSizedFile(folder: string, name: string, bytes: number): void {
+  writeFileSync(join(WORK_ROOT, folder, name), "x".repeat(bytes));
+}

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listMetrics } from "./density.ts";
 import { FileList } from "./file-list.tsx";
 import type { ListPlace, ListPlaces } from "./list-place.ts";
+import { allColumns } from "./test-support/all-columns.ts";
 import { rowsOf } from "./test-support/rows-of.ts";
 import { UiRoot } from "./ui-root.tsx";
 
@@ -65,6 +66,7 @@ function app() {
       {shown === null ? null : (
         <FileList
           label="Files"
+          columnsAt={allColumns()}
           {...rowsOf(
             (shown.names ?? NAMES.slice(0, shown.rows ?? 100)).map((name) => ({
               id: name,

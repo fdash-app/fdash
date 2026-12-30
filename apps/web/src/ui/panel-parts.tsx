@@ -17,6 +17,7 @@ import {
   type FolderData,
   isWithin,
   itemCount,
+  listColumns,
   nameKey,
   sameLocation,
   selectionSummary,
@@ -161,6 +162,7 @@ export function TabList(props: TabListProps) {
           size: t("columns.size"),
           mtime: t("columns.mtime"),
         }}
+        columnsAt={(width) => listColumns(width, folder.sort.key, extraColumns.length)}
         sort={folder.sort}
         focusToken={props.focusToken}
         variant={props.variant}

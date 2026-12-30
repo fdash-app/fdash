@@ -85,6 +85,9 @@ shadcn/ui style, all in `ui-kit`.
   `ui-kit`); `--fd-control-gap` keeps it off the neighbours' visible boxes. The row sizes the
   virtualised list needs as numbers and the unit (`UNIT_PX`) are in `ui-kit/src/density.ts`;
   `tooling/architecture/src/density-tokens.test.ts` compares them with `theme.css`, whose formulas it computes.
+- **Columns of the details list** have whole widths that stand in web-core `listColumns` (`listing/list-columns.ts`),
+  which also says which of them stand in a list of a given width; ui-kit `FileList` gets it as `columnsAt` and draws its
+  rows again only when the columns change (`useByWidth`, `use-width.ts`).
 - **Runtime values** are custom properties set inline (`style={{ "--pull": ... }}`, the list's
   `--row-top` and `--list-height`) and read by classes; inline styles set nothing else (the
   allow-list is empty).

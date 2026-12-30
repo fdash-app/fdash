@@ -10,6 +10,7 @@ import { IconButton } from "./icon-button.tsx";
 import { PathBar } from "./path-bar.tsx";
 import { StatusMessage } from "./status-message.tsx";
 import { TabStrip } from "./tab-strip.tsx";
+import { allColumns } from "./test-support/all-columns.ts";
 import { rowsOf } from "./test-support/rows-of.ts";
 import { type InputDensity, UiRoot } from "./ui-root.tsx";
 
@@ -44,6 +45,7 @@ function fileList(
     cursorAsked: 0,
     active: true,
     columns: { name: "Name", ext: "Ext", size: "Size", mtime: "Modified" },
+    columnsAt: allColumns(),
     sort: { key: "name", dir: "asc" },
     focusToken: 0,
     onRowClick: (index, { toggle, range, icon }) =>
@@ -68,6 +70,7 @@ describe("FileList", () => {
     fileList({
       ...rowsOf([row("a.mkv", { extra: ["2001"] }), row("b.mkv", { extra: [""] })]),
       extraColumns: [{ id: "movies.year", label: "Year" }],
+      columnsAt: allColumns(1),
       onVisibleRange: (first, last) => ranges.push(`${first}-${last}`),
     });
     const list = screen.getByRole("listbox", { name: "Files in Movies" });
