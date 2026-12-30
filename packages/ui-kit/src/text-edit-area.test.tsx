@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
-import { act, cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, createEvent, fireEvent, isInaccessible, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TextEditArea, type TextEditAreaProps, type TextEditHandle } from "./text-edit-area.tsx";
 
 afterEach(cleanup);
 
-function draw(overrides: Pick<Partial<TextEditAreaProps>, "readOnly"> = {}) {
+function draw(overrides: Pick<Partial<TextEditAreaProps>, "readOnly" | "found"> = {}) {
   const ref = createRef<TextEditHandle>();
   const given = {
     label: "Text of notes.txt",
@@ -62,6 +62,19 @@ describe("TextEditArea", () => {
       />,
     );
     expect(area.value).toBe("typed");
+  });
+
+  it("marks what a search found, for the eyes only and for as long as it is told", () => {
+    const { area, view, onInput, onUndo, onRedo } = draw({ found: { from: 5, to: 7 } });
+    const mark = () => screen.queryByTestId("text-edit-mark");
+    expect(mark()?.textContent).toBe("wo");
+    expect(isInaccessible(screen.getByTestId("text-edit-mark"))).toBe(true);
+    const props = { label: "Text", description: "", initialText: "", wrap: true, onInput, onUndo, onRedo };
+    view.rerender(<TextEditArea {...props} found={{ from: 0, to: 5 }} />);
+    expect(mark()?.textContent).toBe("one\nt");
+    view.rerender(<TextEditArea {...props} />);
+    expect(mark()).toBeNull();
+    expect(area.value).toBe("one\ntwo");
   });
 
   it("writes a tab with Tab, and leaves Shift+Tab to the browser", () => {

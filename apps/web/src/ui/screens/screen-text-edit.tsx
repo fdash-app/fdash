@@ -6,7 +6,7 @@ import {
   type ScreenTone,
 } from "@fdash-app/contracts";
 import { Button, TextEditArea, type TextEditHandle } from "@fdash-app/ui-kit";
-import type { ChangedText, TextNotice } from "@fdash-app/web-core";
+import type { ChangedText, ChangedTextView, TextNotice } from "@fdash-app/web-core";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { useScreenChangedTexts } from "../../features/screens/screens-context.ts";
@@ -23,8 +23,11 @@ import { useTones } from "./use-tones.ts";
 
 type Props = Drawn<ScreenElementOf<"textEdit">> & PartPlace;
 
-const READ_ONLY: ScreenTextEditNews = { state: "readOnly" };
-const TOO_LARGE: ScreenTextEditNews = { state: "tooLarge" };
+/** Always the same objects. */
+const ONLY_READ = {
+  readOnly: { state: "readOnly" },
+  tooLarge: { state: "tooLarge" },
+} as const satisfies Record<string, ScreenTextEditNews>;
 
 /**
  * A text to edit, which fdash keeps, undoes and saves itself (ADR-0061); the plugin says how it is drawn, and hears how it is. Where it
@@ -40,7 +43,7 @@ export function ScreenTextEdit(props: Props) {
     () => texts.known({ tabId, element: element.id, path: element.path })?.isUnsaved === true,
   );
   if (element.readOnly === true && !isUnsaved)
-    return <ScreenTextView {...props} element={readOnly(element)} edit={READ_ONLY} />;
+    return <ScreenTextView {...props} element={readOnly(element)} edit={ONLY_READ.readOnly} />;
   return <EditedText {...props} />;
 }
 
@@ -49,7 +52,7 @@ function EditedText({ element, ...place }: Props) {
   const { tabId, pluginId, session, texts } = useDrawing();
   const words = useNoticeWords();
   const tone = useTones();
-  const { text, news, notice, acts, state, key, answer } = useScreenTextEdit({
+  const { text, news, found, notice, acts, state, key, answer } = useScreenTextEdit({
     load: loadEditPart,
     element,
     tabId,
@@ -112,9 +115,9 @@ function EditedText({ element, ...place }: Props) {
         )}
       </Note>
     );
-  if (state === "tooLarge")
+  if (state === "tooLarge" || state === "readOnly")
     return (
-      <ScreenTextView {...place} element={readOnly(element)} edit={TOO_LARGE}>
+      <ScreenTextView {...place} element={readOnly(element)} edit={ONLY_READ[state]}>
         {note}
       </ScreenTextView>
     );
@@ -139,6 +142,7 @@ function EditedText({ element, ...place }: Props) {
             text={text}
             wrap={element.wrap === true}
             isRead={state !== "editing"}
+            found={found}
             onDrawn={drawn}
           />
         )}
@@ -152,9 +156,10 @@ function Area(props: {
   readonly text: ChangedText;
   readonly wrap: boolean;
   readonly isRead: boolean;
+  readonly found: ChangedTextView["found"];
   readonly onDrawn: (handle: TextEditHandle | null) => (() => void) | undefined;
 }) {
-  const { label, text, wrap, isRead, onDrawn } = props;
+  const { label, text, wrap, isRead, found, onDrawn } = props;
   const { t } = useTranslation();
   const [handle, setHandle] = useState<TextEditHandle | null>(null);
   useEffect(() => onDrawn(handle), [onDrawn, handle]);
@@ -166,6 +171,7 @@ function Area(props: {
       initialText={text.text}
       wrap={wrap}
       readOnly={isRead}
+      found={found}
       onInput={(input) => text.typed(input)}
       onSelect={(selection) => text.selected(selection)}
       onUndo={() => text.turn("undo")}
@@ -179,6 +185,7 @@ const TONES: Partial<Record<TextNotice["is"], ScreenTone>> = {
   otherTime: "info",
   elsewhere: "info",
   tooLarge: "info",
+  readOnly: "info",
   notOpened: "error",
   notSaved: "error",
 };
@@ -195,6 +202,10 @@ function useNoticeWords(): (notice: TextNotice) => string {
           : t("textEdit.notice.notOpened", { why: notice.why });
       case "tooLarge":
         return t("textEdit.notice.tooLarge", { most: formats.size(CHANGED_FILE_MAX_BYTES) });
+      case "readOnly":
+        return notice.since === undefined
+          ? t("textEdit.notice.readOnly")
+          : t("textEdit.notice.readOnlyChanges", { when: formats.date(notice.since) });
       case "otherTime":
         return t("textEdit.notice.otherTime", { when: formats.date(notice.since) });
       case "elsewhere":

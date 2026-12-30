@@ -1407,3 +1407,6 @@ Significant decisions get an ADR in `adr/` instead.
 - 2026-12-30: "Unsaved changes" is a feature module (`unsaved-changes`). Reason: fdash is a working file manager without the list; the core keeps the changes, and each tab and file says of its own
 - 2026-12-30: F4 on a file whose content is of a type that no editor opens asks with the editors of its name. Reason: the question offered viewers only, and the editor says itself what it cannot read
 - 2026-12-30: The find and line rows of the text viewer and the text editor are one crate, `plugins/text-viewer/parts`. Reason: they are the same thing; the SDK has no use for them yet
+- 2026-12-30: A file made by "New > Text file" does not open in the editor by itself: it only appears in the list, and F4 opens it. Reason: decided by the owner.
+- 2026-12-30: A file is shown read-only when its place is read-only or its mode lets nobody write; what else stands in the way, such as the rights of the user that runs fdash, only a save tells, with its real reason. Reason: that much is known when the file is opened, without a request that tries to write.
+- 2026-12-30: What a search found in an edited text is marked by a copy of its lines over the text area, only the current match. Reason: a browser shows no selection of a text area without the focus, and all matches would need a copy of the whole text.

@@ -395,6 +395,8 @@ export const EN = {
       ofBytes: "The file has unsaved changes from an editor that does not show it as text.",
       notThere: "The file is not there.",
       tooLarge: "The file is larger than {{most}}. It can only be read.",
+      readOnly: "This file cannot be changed here.",
+      readOnlyChanges: "This file cannot be changed here. The unsaved changes from {{when}} are kept.",
       otherTime: "Here are unsaved changes from {{when}}.",
       elsewhere: "Another tab or window edits this file.",
       changed: "Another program changed the file.",

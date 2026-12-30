@@ -68,7 +68,7 @@ export const ScreenTextEditNewsSchema = z.discriminatedUnion("state", [
   z.object({ state: z.literal("editing"), ...facts }),
   /** Another tab or window edits it, or fdash asks what is to become of unsaved changes from another time. Until then it is only read. */
   z.object({ state: z.literal("elsewhere"), ...facts }),
-  /** The plugin wants it so (`readOnly`). The message has the `news` of a `textView` then. */
+  /** The plugin wants it so (`readOnly`), or the file cannot be changed there. The message has the `news` of a `textView` then. */
   z.object({ state: z.literal("readOnly") }),
   /** It is larger than what can be edited, and only read, too. */
   z.object({ state: z.literal("tooLarge") }),

@@ -15,11 +15,13 @@ import { TextInHand } from "./text-in-hand.ts";
 import { actsOf, type NoticeAct, type TextNotice } from "./text-notice.ts";
 
 export interface ChangedTextView {
-  /** `tooLarge`: it is only read, and not from here. */
-  readonly state: "opening" | "failed" | "tooLarge" | "watching" | "editing";
+  /** `tooLarge`, `readOnly`: it is only read, and not from here. */
+  readonly state: "opening" | "failed" | "tooLarge" | "readOnly" | "watching" | "editing";
   readonly notice: TextNotice | undefined;
   readonly acts: readonly NoticeAct[];
   readonly news: ScreenTextEditNews | undefined;
+  /** What is selected, while it is what the search found. */
+  readonly found: TextSelection | undefined;
 }
 
 export class ChangedText {
@@ -290,12 +292,15 @@ export class ChangedText {
 
   #viewNow(): ChangedTextView {
     const { state, notice } = this.#kept;
-    return { state, notice, acts: notice === undefined ? [] : actsOf(notice), news: this.#news() };
+    const news = this.#news();
+    const search = news !== undefined && "search" in news ? news.search : undefined;
+    const found = search?.state === "found" && search.number !== undefined ? this.#selection : undefined;
+    return { state, notice, acts: notice === undefined ? [] : actsOf(notice), news, found };
   }
 
   #news(): ScreenTextEditNews | undefined {
     const { state } = this.#kept;
-    if (state === "tooLarge") return { state: "tooLarge" };
+    if (state === "tooLarge" || state === "readOnly") return { state };
     const { edited } = this.#hand;
     if (edited === undefined || state === "failed") return undefined;
     const { encoding, lineEnd, size } = edited;

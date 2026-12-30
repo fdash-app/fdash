@@ -1,4 +1,5 @@
 /** What the core refuses of a changed file, as the text has to tell it apart. */
+import { errorReason } from "../errors/error-reason.ts";
 import type { ClientResult, CoreClientError } from "../ports/core-client.ts";
 
 export type Refusal =
@@ -21,9 +22,19 @@ export type Refusal =
   | { readonly is: "textDiffers"; readonly why: string }
   /** A save has not ended. */
   | { readonly is: "saving" }
-  | { readonly is: "refused"; readonly why: string };
+  /** `isReadOnly`: nothing can be written there. */
+  | { readonly is: "refused"; readonly why: string; readonly isReadOnly?: true };
 
 const MISFITS: ReadonlySet<unknown> = new Set(["stepMissing", "stepDiffers"]);
+
+const READ_ONLY: ReadonlySet<unknown> = new Set(["ROOT_READ_ONLY", "PERMISSION_DENIED"]);
+
+/** The first thing that is wrong with a plan. That it is not valid tells nobody anything. */
+function issueOf(issues: unknown): string | undefined {
+  const first: unknown = Array.isArray(issues) ? issues[0] : undefined;
+  const said = typeof first === "object" && first !== null && "message" in first ? first.message : undefined;
+  return typeof said === "string" ? said : undefined;
+}
 
 function refusalOf(error: CoreClientError): Refusal {
   if (error.kind !== "api") return { is: "away" };
@@ -36,7 +47,8 @@ function refusalOf(error: CoreClientError): Refusal {
     return { is: "alreadyChanged", id: details.id };
   if (reason === "tooLarge" || reason === "tooManySteps") return { is: reason };
   if (reason === "changed" || reason === "claimed" || reason === "saving") return { is: reason };
-  return { is: "refused", why: message };
+  if (READ_ONLY.has(errorReason(error))) return { is: "refused", why: message, isReadOnly: true };
+  return { is: "refused", why: issueOf(details?.issues) ?? message };
 }
 
 export type Answer<T> = { readonly value: T } | { readonly refusal: Refusal };

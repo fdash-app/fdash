@@ -56,6 +56,8 @@ export class FakeChangedFiles {
   /** The ids that some client shows. */
   inUse: readonly string[] = [];
   isAway = false;
+  /** Nothing can be written where the files are. */
+  isReadOnly = false;
   /** The next so many answers get lost, after the core did what it was asked. */
   lostAnswers = 0;
   /** A save asks the user first. */
@@ -192,6 +194,10 @@ export class FakeChangedFiles {
   };
 
   readonly files: TextFiles = {
+    isReadOnly: async () => {
+      await Promise.resolve();
+      return this.isAway ? undefined : this.isReadOnly;
+    },
     read: async (path, most): Promise<FileOnDisk> => {
       await Promise.resolve();
       this.asked.push("read");

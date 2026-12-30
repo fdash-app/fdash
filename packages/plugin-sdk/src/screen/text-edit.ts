@@ -6,7 +6,7 @@ import { type AnyTextView, WaitingActs } from "./any-text-view.ts";
 
 /**
  * Whether the text can be edited: `editing`; or it is only read, as another tab or window edits it (`elsewhere`), the screen wants it so
- * (`readOnly`) or it is larger than what fdash lets edit (`tooLarge`). fdash itself says it above the text.
+ * or the file cannot be changed where it is (`readOnly`), or it is larger than what fdash lets edit (`tooLarge`). fdash itself says it above the text.
  */
 export type TextEditState = ScreenTextEditNews["state"];
 

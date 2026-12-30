@@ -42,6 +42,11 @@ export class TextOpener {
     return { file, isInUse: file !== undefined && inUse.includes(file.id) };
   }
 
+  /** Whether the file cannot be changed, as far as that is known; `undefined`: the core was not reached. */
+  isReadOnly(): Promise<boolean | undefined> {
+    return this.#deps.files.isReadOnly(this.#deps.path);
+  }
+
   /** The steps of a kept file and what they begin from. */
   async load(id: string): Promise<KeptText | Failed> {
     const { client, files, path } = this.#deps;

@@ -15,7 +15,7 @@ pub enum EditState {
     Editing,
     /// It is only read, as another tab or window edits it.
     Elsewhere,
-    /// It is only read, as the screen wants it so.
+    /// It is only read, as the screen wants it so or the file cannot be changed where it is.
     ReadOnly,
     /// It is only read, as it is larger than what fdash lets edit.
     TooLarge,

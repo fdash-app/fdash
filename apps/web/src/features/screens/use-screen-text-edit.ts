@@ -20,7 +20,13 @@ type Element = ScreenElementOf<"textEdit">;
 /** The place is kept once the user rests there: it takes a look at the whole text. */
 const KEEP_PLACE_MS = 500;
 
-const OPENING: ChangedTextView = { state: "opening", notice: undefined, acts: [], news: undefined };
+const OPENING: ChangedTextView = {
+  state: "opening",
+  notice: undefined,
+  acts: [],
+  news: undefined,
+  found: undefined,
+};
 const opening = () => OPENING;
 const never = () => () => undefined;
 
@@ -170,7 +176,7 @@ export function useScreenTextEdit(options: {
     const { say } = latest.current;
     const problem = said.state === "failed" && said.notice !== undefined ? say(said.notice) : undefined;
     // One that is only read is told of by the view that reads it.
-    if (session === undefined || said.news?.state === "tooLarge") return;
+    if (session === undefined || said.news?.state === "tooLarge" || said.news?.state === "readOnly") return;
     const news: TextNews = {
       ...(said.news === undefined ? {} : { edit: said.news }),
       ...(problem === undefined ? {} : { problem }),

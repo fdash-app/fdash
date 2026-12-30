@@ -37,18 +37,25 @@ export class TextEditControl {
   #isShowing = false;
   #waiting: (() => void)[] = [];
 
-  constructor(area: HTMLTextAreaElement) {
+  /** What is selected is marked, so it matters also while the focus is elsewhere, as in the field of a search. */
+  isMarked = false;
+
+  /** Shows the first text. */
+  constructor(area: HTMLTextAreaElement, text: string) {
     this.#area = area;
+    if (area.value === text) return;
+    area.value = text;
+    area.setSelectionRange(0, 0);
   }
 
-  /** Shows the first text and tells what is done with it; returns a function that ends it. */
-  start(text: string, events: TextEditEvents): () => void {
+  get area(): HTMLTextAreaElement {
+    return this.#area;
+  }
+
+  /** Tells what is done with the text; returns a function that ends it. */
+  start(events: TextEditEvents): () => void {
     const area = this.#area;
     this.#events = events;
-    if (area.value !== text) {
-      area.value = text;
-      area.setSelectionRange(0, 0);
-    }
     const stop = new AbortController();
     const on = <Name extends keyof HTMLElementEventMap>(
       name: Name,
@@ -164,10 +171,11 @@ export class TextEditControl {
     scrollToLetter(this.#area, from);
   }
 
-  /** Scrolls to the cursor when it went out of sight and the user is there. */
+  /** Scrolls to the cursor, or to what is marked, when it went out of sight and the user is there. */
   stayInView(): void {
     const area = this.#area;
-    if (area.ownerDocument.activeElement === area) scrollToLetter(area, area.selectionEnd);
+    if (this.isMarked) scrollToLetter(area, area.selectionStart);
+    else if (area.ownerDocument.activeElement === area) scrollToLetter(area, area.selectionEnd);
   }
 
   /** Writes a text in the place of what is selected, as if the user had typed it. */

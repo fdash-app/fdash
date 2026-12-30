@@ -56,7 +56,6 @@ export function UnsavedListDialog({ t, files, asked, inUse, actions }: UnsavedLi
       key="list"
       title={t("unsavedList.title")}
       onClose={() => actions.close()}
-      wide
       actions={<Button onClick={() => actions.close()}>{t("unsavedList.close")}</Button>}
     >
       {files.length === 0 ? (

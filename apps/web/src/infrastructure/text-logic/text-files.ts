@@ -58,12 +58,17 @@ async function refusalOf(response: Response): Promise<FileOnDisk> {
   return code === "NOT_FOUND" ? { is: "gone" } : { is: "refused", why: message };
 }
 
+/** The bits of a POSIX mode by which the owner, the group or anybody may write. */
+const ANY_MAY_WRITE = 0o222;
+
+type Client = Pick<CoreClient, "streamUrl" | "fileEncoding" | "getRoot" | "stat">;
+
 export class CoreTextFiles implements TextFiles {
-  readonly #client: Pick<CoreClient, "streamUrl" | "fileEncoding">;
+  readonly #client: Client;
   readonly #plugin: string;
 
   /** `plugin`: the one on whose screen the text is. It needs the right to read. */
-  constructor(client: Pick<CoreClient, "streamUrl" | "fileEncoding">, plugin: string) {
+  constructor(client: Client, plugin: string) {
     this.#client = client;
     this.#plugin = plugin;
   }
@@ -78,6 +83,17 @@ export class CoreTextFiles implements TextFiles {
     } catch {
       return { is: "away" };
     }
+  }
+
+  async isReadOnly(path: VfsPathDto): Promise<boolean | undefined> {
+    const query = { path: formatPathText(path) };
+    const [root, entry] = await Promise.all([this.#client.getRoot({ query }), this.#client.stat({ query })]);
+    const isAway = [root, entry].some((answer) => !answer.ok && answer.error.kind !== "api");
+    if (isAway) return undefined;
+    const isRootReadOnly = root.ok && !root.value.capabilities.writable;
+    const mode = entry.ok ? entry.value.mode : undefined;
+    // The core writes to no file that nobody has the right to write to, whoever it runs as.
+    return isRootReadOnly || (mode !== undefined && (mode & ANY_MAY_WRITE) === 0);
   }
 
   async original(id: string) {

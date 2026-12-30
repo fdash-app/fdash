@@ -81,8 +81,8 @@ export class CoreNews {
         this.sendAgain();
         break;
       case "refused": {
-        const { why } = refusal;
-        if (asked === "save") this.notSaved({ reason: "failed", why });
+        const { why, isReadOnly = false } = refusal;
+        if (asked === "save") this.notSaved(isReadOnly ? { reason: "readOnly" } : { reason: "failed", why });
         else {
           this.#save.failed();
           if (now.state === "editing") now.trouble = { why };

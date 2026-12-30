@@ -49,7 +49,7 @@ export function EntryRow({ label, open, state, detail, tag, description, ...row 
   const about = facts.length === 0 ? {} : { "aria-describedby": facts.join(" ") };
   const expanded = open?.expanded === undefined ? {} : { "aria-expanded": open.expanded };
   const name = (
-    <span className="min-w-0 truncate">
+    <span title={label} className="min-w-0 truncate">
       <MarkedText text={label} found={row.found} />
     </span>
   );
@@ -92,7 +92,7 @@ export function EntryRow({ label, open, state, detail, tag, description, ...row 
         )}
       </span>
       {state === undefined && description === undefined ? null : (
-        <span id={`${id}-text`} className="truncate text-sm text-muted-fg">
+        <span id={`${id}-text`} title={description} className="truncate text-sm text-muted-fg">
           {state === undefined ? null : <span className={STATE[state.tone]}>{state.text}</span>}
           {state === undefined || description === undefined ? "" : " · "}
           {description}
@@ -105,7 +105,7 @@ export function EntryRow({ label, open, state, detail, tag, description, ...row 
       <section aria-label={label} {...about}>
         <div className="flex h-(--fd-plugin-row-height) min-w-0 items-center gap-2">
           {texts}
-          {row.children}
+          <div className="flex shrink-0 items-center gap-2 empty:hidden">{row.children}</div>
           {open === undefined ? null : (
             // For the pointer alone: the button on the texts does the same and says what it leads to.
             <Button

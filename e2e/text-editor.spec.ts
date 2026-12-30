@@ -5,6 +5,7 @@ import {
   deleteEdited,
   expectKept,
   expectNothingKept,
+  keepTyped,
   readEdited,
   writeEdited,
 } from "./fixtures/edited-files.ts";
@@ -217,21 +218,85 @@ test("a file that is gone is written again by the save", async ({ page, request 
   await expectFile("Xone\ntwo\n");
 });
 
-test("a file of a read-only root is not written, which is said, and the text is kept", async ({
+test("a found place is marked while the focus is in the field, wherever it is and however the rows change", async ({
+  page,
+}) => {
+  const words = Array.from({ length: 40 }, (_, at) => `word${at}`).join(" ");
+  const lines = Array.from({ length: 200 }, (_, at) => `${at} ${words}`);
+  lines[150] = `150 ${words} the needle that is found ${words}`;
+  const { text } = await edit(page, `${lines.join("\n")}\n`);
+  const found = "needle that is found";
+  await text.openFind();
+  await text.find("needle that is found");
+  await text.expectMarkInSight(found);
+  // It goes with the text.
+  const before = await text.mark.boundingBox();
+  await text.scrollBy(30);
+  await expect.poll(async () => (await text.mark.boundingBox())?.y).toBeCloseTo((before?.y ?? 0) - 30, 0);
+  // The keyboard of a phone takes room from below, and a window becomes narrower.
+  const size = page.viewportSize() ?? { width: 0, height: 0 };
+  await page.setViewportSize({ width: size.width, height: Math.round(size.height * 0.55) });
+  await text.expectMarkInSight(found);
+  await page.setViewportSize({ width: Math.round(size.width * 0.9), height: size.height });
+  await text.expectMarkInSight(found);
+  await text.switchWrap();
+  await text.find();
+  await text.expectMarkInSight(found);
+  await text.closeFind();
+  await expect(text.mark).toHaveCount(0);
+});
+
+test("the mark of a found place goes with the first letter that is typed, and lets the pointer through", async ({
+  page,
+}) => {
+  const { text } = await edit(page, "one two\nthree\n");
+  await text.openFind();
+  await text.find("two");
+  await text.expectMarkInSight("two");
+  const mark = await text.mark.boundingBox();
+  await page.mouse.click((mark?.x ?? 0) + 2, (mark?.y ?? 0) + 2);
+  await expect(text.area).toBeFocused();
+  await expect(text.mark).toHaveCount(0);
+  await text.find();
+  await text.expectMarkInSight("two");
+  await text.type("X");
+  await expect(text.mark).toHaveCount(0);
+});
+
+test("a file of a read-only root is only read, which is said before anybody types", async ({ page }) => {
+  const file = join(SMOKE_ROOT, "protected.txt");
+  writeFileSync(file, "fixed\n");
+  try {
+    await openEditor(page, "/archive", "protected.txt");
+    const text = new TextEditorPage(page, "protected.txt");
+    await text.expectNote("This file cannot be changed here.");
+    await expect(text.read).toBeVisible();
+    await expect(text.area).toBeHidden();
+    await expect(text.save).toBeDisabled();
+  } finally {
+    rmSync(file);
+  }
+});
+
+test("unsaved changes of a file that cannot be written any more are there to be read and discarded", async ({
   page,
   request,
 }) => {
   const file = join(SMOKE_ROOT, "protected.txt");
   writeFileSync(file, "fixed\n");
   try {
+    await keepTyped(request, { rootId: "archive", segments: ["protected.txt"] }, "fixed\n", "X");
     await openEditor(page, "/archive", "protected.txt");
     const text = new TextEditorPage(page, "protected.txt");
-    await text.expectEditable("fixed\n");
-    await text.type("X", 0);
-    await text.saveNow();
-    await text.expectNote(/^The file was not saved: /);
+    await text.expectNote(
+      /^This file cannot be changed here\. The unsaved changes from .+ are kept\.$/,
+      "Discard",
+    );
     await text.expectText("Xfixed\n");
-    await expectKept(request, "Xfixed\n");
+    await text.expectReadOnly();
+    await text.answer("Discard");
+    await expect(text.read).toBeVisible();
+    await expectNothingKept(request);
     expect(readFileSync(file, "utf8")).toBe("fixed\n");
   } finally {
     rmSync(file);

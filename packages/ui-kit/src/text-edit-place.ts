@@ -11,7 +11,7 @@ interface LetterPlace {
   readonly height: number;
 }
 
-function placeOfLetter(area: HTMLTextAreaElement, offset: number): LetterPlace {
+export function placeOfLetter(area: HTMLTextAreaElement, offset: number): LetterPlace {
   const text = area.value;
   const isWrapped = area.wrap !== "off";
   const lineStart = text.lastIndexOf("\n", offset - 1) + 1;

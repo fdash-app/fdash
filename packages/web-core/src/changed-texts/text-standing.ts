@@ -18,14 +18,16 @@ export type Stop =
 
 export class TextStanding {
   readonly #hand: TextInHand;
-  state: "opening" | "failed" | "tooLarge" | "watching" | "editing" = "opening";
+  state: "opening" | "failed" | "tooLarge" | "readOnly" | "watching" | "editing" = "opening";
   kept: KeptHere | undefined;
   /** The kept changes whose place the next request takes. `isOther`: they may be of another view, so the numbers of their steps say nothing here. */
   replaces: (KeptHere & { readonly isOther?: true }) | undefined;
   /** The file has the text up to this step, which another program wrote and the core has not noted. */
   unnoted: number | undefined;
   /** Changes that another view made, or this one at another time. */
-  watched: { readonly file: ChangedFileDto; readonly isElsewhere: boolean } | undefined;
+  watched:
+    | { readonly file: ChangedFileDto; readonly isElsewhere: boolean; readonly isReadOnly: boolean }
+    | undefined;
   /** The id of the changes of the file, which may have another path than the one that was opened. */
   known: string | undefined;
   /** Another view took the file from this one: it is not taken back unasked. */
@@ -101,10 +103,11 @@ export class TextStanding {
     if (this.state === "failed" && this.isOfBytes) return { is: "ofBytes" };
     if (this.state === "failed" && this.isGone) return { is: "notThere" };
     if (this.state === "failed") return { is: "notOpened", why: this.trouble?.why };
-    if (this.state === "tooLarge") return { is: "tooLarge" };
+    if (this.state === "tooLarge" || this.state === "readOnly") return { is: this.state };
     if (this.state === "opening") return isAway ? { is: "notOpened" } : undefined;
     if (this.watched !== undefined) {
-      const { file, isElsewhere } = this.watched;
+      const { file, isElsewhere, isReadOnly } = this.watched;
+      if (isReadOnly) return { is: "readOnly", since: file.changedAt };
       return isElsewhere ? { is: "elsewhere" } : { is: "otherTime", since: file.changedAt };
     }
     if (this.stop?.is === "changed") return { is: "changed", canKeep: this.stop.bytes !== undefined };

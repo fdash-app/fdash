@@ -5,7 +5,12 @@ afterEach(() => vi.unstubAllGlobals());
 
 const PATH = { rootId: "media", segments: ["a.txt"] };
 
-function setup(respond: () => Response) {
+const api = { ok: false, error: { kind: "api", code: "PERMISSION_DENIED", message: "why" } } as const;
+const away = { ok: false, error: { kind: "network", message: "not reached" } } as const;
+const root = (writable: boolean) => ({ ok: true, value: { capabilities: { writable } } }) as const;
+const entry = (mode?: number) => ({ ok: true, value: mode === undefined ? {} : { mode } }) as const;
+
+function setup(respond: () => Response, place: { root?: object; entry?: object } = {}) {
   const asked: string[] = [];
   vi.stubGlobal("fetch", (address: string) => {
     asked.push(address);
@@ -19,7 +24,9 @@ function setup(respond: () => Response) {
     streamUrl: (path: string, query: Readonly<Record<string, string>>) =>
       `${path}?${new URLSearchParams(query).toString()}`,
     fileEncoding,
-  };
+    getRoot: vi.fn(async () => place.root ?? root(true)),
+    stat: vi.fn(async () => place.entry ?? entry()),
+  } as unknown as ConstructorParameters<typeof CoreTextFiles>[0];
   return { files: new CoreTextFiles(client, "editor"), asked, fileEncoding };
 }
 
@@ -44,6 +51,20 @@ describe("the bytes of a text to edit", () => {
       throw new TypeError("Failed to fetch");
     };
     expect(await setup(cut).files.read(PATH, 3)).toEqual({ is: "away" });
+  });
+
+  it("cannot be changed in a place that is only read, nor when nobody may write to the file", async () => {
+    const isReadOnly = (place: { root?: object; entry?: object }) =>
+      setup(() => new Response(""), place).files.isReadOnly(PATH);
+    expect(await isReadOnly({})).toBe(false);
+    expect(await isReadOnly({ root: root(false) })).toBe(true);
+    expect(await isReadOnly({ entry: entry(0o100_444) })).toBe(true);
+    // Whether that is this user only a save tells.
+    expect(await isReadOnly({ entry: entry(0o100_644) })).toBe(false);
+    expect(await isReadOnly({ root: root(false), entry: api })).toBe(true);
+    expect(await isReadOnly({ root: api, entry: api })).toBe(false);
+    expect(await isReadOnly({ root: away })).toBeUndefined();
+    expect(await isReadOnly({ entry: away })).toBeUndefined();
   });
 
   it("come with their digest when they are those that the steps begin from", async () => {

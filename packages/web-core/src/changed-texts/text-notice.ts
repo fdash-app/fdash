@@ -12,6 +12,8 @@ export type TextNotice =
   /** The file cannot be opened. `why` of the core; without it the core was not reached. */
   | { readonly is: "notOpened"; readonly why?: string | undefined }
   | { readonly is: "tooLarge" }
+  /** The file cannot be changed there. `since`: unsaved changes are kept of it all the same, the last one from then. */
+  | { readonly is: "readOnly"; readonly since?: number }
   /** Unsaved changes from another time, the last one from `since`. */
   | { readonly is: "otherTime"; readonly since: number }
   /** Another view edits it. */
@@ -39,6 +41,7 @@ export type TextNotice =
 const ACTS: Readonly<Record<TextNotice["is"], readonly NoticeAct[]>> = {
   notOpened: ["retry"],
   tooLarge: [],
+  readOnly: [],
   otherTime: ["goOn", "discard"],
   elsewhere: ["editHere"],
   changed: ["load", "keep"],
@@ -54,6 +57,7 @@ const ACTS: Readonly<Record<TextNotice["is"], readonly NoticeAct[]>> = {
 };
 
 export function actsOf(notice: TextNotice): readonly NoticeAct[] {
+  if (notice.is === "readOnly" && notice.since !== undefined) return ["discard"];
   if (notice.is === "changed" && !notice.canKeep) return ["load"];
   return notice.is === "gone" && notice.canSave ? ["save"] : ACTS[notice.is];
 }

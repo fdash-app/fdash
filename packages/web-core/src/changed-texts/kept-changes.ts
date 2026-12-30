@@ -2,7 +2,7 @@
  * Brings what was typed to the core and the core's news to the text (ADR-0061). Everything that asks the core is a step of one loop, so
  * no two requests of a text overlap, and an event that comes before the answer to a request waits until that is understood. So only the
  * user can do something between two answers: type, press a button, leave. Three rules make that safe, each in one place:
- * - a text that can be typed in is replaced only by `TextTasks`' `#replace`, which asks at that moment whether something is unsaved;
+ * - a text that can be typed in is replaced only by `ShownText`, which asks at that moment whether something is unsaved;
  * - what the user gives up cannot be typed in from the press of the button on (`WantedTasks`);
  * - what has not reached the core is at risk while anything but the sending of steps is under way (`Leaving`).
  */
@@ -164,7 +164,7 @@ export class KeptChanges {
   look(): void {
     const { state } = this.#standing;
     if (state === "opening") return;
-    if (state === "failed" || state === "tooLarge") this.#openAgain();
+    if (state === "failed") this.#openAgain();
     else this.#ask(state === "editing" ? "look" : "sync");
   }
 

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type APIRequestContext, expect } from "@playwright/test";
@@ -58,4 +59,26 @@ export const expectNothingKept = (request: APIRequestContext): Promise<void> =>
 export async function discardChanges(request: APIRequestContext): Promise<void> {
   for (const { id } of await keptFiles(request))
     await request.delete(`/api/v1/changed-files/${id}`, { headers: { "x-fdash": "1" } });
+}
+
+/** Keeps letters that somebody typed at the start of a file at another time. */
+export async function keepTyped(
+  request: APIRequestContext,
+  path: { readonly rootId: string; readonly segments: readonly string[] },
+  content: string,
+  letters: string,
+): Promise<void> {
+  const came = Buffer.from(letters).toString("base64");
+  const response = await request.post("/api/v1/changed-files", {
+    headers: { "x-fdash": "1" },
+    data: {
+      path,
+      plugin: "text-editor",
+      view: "at-another-time",
+      original: createHash("sha256").update(content).digest("hex"),
+      encoding: "utf-8",
+      steps: [{ number: 1, at: 0, went: 0, came, kind: "typed", group: 1 }],
+    },
+  });
+  expect(response.ok(), await response.text()).toBe(true);
 }

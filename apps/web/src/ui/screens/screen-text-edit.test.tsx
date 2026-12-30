@@ -66,7 +66,7 @@ function show(core = new FakeChangedFiles(), first: TextEdit = TEXT) {
   vi.spyOn(TextEditLogic, "start").mockImplementation(
     async () => new FakeEditLogic() as unknown as TextEditLogic,
   );
-  for (const name of ["read", "original", "lettersOf", "lettersIn"] as const)
+  for (const name of ["read", "original", "lettersOf", "lettersIn", "isReadOnly"] as const)
     vi.spyOn(CoreTextFiles.prototype, name).mockImplementation(core.files[name]);
   FakeTextLogic.install();
   const said: ScreenMessage[] = [];
@@ -240,19 +240,7 @@ describe("a text to edit in a described screen", () => {
   });
 
   it("offers what was left unsaved at another time", async () => {
-    const core = new FakeChangedFiles();
-    core.write(FILE, "one\n");
-    await core.client.keepChangedFile({
-      body: {
-        path: FILE,
-        plugin: "editor",
-        view: "another",
-        original: digestOf(core),
-        encoding: "utf-8",
-        steps: [{ number: 1, at: 4, went: 0, came: "61", kind: "typed", group: 1 }],
-      },
-    });
-    const { area } = show(core);
+    const { area } = show(await withKept());
     expect((await area()).value).toBe("one\na");
     expect((await area()).readOnly).toBe(true);
     expect(line()).toMatch(/^Here are unsaved changes from time \d+\.$/);
@@ -269,6 +257,33 @@ describe("a text to edit in a described screen", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
     const lines = screen.getAllByRole("status").map(({ textContent }) => textContent);
     expect(lines).toContain("The file is larger than 262144. It can only be read.");
+  });
+
+  it("is a text to read where nothing can be changed, and says so before anybody types", async () => {
+    const core = new FakeChangedFiles();
+    core.isReadOnly = true;
+    const { news } = show(core);
+    await waitFor(() => expect(news().at(-1)?.edit).toEqual({ state: "readOnly" }));
+    expect(screen.queryByRole("textbox")).toBeNull();
+    const lines = screen.getAllByRole("status").map(({ textContent }) => textContent);
+    expect(lines).toContain("This file cannot be changed here.");
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Store" }).disabled).toBe(true);
+  });
+
+  it("offers what is kept of a file that cannot be changed to be read and discarded", async () => {
+    const core = await withKept();
+    core.isReadOnly = true;
+    const { area } = show(core);
+    expect((await area()).value).toBe("one\na");
+    expect((await area()).readOnly).toBe(true);
+    expect(line()).toMatch(
+      /^This file cannot be changed here\. The unsaved changes from time \d+ are kept\.$/,
+    );
+    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+    press("Discard");
+    await waitFor(() => expect(core.kept.size).toBe(0));
+    await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+    expect(core.read(FILE)).toBe("one\n");
   });
 
   it("keeps what is not saved in sight when the plugin wants it read-only", async () => {
@@ -301,3 +316,20 @@ const digestOf = (core: FakeChangedFiles) => {
   const [bytes = new Uint8Array()] = core.disk.values();
   return fakeDigest(bytes);
 };
+
+/** "a" was typed after "one" at another time, and never saved. */
+async function withKept(): Promise<FakeChangedFiles> {
+  const core = new FakeChangedFiles();
+  core.write(FILE, "one\n");
+  await core.client.keepChangedFile({
+    body: {
+      path: FILE,
+      plugin: "editor",
+      view: "another",
+      original: digestOf(core),
+      encoding: "utf-8",
+      steps: [{ number: 1, at: 4, went: 0, came: "61", kind: "typed", group: 1 }],
+    },
+  });
+  return core;
+}

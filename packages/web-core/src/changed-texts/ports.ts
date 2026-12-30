@@ -52,6 +52,11 @@ export type FileOnDisk =
 export interface TextFiles {
   /** All of the file; `tooLarge` for one with more bytes than `most`. */
   read(path: VfsPathDto, most: number): Promise<FileOnDisk>;
+  /**
+   * Whether nothing can be written there, as far as that is known without trying: a place that is only read, or a file that nobody is to
+   * write to. A save finds out the rest.
+   */
+  isReadOnly(path: VfsPathDto): Promise<boolean | undefined>;
   /** What the steps of a kept file begin from, with its digest; `gone` when it is not kept any more. */
   original(id: string): Promise<{ readonly bytes: Uint8Array; readonly sha256: string } | "gone" | undefined>;
   /** How the bytes of a file are to be read when nobody said it. */

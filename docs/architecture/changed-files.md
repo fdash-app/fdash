@@ -68,6 +68,7 @@ module `unsaved-changes` ([Modules](modules.md)).
 | `open-text.ts`                      | reads the file, or the original and the steps when the core has a record; an original with another digest is fetched again |
 | `text-in-hand.ts`                   | the text as it is typed: input to steps, undo, redo, the letters its encoding lacks                                        |
 | `text-sender.ts`, `kept-changes.ts` | steps to the core and what it answered: the record, the numbers, the same batch again after a lost connection              |
+| `shown-text.ts`                     | puts another text, or none, in the place of the one that is shown                                                          |
 | `text-tasks.ts`, `save-wanted.ts`   | save, "Edit here", "Load the new version", "Keep my text", Discard, one after another                                      |
 | `text-standing.ts`, `core-news.ts`  | how the text stands with the core and the file, and what refusals and events mean for it                                   |
 | `wanted-tasks.ts`, `tries.ts`       | what the user chose and gave up, and when something is tried again                                                         |
@@ -75,11 +76,12 @@ module `unsaved-changes` ([Modules](modules.md)).
 | `text-notice.ts`                    | what the line above the text says, the most urgent first                                                                   |
 
 - **Only the user acts between two answers.** Everything that asks the core is a step of one loop, so no two requests of a text overlap. What a user can do meanwhile is safe by three rules, each in one place: a text that can be typed in is replaced only by
-  `TextTasks.#replace`, which asks at that very moment whether something is unsaved and then makes a question of it; what the user gives up cannot be typed in from the press of the button on, and an answer given long ago is not carried out on another text; what
+  `ShownText.#replace`, which asks at that very moment whether something is unsaved and then makes a question of it; what the user gives up cannot be typed in from the press of the button on, and an answer given long ago is not carried out on another text; what
   the core has not is at risk while anything else is asked of it or still to be understood. `two-views.test.ts` plays two views, another program, a broken line, cancelled plans, moved tabs and letters between a request and its answer in random order.
 - **A number is one of its view.** Steps of another view have numbers that say nothing here, so only the bytes of the file tell what a save of theirs wrote.
 - **A letter waits for nothing.** The text area has it, then the steps are made of it. The first steps go to the core at once, so there is a record as soon as something is unsaved; later ones a second after the first that waits, or at once from 16 KiB on.
 - **The page asks before it goes** (`Platform.onLeaving`) while something typed is only in it: no record yet, no connection, a refused step, a save that runs, or more than its last request can carry. Else it sends the rest with a request that outlives it.
+- **What the search found is marked over the text area** (`text-edit-mark.tsx` in ui-kit), as browsers show the selection of an area only while it has the focus. It is a copy of only the lines with the match, placed where the letter stands and moved with the area's scrolling. `ChangedText` says what it is (`found`): the selection, while it is a match; so typing, another selection and the end of the search take it away. While it is there it stays in sight when the area gets smaller, as above the keyboard of a phone.
 - **The view has a name of its own,** kept with the place of the text in the tab, and each page adds something to it. So the page that is loaded again knows the changes as its own when nobody shows them and goes on without a question; any other view finds "Here are unsaved changes from ...". A
   copy of a tab gets a name of its own. Two windows that were opened with the same stored tabs have the same name and still are two views.
 - **A tab goes to another window only with everything kept.** What the core could not take (no connection, letters that the encoding lacks) would be lost, so the tab stays and a notice says why. A text whose tab is gone stays until the core has all of it.
@@ -88,6 +90,8 @@ module `unsaved-changes` ([Modules](modules.md)).
 - **One step in the place of all has the newest number,** and a save that is wanted then goes up to there (`CoreNews.oneStep`).
 - **A plugin could find out a text that is not saved yet** by searching it with `element.search` and counting the matches; that is accepted, as it may read the file that it edits.
 - **What the core tells may come in any order.** The event of a save can come before its answer, and a refusal `changed` with the digest of the own text means that it was saved.
+- **A file that cannot be changed is only read, and that is said before anything is typed:** one in a root that is read-only or in an archive, or one whose POSIX mode lets nobody write. More is not known without trying (the read-only mark of Windows, the rights of the
+  user), so a save may still be refused, and then says `readOnly`. Changes that are kept of such a file stay; they are shown and can be discarded.
 - **After the last step is saved the record is gone.** The next letter makes a new one over the saved text. When somebody changed the file in between the core refuses it (`changed`): the user is asked, and until the answer the text is only in the page, which says so before it goes.
 - **A message to the plugin has no letter of the text,** only `ScreenTextEditNews`.
 

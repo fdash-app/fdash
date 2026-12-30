@@ -30,6 +30,17 @@ describe("EntryRow", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  it("has its name and its description whole in tooltips, as both are cut where the room ends", () => {
+    render(
+      <ul>
+        <EntryRow label="a long name.toml" description="/a/deep/folder" />
+      </ul>,
+    );
+    const { innerHTML } = screen.getByRole("region", { name: "a long name.toml" });
+    expect(innerHTML).toContain('title="a long name.toml"');
+    expect(innerHTML).toContain('title="/a/deep/folder"');
+  });
+
   it("opens with one button that is named by what it leads to, beside its controls", () => {
     const onOpen = vi.fn();
     render(

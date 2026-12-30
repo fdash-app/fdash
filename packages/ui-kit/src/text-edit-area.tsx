@@ -13,6 +13,7 @@ import { cn } from "./cn.ts";
 import { FOCUS_RING_INSET } from "./focus-ring.ts";
 import { TextEditControl, type TextEditInput, type TextEditSelection } from "./text-edit-control.ts";
 import { textEditKey } from "./text-edit-keys.ts";
+import { TextEditMark } from "./text-edit-mark.tsx";
 import { EDIT_ROWS, editWrap } from "./text-edit-place.ts";
 
 /** The text area is found by the app's key listener: other keys count in it than in a field. */
@@ -41,6 +42,8 @@ export interface TextEditAreaProps {
   readonly initialText: string;
   readonly wrap: boolean;
   readonly readOnly?: boolean;
+  /** What is selected is what a search found: it is marked and stays in sight, wherever the focus is. */
+  readonly found?: TextEditSelection | undefined;
   /** The whole text after each input, and once more when the focus leaves, in case a keyboard said nothing. */
   readonly onInput: (input: TextEditInput) => void;
   readonly onSelect?: (selection: TextEditSelection) => void;
@@ -56,19 +59,20 @@ export interface TextEditAreaProps {
  * screen readers are its work. It holds the text; who uses it compares what it was before and after each input, and keeps undo.
  */
 export function TextEditArea(props: TextEditAreaProps) {
-  const { label, description, initialText, wrap, readOnly = false, onSelect, onKeyDown, ref } = props;
+  const { label, description, initialText, wrap, readOnly = false, found, onSelect, onKeyDown, ref } = props;
   const descriptionId = useId();
   const latest = useRef(props);
   latest.current = props;
   const first = useRef(initialText);
   const [control, setControl] = useState<TextEditControl | null>(null);
   const place = useCallback(
-    (area: HTMLTextAreaElement | null) => setControl(area === null ? null : new TextEditControl(area)),
+    (area: HTMLTextAreaElement | null) =>
+      setControl(area === null ? null : new TextEditControl(area, first.current)),
     [],
   );
   useLayoutEffect(
     () =>
-      control?.start(first.current, {
+      control?.start({
         input: (input) => latest.current.onInput(input),
         undo: () => latest.current.onUndo(),
         redo: () => latest.current.onRedo(),
@@ -87,6 +91,10 @@ export function TextEditArea(props: TextEditAreaProps) {
       },
     [control],
   );
+  const isMarked = found !== undefined;
+  useLayoutEffect(() => {
+    if (control !== null) control.isMarked = isMarked;
+  }, [control, isMarked]);
   // The rows are others then, and the place of the cursor with them.
   // biome-ignore lint/correctness/useExhaustiveDependencies: it runs when `wrap` changes.
   useEffect(() => control?.stayInView(), [control, wrap]);
@@ -102,7 +110,7 @@ export function TextEditArea(props: TextEditAreaProps) {
     else props.onRedo();
   };
   return (
-    <>
+    <div className="relative size-full">
       <textarea
         ref={place}
         data-text-edit=""
@@ -126,9 +134,12 @@ export function TextEditArea(props: TextEditAreaProps) {
           FOCUS_RING_INSET,
         )}
       />
+      {control !== null && found !== undefined && (
+        <TextEditMark area={control.area} part={found} wrap={wrap} />
+      )}
       <span id={descriptionId} className="hidden">
         {description}
       </span>
-    </>
+    </div>
   );
 }

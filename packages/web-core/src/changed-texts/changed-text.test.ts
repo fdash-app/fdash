@@ -190,6 +190,26 @@ describe("a text that is edited", () => {
     expect(page.text.view().news).toMatchObject({ search: { count: 3, number: 3 } });
   });
 
+  it("says what is found for as long as it is selected and looked for", async () => {
+    const { page } = await openedPage("one two one");
+    const found = () => page.text.view().found;
+    page.text.search({ text: "one" });
+    page.text.selected({ from: 0, to: 3 });
+    expect(found()).toBeUndefined();
+    page.text.act({ do: "findNext" });
+    expect(found()).toEqual({ from: 8, to: 11 });
+    page.type("!");
+    expect(found()).toBeUndefined();
+    page.text.act({ do: "findPrevious" });
+    expect(found()).toEqual({ from: 8, to: 11 });
+    page.text.selected({ from: 9, to: 9 });
+    expect(found()).toBeUndefined();
+    page.text.act({ do: "findNext" });
+    expect(found()).toEqual({ from: 0, to: 3 });
+    page.text.search(undefined);
+    expect(found()).toBeUndefined();
+  });
+
   it("goes to a line and answers where that is", async () => {
     const { page } = await openedPage("one\ntwo\nthree");
     expect(page.text.act({ do: "goToLine", line: 2 })).toEqual({ line: 2, lines: 3 });
