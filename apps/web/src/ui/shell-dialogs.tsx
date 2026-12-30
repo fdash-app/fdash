@@ -21,6 +21,7 @@ import type { Formatters } from "../features/panel/format.ts";
 import type { ActionBarState } from "../features/shell/use-action-bar.ts";
 import type { RunExtra } from "../features/shell/use-shell-context.ts";
 import type { useShellDialogActions } from "../features/shell/use-shell-dialog-actions.ts";
+import type { useShellMenus } from "../features/shell/use-shell-menus.ts";
 import type { Modules } from "../modules/index.ts";
 import { AboutDialog } from "./about-dialog.tsx";
 import { type AppContext, menuItems, menuState, menuTitle, type ShellMenu } from "./app-shell-parts.ts";
@@ -65,17 +66,19 @@ export interface ShellDialogsProps {
 
 /** Whether one of the shell's own dialogs or menus is open (`ShellDialogs`; file dialogs aside). */
 export function shellDialogOpen(
-  open: Pick<ShellDialogsProps, "menu" | "picker" | "clipboard" | "dialogs" | "info"> & {
+  open: Pick<ShellDialogsProps, "picker" | "clipboard" | "dialogs"> & {
     readonly modules: Pick<Modules, "overlayOpen">;
+    readonly menus: Pick<ReturnType<typeof useShellMenus>, "menu" | "info" | "unsaved">;
   },
 ): boolean {
   return (
     open.modules.overlayOpen() ||
-    open.menu !== null ||
+    open.menus.menu !== null ||
     open.picker.request !== null ||
     open.clipboard.choice !== null ||
     open.dialogs.open !== null ||
-    open.info !== null
+    open.menus.info !== null ||
+    open.menus.unsaved !== null
   );
 }
 

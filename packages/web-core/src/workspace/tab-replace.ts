@@ -6,6 +6,7 @@
 import { MAX_TABS_PER_PANEL } from "@fdash-app/contracts";
 import {
   createTab,
+  findTab,
   folderData,
   type PanelIndex,
   type PanelState,
@@ -15,6 +16,7 @@ import {
   type TabState,
   type WorkspaceAction,
   type WorkspaceState,
+  withUnsaved,
 } from "./workspace-state.ts";
 
 type ReplaceTabs = Extract<WorkspaceAction, { readonly type: "replaceTabs" }>;
@@ -77,10 +79,15 @@ export function restoreTabs(state: WorkspaceState, action: RestoreTabs): Workspa
   return { ...state, panels: [restore(0), restore(1)], activePanel: action.activePanel };
 }
 
-/** The panel without the tabs shown in windows of their own. */
-function inApp(state: WorkspaceState, panel: PanelState): PanelState {
-  const tabs = panel.tabs.filter((tab) => !state.detached.some((entry) => entry.tab.id === tab.id));
-  if (tabs.length === panel.tabs.length) return panel;
+/**
+ * The panel without the tabs shown in windows of their own. Whether a tab has unsaved changes is so as it is now, not as it
+ * was then.
+ */
+function inApp(state: WorkspaceState, saved: PanelState): PanelState {
+  const marked = saved.tabs.map((tab) => withUnsaved(tab, findTab(state, tab.id)?.unsaved === true));
+  const panel = { ...saved, tabs: marked };
+  const tabs = marked.filter((tab) => !state.detached.some((entry) => entry.tab.id === tab.id));
+  if (tabs.length === marked.length) return panel;
   const active = tabs.find((tab) => tab.id === panel.activeTabId) ?? tabs[0];
   return { ...panel, tabs, activeTabId: active?.id ?? panel.activeTabId };
 }

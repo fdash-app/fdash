@@ -105,6 +105,7 @@ export function useDetachedTab({ owner, store, luggage, platform, shape }: Detac
     () => ({ collator: nameCollator(language), tabDefaults, narrowing: () => null }),
     [language, tabDefaults],
   );
+  const close = useCallback(() => store.unsaved.closeWindow(() => owner.close()), [owner, store]);
   const screens = useDetachedScreen({
     lists,
     store,
@@ -120,7 +121,7 @@ export function useDetachedTab({ owner, store, luggage, platform, shape }: Detac
     openPluginSettings: (pluginId) => openPluginSettings(pluginId, "plugin"),
     noPanels,
     post,
-    close: () => owner.close(),
+    close,
   });
   usePlanAnswered({ t, jobs: data.knownJobs, plugins: outcomes, post });
   const { openDialogs } = outcomes;
@@ -172,6 +173,8 @@ export function useDetachedTab({ owner, store, luggage, platform, shape }: Detac
     startTask: tasks.start,
     questionAsked: useQuestionAsked(openDialogs, tabJobs),
     screens,
+    /** Closes the window with the tab. */
+    close,
     attach,
     /** The app's window did not take the tab back. */
     stay: useCallback(() => carrier.stay(tab.id), [carrier, tab.id]),

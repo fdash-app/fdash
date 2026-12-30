@@ -68,9 +68,10 @@ export function tabSetCommands(controls: TabSetControls): readonly BrowseCommand
         const set = target(context.targetItem);
         if (set === undefined) return;
         const { panels, activePanel } = context.workspace;
-        before = { panels, activePanel };
-        context.dispatch(openTabSet(set.value, context.newTabId, context.tabDefaults));
-        controls.opened(set);
+        context.dispatch(openTabSet(set.value, context.newTabId, context.tabDefaults), () => {
+          before = { panels, activePanel };
+          controls.opened(set);
+        });
       },
     },
     {
@@ -95,9 +96,10 @@ export function tabSetCommands(controls: TabSetControls): readonly BrowseCommand
       isEnabled: () => before !== null,
       run: ({ dispatch }) => {
         if (before === null) return;
-        dispatch({ type: "restoreTabs", ...before });
-        before = null;
-        controls.restored();
+        dispatch({ type: "restoreTabs", ...before }, () => {
+          before = null;
+          controls.restored();
+        });
       },
     },
   ];

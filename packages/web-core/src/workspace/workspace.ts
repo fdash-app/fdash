@@ -23,6 +23,7 @@ import {
   type TabState,
   type WorkspaceAction,
   type WorkspaceState,
+  withUnsaved,
 } from "./workspace-state.ts";
 
 /**
@@ -77,7 +78,9 @@ function applyAction(state: WorkspaceState, action: WorkspaceAction): WorkspaceS
       const left = takeTab(state, action);
       if (left === state) return state;
       const slot = { panel, index: state.panels[panel].tabs.indexOf(tab) };
-      return { ...left, detached: [...state.detached, { windowId: action.windowId, tab, slot }] };
+      // Its window asks about unsaved changes, and says so again when it comes back.
+      const moved = withUnsaved(tab, false);
+      return { ...left, detached: [...state.detached, { windowId: action.windowId, tab: moved, slot }] };
     }
     case "setDetachedKind":
       return updateDetached(state, action);
@@ -87,16 +90,8 @@ function applyAction(state: WorkspaceState, action: WorkspaceAction): WorkspaceS
       return closeDetached(state, action);
     case "attachAll":
       return attachAll(state);
-    case "closeOtherTabs": {
-      const panelIndex = panelOf(state, action.tabId);
-      if (panelIndex === undefined) return state;
-      const focused = state.activePanel === panelIndex ? state : { ...state, activePanel: panelIndex };
-      return updatePanel(focused, panelIndex, (panel) => {
-        const tabs = panel.tabs.filter((tab) => tab.id === action.tabId || tab.locked);
-        if (tabs.length === panel.tabs.length && panel.activeTabId === action.tabId) return panel;
-        return { ...panel, tabs, activeTabId: action.tabId };
-      });
-    }
+    case "closeOtherTabs":
+      return action.tabIds.reduce(closeOthers, state);
     case "duplicateTab": {
       const panelIndex = panelOf(state, action.tabId);
       if (panelIndex === undefined || panelOf(state, action.id) !== undefined) return state;
@@ -105,7 +100,8 @@ function applyAction(state: WorkspaceState, action: WorkspaceAction): WorkspaceS
         const index = panel.tabs.findIndex((tab) => tab.id === action.tabId);
         const original = panel.tabs[index];
         if (original === undefined) return panel;
-        const copy: TabState = { ...original, id: action.id, locked: false };
+        const { unsaved: _, ...same } = original;
+        const copy: TabState = { ...same, id: action.id, locked: false };
         const tabs = [...panel.tabs.slice(0, index + 1), copy, ...panel.tabs.slice(index + 1)];
         return { ...panel, tabs, activeTabId: copy.id };
       });
@@ -135,6 +131,13 @@ function applyAction(state: WorkspaceState, action: WorkspaceAction): WorkspaceS
         ),
       );
     }
+    case "setUnsaved": {
+      const panelIndex = panelOf(state, action.tabId);
+      if (panelIndex === undefined) return state;
+      return updatePanel(state, panelIndex, (panel) =>
+        updateTab(panel, action.tabId, (tab) => withUnsaved(tab, action.unsaved)),
+      );
+    }
     case "swapPanels":
       // Panels keep their ids and positions; their contents change places, and focus stays on the
       // same side.
@@ -162,6 +165,17 @@ function applyAction(state: WorkspaceState, action: WorkspaceAction): WorkspaceS
     case "leaveMounts":
       return reduceFolders(state, action);
   }
+}
+
+function closeOthers(state: WorkspaceState, tabId: string): WorkspaceState {
+  const panelIndex = panelOf(state, tabId);
+  if (panelIndex === undefined) return state;
+  const focused = state.activePanel === panelIndex ? state : { ...state, activePanel: panelIndex };
+  return updatePanel(focused, panelIndex, (panel) => {
+    const tabs = panel.tabs.filter((tab) => tab.id === tabId || tab.locked);
+    if (tabs.length === panel.tabs.length && panel.activeTabId === tabId) return panel;
+    return { ...panel, tabs, activeTabId: tabId };
+  });
 }
 
 /**

@@ -12,6 +12,8 @@ export interface TabStripTab {
   /** Where the strip has tabs of the same name: the folders kept between start and name ("…/a/"). */
   readonly middle?: string;
   readonly locked: boolean;
+  /** Something about the tab that the user should know, a word or two ("not saved"): a dot after the name, which says it. */
+  readonly note?: string;
   /** `false`: the tab cannot be closed (a locked tab) and has no close button. */
   readonly closable?: boolean;
   /**

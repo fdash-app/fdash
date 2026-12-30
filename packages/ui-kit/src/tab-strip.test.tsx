@@ -36,6 +36,18 @@ describe("TabStrip close buttons", () => {
     expect(log).toEqual(["close t2", "close t1"]);
   });
 
+  it("says a note about a tab with its name", () => {
+    renderStrip(
+      [],
+      [
+        { id: "t1", label: "a.txt", locked: false, note: "not saved" },
+        { id: "t2", label: "b.txt", locked: true, note: "not saved" },
+      ],
+    );
+    expect(screen.getByRole("tab", { name: "a.txt, not saved" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "b.txt, locked, not saved" })).toBeTruthy();
+  });
+
   it("shows the whole name of a tab under the pointer, and says it once", () => {
     renderStrip([], [{ id: "t1", label: "A long name of an album", locked: false }]);
     const tab = screen.getByRole("tab", { name: "A long name of an album" });

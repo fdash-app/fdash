@@ -27,7 +27,7 @@ const three = apply(
 
 describe("tab menu actions (M4)", () => {
   it("closes the other unlocked tabs of the tab's panel and activates it", () => {
-    const state = apply(three, { type: "focusPanel", panel: 1 }, { type: "closeOtherTabs", tabId: "l2" });
+    const state = apply(three, { type: "focusPanel", panel: 1 }, { type: "closeOtherTabs", tabIds: ["l2"] });
     expect(state.panels[0].tabs.map((tab) => tab.id)).toEqual(["l2", "l3"]);
     expect(state.panels[0].activeTabId).toBe("l2");
     expect(state.activePanel).toBe(0);

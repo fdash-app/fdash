@@ -52,8 +52,11 @@ export function PanelTabs(props: PanelTabsProps) {
     <div ref={setStrip} {...buttonArea(props.index)} className="flex min-w-0">
       <TabStrip
         label={t("panel.tabs", { panel: panelName })}
-        tabs={stripTabs(props.panel.tabs, props.roots, t("panel.roots"), (tabId) =>
-          canCloseTab(props.workspace, tabId),
+        tabs={stripTabs(
+          props.panel.tabs,
+          props.roots,
+          { roots: t("panel.roots"), unsaved: t("panel.unsaved") },
+          (tabId) => canCloseTab(props.workspace, tabId),
         )}
         activeTabId={props.panel.activeTabId}
         controls={panelElementId(props.index)}

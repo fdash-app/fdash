@@ -11,12 +11,13 @@ import {
 } from "@fdash-app/web-core";
 import { type RefObject, useCallback, useRef, useState } from "react";
 import type { ShellMenu } from "../../ui/app-shell-parts.ts";
+import { useUnsavedQuestion } from "../workspace/use-unsaved-question.ts";
 import type { WorkspaceStore } from "../workspace/workspace-store.ts";
 
 /**
  * The shell's menu (one at a time) and the Properties view: opening the file context menu at the
  * pointer or at the cursor row (Shift+F10), the tab menu at the pointer, and Properties for a menu
- * scope. Keeps each panel's list element to anchor the menu at the cursor row.
+ * scope. It knows the question about unsaved changes too, as nothing else opens over it. Keeps each panel's list element to anchor the menu at the cursor row.
  */
 export function useShellMenus(
   store: WorkspaceStore,
@@ -61,6 +62,8 @@ export function useShellMenus(
     setMenu,
     info,
     setInfo,
+    /** What the user is asked before tabs close. */
+    unsaved: useUnsavedQuestion(store),
     openFileMenu,
     openContextMenu,
     openTabMenu,

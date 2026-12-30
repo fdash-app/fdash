@@ -13,6 +13,13 @@ import type { TFunction } from "i18next";
 /** The kinds' icons a strip draws instead of the name: the roots overview's drive, so its tab is no `/`. */
 const STRIP_ICONS: Readonly<Partial<Record<TabIcon, TabStripTab["icon"]>>> = { roots: "root" };
 
+export interface StripLabels {
+  /** The name of the roots overview. */
+  readonly roots: string;
+  /** Said of a tab with unsaved changes. */
+  readonly unsaved: string;
+}
+
 /**
  * The tabs of one strip as `TabStrip` draws them: each tab's name, or the start and end of its
  * path where the strip has tabs of the same name (web-core `tabTitles`), the roots overview's icon,
@@ -21,7 +28,7 @@ const STRIP_ICONS: Readonly<Partial<Record<TabIcon, TabStripTab["icon"]>>> = { r
 export function stripTabs(
   tabs: readonly TabState[],
   roots: readonly RootDto[],
-  rootsLabel: string,
+  { roots: rootsLabel, unsaved }: StripLabels,
   canClose: (tabId: string) => boolean,
 ): TabStripTab[] {
   const titles = tabTitles(tabs, { roots, rootsLabel });
@@ -36,6 +43,7 @@ export function stripTabs(
       middle: title.middle,
       locked: tab.locked,
       closable: canClose(tab.id),
+      ...(tab.unsaved === true ? { note: unsaved } : {}),
       ...(icon === undefined ? {} : { icon }),
     };
   });
@@ -61,9 +69,14 @@ export function allTabsMenu(
   roots: readonly RootDto[],
   label: string = t("panel.allTabs"),
 ): { readonly label: string; readonly items: readonly MenuItem[] } {
+  const says = ({ id, title, locked }: AllTabsEntry) => [
+    title,
+    ...(locked ? [t("panel.locked")] : []),
+    ...(tabs.some((tab) => tab.id === id && tab.unsaved === true) ? [t("panel.unsaved")] : []),
+  ];
   const item = (entry: AllTabsEntry): MenuItem => ({
     id: entry.id,
-    label: entry.locked ? `${entry.title}, ${t("panel.locked")}` : entry.title,
+    label: says(entry).join(", "),
     icon: ENTRY_ICONS[entry.icon],
     preferred: entry.active,
   });

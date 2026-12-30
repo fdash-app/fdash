@@ -91,7 +91,7 @@ export const TAB_MENU_COMMANDS: readonly TabCommand[] = [
       const { tabs, activeTabId } = workspace.panels[workspace.activePanel];
       return tabs.some((tab) => tab.id !== activeTabId && !tab.locked);
     },
-    run: ({ workspace, dispatch }) => dispatch({ type: "closeOtherTabs", tabId: activeTab(workspace).id }),
+    run: ({ workspace, dispatch }) => dispatch({ type: "closeOtherTabs", tabIds: [activeTab(workspace).id] }),
   },
   {
     id: "tab.closeAll",
@@ -102,9 +102,8 @@ export const TAB_MENU_COMMANDS: readonly TabCommand[] = [
       workspace.panels.some((panel) => panel.tabs.some((tab) => tab.id !== panel.activeTabId && !tab.locked)),
     run: ({ workspace, dispatch }) => {
       const active = workspace.activePanel;
-      for (const panel of [otherPanel(active), active]) {
-        dispatch({ type: "closeOtherTabs", tabId: workspace.panels[panel].activeTabId });
-      }
+      const tabIds = [otherPanel(active), active].map((panel) => workspace.panels[panel].activeTabId);
+      dispatch({ type: "closeOtherTabs", tabIds });
     },
   },
   {

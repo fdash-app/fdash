@@ -13,6 +13,7 @@ import {
   type TabDefaults,
   type TabSlot,
   type WorkspaceAction,
+  type WorkspaceDispatch,
   type WorkspaceState,
 } from "../workspace/workspace-state.ts";
 
@@ -30,7 +31,7 @@ export type TabMoveNote =
 /** What placing a tab needs: the model, new ids and defaults, and the announcement. */
 export interface TabPlaceContext {
   readonly workspace: WorkspaceState;
-  readonly dispatch: (action: WorkspaceAction) => void;
+  readonly dispatch: WorkspaceDispatch;
   readonly newTabId: () => string;
   readonly tabDefaults: TabDefaults;
   /** The user's home folder (settings); `null` or absent while none is set. */

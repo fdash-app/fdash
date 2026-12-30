@@ -4,7 +4,9 @@ import {
   type KindTab,
   restoreWorkspace,
   type TabDefaults,
+  UnsavedTabs,
   type WorkspaceAction,
+  type WorkspaceDispatch,
   type WorkspaceState,
   workspaceReducer,
 } from "@fdash-app/web-core";
@@ -59,12 +61,20 @@ export class WorkspaceStore {
 
   readonly getState = (): WorkspaceState => this.#state;
 
-  readonly dispatch = (action: WorkspaceAction): void => {
+  /** What asks before a tab with unsaved changes closes: every change goes through it. */
+  readonly unsaved = new UnsavedTabs({
+    state: () => this.#state,
+    apply: (action) => this.#apply(action),
+  });
+
+  readonly dispatch: WorkspaceDispatch = this.unsaved.dispatch;
+
+  #apply(action: WorkspaceAction): void {
     const next = workspaceReducer(this.#state, action);
     if (next === this.#state) return;
     this.#state = next;
     for (const listener of this.#listeners) listener();
-  };
+  }
 
   readonly subscribe = (listener: () => void): (() => void) => {
     this.#listeners.add(listener);

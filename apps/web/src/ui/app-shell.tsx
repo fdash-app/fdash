@@ -21,6 +21,7 @@ import { PluginDialogs } from "./plugin-dialogs.tsx";
 import { ReloadBanner } from "./reload-banner.tsx";
 import { RestartOverlay } from "./restart-overlay.tsx";
 import { ShellDialogs } from "./shell-dialogs.tsx";
+import { UnsavedDialog } from "./unsaved-dialog.tsx";
 
 export interface AppShellProps extends ShellInputs {
   readonly reloadSuggested: boolean;
@@ -36,18 +37,9 @@ export interface AppShellProps extends ShellInputs {
  * the only component that knows which layout is shown; behaviour lives in web-core commands, and
  * switching layouts keeps the workspace model as it is.
  */
-export function AppShell({
-  store,
-  navigation,
-  platform,
-  deviceState,
-  dragEnvironment,
-  windows,
-  reloadSuggested,
-  onReload,
-  onReloadAnyway,
-}: AppShellProps) {
-  const shellState = useShell({ store, navigation, platform, deviceState, dragEnvironment, windows });
+export function AppShell({ reloadSuggested, onReload, onReloadAnyway, ...inputs }: AppShellProps) {
+  const { store, platform } = inputs;
+  const shellState = useShell(inputs);
   const { t, workspace, shape, layout, data, settingsQuery, settings, roots, jobs, panels } = shellState;
   const { collator, signals, modules, views, tabDefaults, surface, corner, menus } = shellState;
   const { hasDraft, formatters, actionBar, picker, notices, clipboard, dialogs, commandContext } = shellState;
@@ -200,6 +192,7 @@ export function AppShell({
               formats={formatters}
               onNotice={notices.setNotice}
             />
+            <UnsavedDialog store={store} roots={roots} />
             <RestartOverlay isShown={restart === "covered"} />
             <ShellDialogs
               t={t}

@@ -9,7 +9,7 @@ import {
   listedFolder,
   type PanelIndex,
   type TabDefaults,
-  type WorkspaceAction,
+  type WorkspaceDispatch,
   type WorkspaceState,
 } from "../workspace/workspace-state.ts";
 import type { Command } from "./command-registry.ts";
@@ -29,7 +29,7 @@ export interface BrowseContext {
    */
   readonly input?: InputMode;
   readonly workspace: WorkspaceState;
-  readonly dispatch: (action: WorkspaceAction) => void;
+  readonly dispatch: WorkspaceDispatch;
   readonly newTabId: () => string;
   readonly tabDefaults: TabDefaults;
   /**

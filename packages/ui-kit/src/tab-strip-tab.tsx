@@ -1,5 +1,6 @@
 import * as RovingFocus from "@radix-ui/react-roving-focus";
 import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
+import { AttentionDot } from "./attention-dot.tsx";
 import { Button } from "./button.tsx";
 import { cn } from "./cn.ts";
 import { EMBEDDED_HOST, EmbeddedButton } from "./embedded-button.tsx";
@@ -56,7 +57,12 @@ export interface StripTabProps {
 export function StripTab(props: StripTabProps) {
   const { tab, selected, current } = props;
   const closable = !tab.locked && tab.closable !== false && props.onClose !== undefined;
-  const label = tab.locked ? `${tab.label}, ${props.lockedLabel}` : tab.label;
+  const says = [
+    tab.label,
+    ...(tab.locked ? [props.lockedLabel] : []),
+    ...(tab.note === undefined ? [] : [tab.note]),
+  ];
+  const label = says.join(", ");
   return (
     // The tab's frame: the browser tab, holding the tab and its close button.
     <div
@@ -144,6 +150,7 @@ export function StripTab(props: StripTabProps) {
               <FileTypeIcon type={tab.icon} className="block size-[1lh] shrink-0" />
             </span>
           )}
+          {tab.note === undefined ? null : <AttentionDot className="bg-current" />}
           {tab.locked ? (
             <span data-testid="tab-icon" className="contents">
               <Icon name="lock" className="size-[0.85lh] shrink-0 text-muted-fg" />
@@ -186,6 +193,7 @@ function TabSizer({ tab, canClose }: { readonly tab: TabStripTab; readonly canCl
       className="invisible col-span-2 col-start-1 row-start-1 flex min-w-0 items-center gap-1.5 overflow-hidden px-3 font-semibold whitespace-nowrap"
     >
       {tab.icon === undefined ? <span>{text}</span> : <span className="block size-[1lh] shrink-0" />}
+      {tab.note === undefined ? null : <AttentionDot />}
       {tab.locked ? <span className="block size-[0.85lh] shrink-0" /> : null}
       {/*
        * With a finger only the shown tab has its close button, whose target reaches far over the

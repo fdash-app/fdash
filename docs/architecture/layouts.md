@@ -359,3 +359,16 @@ the first items on the bar and the rest in More. Properties (`selection.info`) s
 The breadcrumb row reads like the path, `/media/Deep/level 1` (the roots crumb is the leading `/`, named "Roots"; copying all crumbs gives the exact text form; in both layouts). It shows the tab's trail (`TabState.trail`, kept by `workspaceReducer` through `trail.ts` for every action that moves a tab): going up along it keeps the deeper crumbs, opening a folder off it starts a new trail, and so does a typed path or a loaded address that changes the folder (`navigate` with `freshTrail`), even to a folder on the trail; a typed path or address the core does not find is still opened (`GET /fs/parse` gives its structured form) and shows the listing's "does not exist" error; the folder shown is the `aria-current` crumb. A row too long for its space scrolls sideways (`useDragScroll`: native pan by finger, which the tab pager leaves alone, mouse drag and wheel) and a ⋮ path menu. Pull to refresh is a
 spinner (`PullIndicator`), drawn by the feature module `pull-to-refresh` through `listOverlay`
 from the gestures it follows (`listGesture`) and the listing query's fetching state.
+
+## Closing tabs with unsaved changes (ADR-0061)
+
+`TabState.unsaved` marks a tab whose changes are not saved: a dot after its name in the strip, and "not saved" in its accessible name and in
+"All tabs". Whoever edits in a tab calls `UnsavedTabs.tell(tabId, { save, discard })` of the workspace store, and `null` once nothing is unsaved.
+That sets the mark, so a marked tab can always be saved. The mark is not stored; after a reload the editor says it again.
+
+Every change of the workspace goes through `UnsavedTabs.dispatch` (web-core `workspace/unsaved-tabs.ts`). It compares the tabs before and after:
+when a marked one would be gone, the user is asked first (`UnsavedDialog`: Save, Keep for later, Discard; closed without an answer, everything
+stays). So whatever closes tabs asks, also Undo of a tab set or a plugin that closes its tab, and does not know of it. One question is for all
+tabs that would close. When one cannot be saved, none closes. When something was typed while they were saved, it asks again. Code that goes on after the
+change passes `applied` to `dispatch`. A tab that moves to a window of its own is not asked about; that window asks with `closeWindow`.
+The browser's own button of a window asks its own question (`Platform.onLeaving`), and the changes are kept.

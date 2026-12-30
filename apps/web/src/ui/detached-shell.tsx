@@ -37,6 +37,7 @@ import { jobsModel } from "./job-items.ts";
 import { JobQuestions } from "./job-questions.tsx";
 import { OpenWithQuestion } from "./open-with-question.tsx";
 import { PluginDialogs } from "./plugin-dialogs.tsx";
+import { UnsavedDialog } from "./unsaved-dialog.tsx";
 import { useDocumentTitle } from "./use-document-title.ts";
 
 export interface DetachedShellProps extends Omit<DetachedTabDeps, "shape"> {
@@ -53,7 +54,7 @@ const NONE_ELSEWHERE: ReadonlySet<string> = new Set();
  * panels, and the settings open in the app's window; what needs the panels needs the tab attached back.
  */
 export function DetachedShell(props: DetachedShellProps) {
-  const { owner, store, notice, platform } = props;
+  const { store, notice, platform } = props;
   const shape = useLayout(props.deviceState, platform);
   const state = useDetachedTab({ ...props, shape });
   const { t, workspace, tab, data, status, picker, desk, outcomes, jobs, corner } = state;
@@ -78,7 +79,7 @@ export function DetachedShell(props: DetachedShellProps) {
   const { run: runJobAction } = useJobActions();
   const context = (): DetachedContext => ({
     attach: () => void attach(),
-    close: () => owner.close(),
+    close: state.close,
     workspace,
     viewers: viewer.tabViewers,
     settingsAvailable: !data.settingsQuery.isError,
@@ -202,6 +203,7 @@ export function DetachedShell(props: DetachedShellProps) {
             />
             {menu}
             <OpenWithQuestion viewers={viewer} />
+            <UnsavedDialog store={store} roots={roots} />
             <PluginDialogs plugins={outcomes} platform={platform} formats={formats} onNotice={post} />
             {picker.request === null ? null : (
               <FolderPicker

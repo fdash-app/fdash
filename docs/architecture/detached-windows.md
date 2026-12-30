@@ -39,17 +39,18 @@ other window and gets its saved state; a described screen goes on where it was.
   desktop app has no menu and so no key that loads a window: F5 does nothing there. A window that gets no
   tab within 2 s says so and closes later, where the browser lets it. The service worker leaves `window.html` alone.
 
-| What happens                               | The tab                                                                                         |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| The browser opens no window                | stays, and the status line says why; also when the window is closed early or stays silent       |
-| The window is loaded again                 | is sent to it again (`ready`), with its jobs; a screen opens with what it saved                 |
-| The plugin is busy for 10 s or not reached | stays, and the status line says so; the same for "Attach back"                                  |
-| The window is closed                       | is closed a second later; a locked one goes back to its panel                                   |
-| The window cannot show it                  | stays, and the status line says so (another version of fdash)                                   |
-| The app's window is closed or loaded again | is back in its panel, and the window closes (one rule for the browser and Electron)             |
-| The app's window crashes                   | is back at the next start, which tells the window to close                                      |
-| It comes back and both panels are full     | stays in `detached`, stored, and comes back at a later start                                    |
-| A second window of the app is opened       | is also in that one's tabs, as all others are; the window stays, as its owner answers (`ready`) |
+| What happens                               | The tab                                                                                           |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| The browser opens no window                | stays, and the status line says why; also when the window is closed early or stays silent         |
+| The window is loaded again                 | is sent to it again (`ready`), with its jobs; a screen opens with what it saved                   |
+| The plugin is busy for 10 s or not reached | stays, and the status line says so; the same for "Attach back"                                    |
+| It is closed with unsaved changes in it    | the window asks first what becomes of them (`UnsavedTabs.closeWindow`), see [Layouts](layouts.md) |
+| The window is closed                       | is closed a second later; a locked one goes back to its panel                                     |
+| The window cannot show it                  | stays, and the status line says so (another version of fdash)                                     |
+| The app's window is closed or loaded again | is back in its panel, and the window closes (one rule for the browser and Electron)               |
+| The app's window crashes                   | is back at the next start, which tells the window to close                                        |
+| It comes back and both panels are full     | stays in `detached`, stored, and comes back at a later start                                      |
+| A second window of the app is opened       | is also in that one's tabs, as all others are; the window stays, as its owner answers (`ready`)   |
 
 ## What goes along (amendment of 2026-12-26)
 

@@ -37,6 +37,7 @@ export const EN = {
     allTabsOf: "All {{panel}} tabs",
     closeTab: "Close {{title}}",
     locked: "locked",
+    unsaved: "not saved",
     roots: "Roots",
     files: "Files in {{folder}}",
     loading: "Loading…",
@@ -156,6 +157,16 @@ export const EN = {
       upload: "Upload {{what}} to {{target}}",
       download: "Download {{what}} as {{fileName}}",
     },
+  },
+  /** Closing tabs whose changes are not saved. */
+  unsaved: {
+    title: "Save the changes?",
+    one: "The changes in “{{name}}” are not saved.",
+    many: "These have changes that are not saved:",
+    keepHelp: "Kept for later, the changes are there again when you next edit the file.",
+    save: "Save",
+    keep: "Keep for later",
+    discard: "Discard",
   },
   clipboard: {
     copied_one: "Copied {{count}} item to the clipboard.",

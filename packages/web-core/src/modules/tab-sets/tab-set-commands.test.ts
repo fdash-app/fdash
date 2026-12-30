@@ -38,8 +38,9 @@ function setup(location: VfsPathDto | null = movies, sets: readonly StoredTabSet
   const context = (targetItem?: string): BrowseContext =>
     fakeBrowseContext({
       workspace,
-      dispatch: (action: WorkspaceAction) => {
+      dispatch: (action: WorkspaceAction, applied) => {
         workspace = workspaceReducer(workspace, action);
+        applied?.();
       },
       newTabId: () => `n${++next}`,
       ...(targetItem === undefined ? {} : { targetItem }),

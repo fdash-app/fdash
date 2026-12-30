@@ -42,6 +42,8 @@ export interface TabState extends KindTab {
   readonly id: string;
   /** A locked tab keeps its folder: navigation from it opens a new tab (commands decide that). */
   readonly locked: boolean;
+  /** It has changes that are not saved. Set by `UnsavedTabs` alone, which asks before such a tab closes; never stored. */
+  readonly unsaved?: true;
 }
 
 export interface PanelState {
@@ -95,6 +97,12 @@ export interface ReplacementTab {
   readonly defaults: TabDefaults;
 }
 
+/**
+ * Changes the workspace. `applied` runs once that was done: at once, or after the user answered what becomes of unsaved changes
+ * (`UnsavedTabs`), or never when they went back.
+ */
+export type WorkspaceDispatch = (action: WorkspaceAction, applied?: () => void) => void;
+
 export type WorkspaceAction =
   | { readonly type: "focusPanel"; readonly panel: PanelIndex }
   | {
@@ -117,8 +125,8 @@ export type WorkspaceAction =
    * the panel's one tab; without it the last tab stays.
    */
   | { readonly type: "closeTab"; readonly tabId: string; readonly replacement?: ReplacementTab }
-  /** Closes every other unlocked tab of the panel holding `tabId`, which becomes active. */
-  | { readonly type: "closeOtherTabs"; readonly tabId: string }
+  /** Closes every other unlocked tab of the panels holding `tabIds`, which become active, the last one's panel too. */
+  | { readonly type: "closeOtherTabs"; readonly tabIds: readonly string[] }
   /** Opens a copy of `tabId` (all its data; not the lock) right after it. */
   | { readonly type: "duplicateTab"; readonly tabId: string; readonly id: string }
   /**
@@ -157,6 +165,8 @@ export type WorkspaceAction =
     }
   | { readonly type: "activateTab"; readonly tabId: string }
   | { readonly type: "setLocked"; readonly tabId: string; readonly locked: boolean }
+  /** Only for `UnsavedTabs.tell`. */
+  | { readonly type: "setUnsaved"; readonly tabId: string; readonly unsaved: boolean }
   | { readonly type: "swapPanels" }
   /** The window `windowId` shows the tab now: it leaves its panel as if closed, a locked one too. */
   | {
@@ -226,6 +236,14 @@ export function activeTab(state: WorkspaceState, panel: PanelIndex = state.activ
     throw new Error("Workspace invariant broken: the active tab is not in its panel");
   }
   return tab;
+}
+
+/** The tab with or without the mark of unsaved changes, the same object when it is so already. */
+export function withUnsaved(tab: TabState, unsaved: boolean): TabState {
+  if ((tab.unsaved === true) === unsaved) return tab;
+  if (unsaved) return { ...tab, unsaved };
+  const { unsaved: _, ...saved } = tab;
+  return saved;
 }
 
 /** What the active tab of a panel knows of its folder; `undefined` when it is a tab of another kind. */

@@ -51,8 +51,11 @@ export function PhoneTabs(props: PhoneTabsProps) {
   });
   const separator = items.findIndex((item) => item.kind === "separator");
   const afterSeparator = separator < 0 ? undefined : items[separator + 1];
-  const tabs = stripTabs(shownTabs, props.roots, t("panel.roots"), (tabId) =>
-    canCloseTab(workspace, tabId),
+  const tabs = stripTabs(
+    shownTabs,
+    props.roots,
+    { roots: t("panel.roots"), unsaved: t("panel.unsaved") },
+    (tabId) => canCloseTab(workspace, tabId),
   ).map((tab) => ({
     ...tab,
     separatorBefore: afterSeparator?.kind === "tab" && afterSeparator.tabId === tab.id,

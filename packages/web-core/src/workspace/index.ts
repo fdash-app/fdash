@@ -23,6 +23,12 @@ export {
   tabSlotAt,
 } from "./tab-move.ts";
 export { isWithin } from "./trail.ts";
+export {
+  type UnsavedAnswer,
+  type UnsavedChanges,
+  type UnsavedQuestion,
+  UnsavedTabs,
+} from "./unsaved-tabs.ts";
 export { workspaceReducer } from "./workspace.ts";
 export * from "./workspace-layout.ts";
 export {
@@ -58,5 +64,6 @@ export {
   tabFolders,
   type ViewMode,
   type WorkspaceAction,
+  type WorkspaceDispatch,
   type WorkspaceState,
 } from "./workspace-state.ts";
