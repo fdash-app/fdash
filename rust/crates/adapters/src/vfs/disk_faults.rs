@@ -26,7 +26,7 @@ pub struct DiskFaults {
 #[derive(Debug)]
 enum Disk {
     Sound,
-    /// A call on an item with `hang` in its name never returns while the file `hung` exists.
+    /// A call on an item below `dir` with `hang` in its name never returns while the file `hung` exists.
     Hung {
         dir: String,
         hung: PathBuf,
@@ -131,7 +131,8 @@ impl DiskFaults {
             return;
         };
         let text = path.to_string_lossy();
-        if text.starts_with(dir.as_str()) && text.contains("hang") && is_there(hung) {
+        let below = text.strip_prefix(dir.as_str());
+        if below.is_some_and(|name| name.contains("hang")) && is_there(hung) {
             loop {
                 rest(Duration::from_secs(60));
             }
