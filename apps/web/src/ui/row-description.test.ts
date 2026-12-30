@@ -6,6 +6,7 @@ const texts: RowTexts = {
   readOnly: "read-only",
   parent: "Parent folder",
   link: (to) => (to === undefined ? "link" : `link to a ${to}`),
+  hidden: "hidden",
   folder: (count, formatted) => (count === undefined ? "Folder" : `Folder, ${formatted} items`),
 };
 
@@ -35,6 +36,11 @@ describe("rowDescription (m6-accessibility item 11)", () => {
     expect(rowDescription(row({ kind: "directory" }), { ...cells, count: "" }, texts)).toBe(
       "Folder, 2026-12-23 10:00",
     );
+  });
+
+  it("says that a hidden item is hidden", () => {
+    const cells = { size: "1.2 KB", modified: "", count: "" };
+    expect(rowDescription(row({ isHidden: true }), cells, texts)).toBe("hidden, 1.2 KB");
   });
 
   it("starts a read-only root with read-only and is empty without anything to read", () => {

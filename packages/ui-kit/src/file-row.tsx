@@ -223,6 +223,7 @@ export function FileRowEditor({
  * The row's type icon, or what its decoration draws in its place; a selected row shows a check
  * mark instead (owner decision 2026-12-23, m6-accessibility item 3), so the selection is not told
  * by colour alone. Decorative like the icon: the option's `aria-selected` carries the state.
+ * A hidden row's icon is pale; the check mark never is.
  */
 function RowIcon({ row, className }: { readonly row: FileListRow; readonly className?: string }) {
   const icon = <PlainRowIcon row={row} {...(className === undefined ? {} : { className })} />;
@@ -243,7 +244,15 @@ function PlainRowIcon({ row, className }: { readonly row: FileListRow; readonly 
   const props = row.iconSvg === undefined ? { type: row.icon } : { type: row.icon, svg: row.iconSvg };
   const icon = <FileTypeIcon {...props} {...(className === undefined ? {} : { className })} />;
   // A list draws other rows in the same elements: what a decoration remembers is of one file.
-  return row.leading === undefined ? icon : <Fragment key={row.id}>{row.leading(icon, className)}</Fragment>;
+  const drawn =
+    row.leading === undefined ? icon : <Fragment key={row.id}>{row.leading(icon, className)}</Fragment>;
+  return row.hidden ? (
+    <span data-testid="row-hidden-icon" className="flex shrink-0 opacity-(--fd-hidden-icon-opacity)">
+      {drawn}
+    </span>
+  ) : (
+    drawn
+  );
 }
 
 function DetailsContent({

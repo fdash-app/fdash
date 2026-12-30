@@ -140,6 +140,9 @@ test("shows hidden files with Alt+H", async ({ page }) => {
   await expect(app.left.row(".hidden")).toHaveCount(0);
   await app.press("Alt+h");
   await expect(app.left.row(".hidden")).toBeVisible();
+  // Shown, it is still told apart: to the eye by its pale icon, and in words.
+  await expect(app.left.row(".hidden")).toHaveAccessibleDescription(/^hidden, /);
+  await expect(app.left.row("readme.txt")).not.toHaveAccessibleDescription(/hidden/);
   await expect(app.left.rows).toHaveCount(10);
 });
 

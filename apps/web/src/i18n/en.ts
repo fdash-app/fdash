@@ -48,6 +48,8 @@ export const EN = {
     noRoots: "No roots are configured.",
     readOnly: "read-only",
     parentRow: "Parent folder",
+    /** Part of a hidden row's accessible description: the pale icon says it to the eye. */
+    rowHidden: "hidden",
     /** A folder row's accessible description, before its date (m6-accessibility item 11). */
     rowFolder: "Folder",
     rowFolderItems_one: "Folder, {{formatted}} item",

@@ -93,6 +93,7 @@ export function TabList(props: TabListProps) {
       parent: t("panel.parentRow"),
       link: (to: "file" | "directory" | "other" | undefined) =>
         t(to === "directory" ? "panel.linkToFolder" : to === "file" ? "panel.linkToFile" : "panel.rowLink"),
+      hidden: t("panel.rowHidden"),
       folder: (count: number | undefined, formatted: string) =>
         count === undefined ? t("panel.rowFolder") : t("panel.rowFolderItems", { count, formatted }),
     };

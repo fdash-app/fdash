@@ -267,6 +267,8 @@
      */
     --fd-hidden-fg: var(--fd-muted-fg);
     --fd-hidden-muted-fg: var(--fd-muted-fg);
+    /* A hidden item's icon, or the picture in its place, is pale: it is decorative, so no contrast is asked of it. */
+    --fd-hidden-icon-opacity: 0.5;
     --fd-cursor-bg: var(--fd-accent-tint);
     --fd-cursor-outline: var(--fd-accent);
     --fd-cursor-outline-style: solid;
