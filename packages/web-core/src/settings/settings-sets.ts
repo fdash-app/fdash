@@ -18,12 +18,13 @@ export type UserSettingsPatch = RouteBody<typeof routes.updateSettings>;
 export type EntryChanges<V> = Readonly<Record<string, V | null>> | null;
 
 /**
- * A change of the user's settings as the user made it: of shortcuts and viewers only the entries it is about. The core
+ * A change of the user's settings as the user made it: of shortcuts, viewers and editors only the entries it is about. The core
  * takes those maps as a whole ({@link patchToSend}), and what this device knows of the others may be old.
  */
-export type UserSettingsChange = Omit<UserSettingsPatch, "keymap" | "defaultViewers"> & {
+export type UserSettingsChange = Omit<UserSettingsPatch, "keymap" | "defaultViewers" | "defaultEditors"> & {
   readonly keymap?: EntryChanges<readonly string[]>;
   readonly defaultViewers?: EntryChanges<string>;
+  readonly defaultEditors?: EntryChanges<string>;
 };
 
 /** A change, or what it is for the settings the core has when it is sent. */
@@ -47,6 +48,7 @@ export function valuesIn(stored: StoredUserSettings, target: SettingsTarget): Us
     ...(own as Partial<UserSettingsDto>),
     keymap: withoutDefaultKeys({ ...settings.keymap, ...own.keymap }),
     defaultViewers: { ...settings.defaultViewers, ...own.defaultViewers },
+    defaultEditors: { ...settings.defaultEditors, ...own.defaultEditors },
     modules: { ...settings.modules, ...own.modules },
   };
 }
@@ -73,7 +75,7 @@ export function pluginValuesIn(stored: StoredPluginValues, target: SettingsTarge
 }
 
 /**
- * What to send for a change, made on what the core has now. The maps of shortcuts and viewers go out whole: what
+ * What to send for a change, made on what the core has now. The maps of shortcuts, viewers and editors go out whole: what
  * `target` has of its own, changed. A set takes no entry that Everywhere has as well.
  */
 export function patchToSend(
@@ -83,18 +85,23 @@ export function patchToSend(
 ): UserSettingsPatch {
   const change = typeof edit === "function" ? edit(stored) : edit;
   const { settings } = stored;
-  const { keymap, defaultViewers, ...sent } = change;
+  const { keymap, defaultViewers, defaultEditors, ...sent } = change;
   const isEverywhere = target === "everywhere";
   const own: UserSettingsSetDto = isEverywhere ? settings : stored.sets[target];
   const keysOf = (id: string) =>
     isEverywhere ? undefined : (settings.keymap[id] ?? DEFAULT_DESKTOP_KEYMAP[id]);
-  const viewerOf = (id: string) => (isEverywhere ? undefined : settings.defaultViewers[id]);
+  const choicesOf = (map: "defaultViewers" | "defaultEditors", changes: EntryChanges<string>) =>
+    withEntries(
+      own[map],
+      changes,
+      (id) => (isEverywhere ? undefined : settings[map][id]),
+      (chosen) => chosen,
+    );
   return {
     ...sent,
     ...(keymap === undefined ? {} : { keymap: withEntries(own.keymap, keymap, keysOf, (keys) => [...keys]) }),
-    ...(defaultViewers === undefined
-      ? {}
-      : { defaultViewers: withEntries(own.defaultViewers, defaultViewers, viewerOf, (viewer) => viewer) }),
+    ...(defaultViewers === undefined ? {} : { defaultViewers: choicesOf("defaultViewers", defaultViewers) }),
+    ...(defaultEditors === undefined ? {} : { defaultEditors: choicesOf("defaultEditors", defaultEditors) }),
   };
 }
 

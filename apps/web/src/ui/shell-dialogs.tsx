@@ -170,7 +170,7 @@ export function ShellDialogs(props: ShellDialogsProps) {
             titleOf: (commandId) => commandTitle(t, props.registry.get(commandId), commandId),
             iconOf: (commandId) => iconOf(props.registry.get(commandId)),
             pluginCommandIds: pluginBarCommandIds(props.registry.all()),
-            registered: (commandId) => props.registry.get(commandId) !== undefined,
+            registered: (commandId) => props.registry.isOffered(commandId, context),
           }}
           input={context.input}
           roots={props.roots}

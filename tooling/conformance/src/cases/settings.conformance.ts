@@ -75,6 +75,23 @@ describe("the user's settings of the phone", () => {
     expect((await saved("", { theme: null })).settings.theme).toBe("system");
   });
 
+  it("keep the choices of editors apart from those of viewers", async () => {
+    await saved("", { defaultViewers: { ".log": "text.view" } });
+    const chosen = await saved("", { defaultEditors: { ".log": "text.edit" } });
+    expect(chosen.settings).toMatchObject({
+      defaultViewers: { ".log": "text.view" },
+      defaultEditors: { ".log": "text.edit" },
+    });
+    const { sets } = await saved("?set=phone", {
+      defaultEditors: { ".log": "text.edit", ".md": "markdown.edit" },
+    });
+    expect(sets.phone).toEqual({ defaultEditors: { ".md": "markdown.edit" } });
+    const back = await saved("", { defaultEditors: null });
+    expect(back.settings).toMatchObject({ defaultViewers: { ".log": "text.view" }, defaultEditors: {} });
+    await saved("", { defaultViewers: null });
+    await saved("?set=phone", { defaultEditors: null });
+  });
+
   it("differ in the entries of keys and viewers, and in any other value as a whole", async () => {
     const actionBar = { browsing: ["view.refresh"], selection: [] };
     const keymap = { "view.refresh": ["F9"], "entry.delete": ["F8"] };

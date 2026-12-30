@@ -792,7 +792,8 @@ least one target, so a renamed role cannot make it pass empty.
 
 Every spec imports `test` and `expect` from `e2e/fixtures/test.ts`. Its automatic `cleanState`
 fixture runs before every test: it removes jobs and clipboard drafts, gives the work root its known
-contents, sets the stored settings to the defaults and enables every plugin a test disabled. A module's per-user data is cleared by the
+contents, sets the stored settings to the defaults and enables every plugin a test disabled. The editor `sample-editor` is the exception: it is off
+but in the specs that switch it on (`enableEditor`), as with it menus and bars offer "Edit". A module's per-user data is cleared by the
 module's own specs in a `beforeEach` (`clearBookmarks`, `clearTabSets` in its page objects), so the
 fixture survives removing the module. Specs keep no
 resets or restores of their own; a `beforeEach` only adds data a file needs (many files, long

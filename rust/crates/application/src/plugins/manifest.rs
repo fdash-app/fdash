@@ -80,6 +80,8 @@ pub struct PluginContributions {
     pub vfs_providers: Vec<ManifestVfsProvider>,
     pub operations: Vec<ManifestOperation>,
     pub viewers: Vec<ManifestViewer>,
+    /// Editors (ADR-0061): the shape of a viewer that shows a screen.
+    pub editors: Vec<ManifestViewer>,
     /// Pages for tabs of their own (ADR-0038).
     pub pages: Vec<ManifestPage>,
     /// Screens fdash draws, in tabs of their own (ADR-0050).

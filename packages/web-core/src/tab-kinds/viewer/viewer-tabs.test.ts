@@ -469,14 +469,27 @@ describe("where the user is in the texts of its screen", () => {
     expect(textFileIn(findTab(it.state, "a"), null)).toBeNull();
   });
 
-  it("goes with the viewer, unless the other one shows the same screen", () => {
+  it("goes with the viewer, and another screen takes up where the file was left", () => {
     const it = app();
     it.open("a.txt");
     keep(it, "a.txt", 5);
     switchViewer(it.context(), "v1", "log.log", true);
     expect(byteOf(it, "a.txt")).toBe(5);
     switchViewer(it.context(), "v1", "other.log");
-    expect(byteOf(it, "a.txt")).toBe(0);
+    expect(byteOf(it, "a.txt")).toBe(5);
+    // What that screen saves stands, over what was handed to it.
+    keep(it, "a.txt", 9);
+    expect(byteOf(it, "a.txt")).toBe(9);
+    switchViewer(it.context(), "v1", "text.text");
+    expect(byteOf(it, "a.txt")).toBe(9);
+  });
+
+  it("takes the place that the screen before says only as it goes out of sight", () => {
+    const it = app();
+    it.open("a.txt");
+    switchViewer(it.context(), "v1", "log.log");
+    keepTextPlace(it.context(), "v1", { element: "old", path: file("a.txt") }, { byte: 7 });
+    expect(byteOf(it, "a.txt")).toBe(7);
   });
 });
 
@@ -527,6 +540,9 @@ describe("the commands and keys of a viewer", () => {
       viewers: {
         count: () => count,
         view: () => undefined,
+        kindOf: () => "viewers",
+        hasEditors: false,
+        switchTo: () => undefined,
         chooseViewer: (asked: ViewedFile, tabId?: string) => void it.notes.push([asked.name, tabId]),
       },
     });
@@ -576,7 +592,7 @@ describe("the commands and keys of a viewer", () => {
       activeTab(it.state),
       buildKeymap(DEFAULT_DESKTOP_KEYMAP, { "entry.view": ["Alt+V"] }),
     );
-    expect(keys.get("Alt+V")).toBe("viewer.back");
+    expect(keys.get("Alt+V")).toBe("entry.view");
     expect(keys.get("Escape")).toBe("viewer.close");
     expect(keys.has("F3")).toBe(false);
     expect(keys.get("Alt+Period")).toBe("tab.next");
@@ -597,7 +613,7 @@ describe("the commands and keys of a viewer", () => {
     it.open("a.txt");
     const keymap = buildKeymap(DEFAULT_DESKTOP_KEYMAP, { "entry.view": ["+", "Alt+V"] });
     const keys = pageKeys(activeTab(it.state), keymap);
-    expect([keys.has("+"), keys.get("Alt+V")]).toEqual([false, "viewer.back"]);
+    expect([keys.has("+"), keys.get("Alt+V")]).toEqual([false, "entry.view"]);
   });
 
   // Tab is no longer the page's: the owner wants it to switch panels as in a list (2026-12-25).

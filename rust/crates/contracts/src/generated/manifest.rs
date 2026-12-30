@@ -148,6 +148,7 @@ pub struct PluginManifestContributes {
     pub vfs_providers: Vec<PluginManifestContributesVfsProvidersItem>,
     pub operations: Vec<PluginManifestContributesOperationsItem>,
     pub viewers: Vec<PluginManifestContributesViewersItem>,
+    pub editors: Option<Vec<PluginManifestContributesEditorsItem>>,
     pub pages: Vec<PluginManifestContributesPagesItem>,
     pub screens: Option<Vec<PluginManifestContributesScreensItem>>,
     pub renditions: Vec<PluginManifestContributesRenditionsItem>,
@@ -164,6 +165,7 @@ wire_object!(PluginManifestContributes = PLUGIN_MANIFEST_CONTRIBUTES_SCHEMA, [],
     or_default vfs_providers "vfsProviders" ("[]"),
     or_default operations "operations" ("[]"),
     or_default viewers "viewers" ("[]"),
+    optional editors "editors",
     or_default pages "pages" ("[]"),
     optional screens "screens",
     or_default renditions "renditions" ("[]"),
@@ -180,6 +182,7 @@ pub static PLUGIN_MANIFEST_CONTRIBUTES_SCHEMA: Schema = Schema::Object { others:
     Field { name: "vfsProviders", required: false, schema: &Schema::List { item: &PLUGIN_MANIFEST_CONTRIBUTES_VFS_PROVIDERS_ITEM_SCHEMA, checks: &[] } },
     Field { name: "operations", required: false, schema: &Schema::List { item: &PLUGIN_MANIFEST_CONTRIBUTES_OPERATIONS_ITEM_SCHEMA, checks: &[] } },
     Field { name: "viewers", required: false, schema: &Schema::List { item: &PLUGIN_MANIFEST_CONTRIBUTES_VIEWERS_ITEM_SCHEMA, checks: &[] } },
+    Field { name: "editors", required: false, schema: &Schema::List { item: &PLUGIN_MANIFEST_CONTRIBUTES_EDITORS_ITEM_SCHEMA, checks: &[] } },
     Field { name: "pages", required: false, schema: &Schema::List { item: &PLUGIN_MANIFEST_CONTRIBUTES_PAGES_ITEM_SCHEMA, checks: &[] } },
     Field { name: "screens", required: false, schema: &Schema::List { item: &PLUGIN_MANIFEST_CONTRIBUTES_SCREENS_ITEM_SCHEMA, checks: &[] } },
     Field { name: "renditions", required: false, schema: &Schema::List { item: &PLUGIN_MANIFEST_CONTRIBUTES_RENDITIONS_ITEM_SCHEMA, checks: &[] } },
@@ -565,6 +568,37 @@ pub static PLUGIN_MANIFEST_CONTRIBUTES_VIEWERS_ITEM_SCHEMA: Schema = Schema::Obj
     Field { name: "mimeTypes", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_11, message: None }] }, checks: &[] } },
     Field { name: "mobile", required: false, schema: &Schema::Bool },
     Field { name: "shortcuts", required: false, schema: &shortcuts::SHORTCUT_LIST_SCHEMA },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PluginManifestContributesEditorsItem {
+    pub id: String,
+    pub title: WireText,
+    pub screen: String,
+    pub reads: bool,
+    pub file_types: Vec<String>,
+    pub extensions: Vec<String>,
+    pub mime_types: Vec<String>,
+}
+
+wire_object!(PluginManifestContributesEditorsItem = PLUGIN_MANIFEST_CONTRIBUTES_EDITORS_ITEM_SCHEMA, [], {
+    required id "id",
+    required title "title",
+    required screen "screen",
+    flag reads "reads" (Literal::Text("text")),
+    or_default file_types "fileTypes" ("[]"),
+    or_default extensions "extensions" ("[]"),
+    or_default mime_types "mimeTypes" ("[]"),
+});
+
+pub static PLUGIN_MANIFEST_CONTRIBUTES_EDITORS_ITEM_SCHEMA: Schema = Schema::Object { others: OtherFields::Refused, fields: &[
+    Field { name: "id", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_7, message: None }] } },
+    Field { name: "title", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
+    Field { name: "screen", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_7, message: None }] } },
+    Field { name: "reads", required: false, schema: &Schema::Values(&[Literal::Text("text")]) },
+    Field { name: "fileTypes", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_3, message: None }] }, checks: &[] } },
+    Field { name: "extensions", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_10, message: Some("Lower-case extension with dot expected") }] }, checks: &[] } },
+    Field { name: "mimeTypes", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_11, message: None }] }, checks: &[] } },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

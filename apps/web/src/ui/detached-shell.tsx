@@ -80,7 +80,7 @@ export function DetachedShell(props: DetachedShellProps) {
     attach: () => void attach(),
     close: () => owner.close(),
     workspace,
-    viewers: viewer,
+    viewers: viewer.tabViewers,
     settingsAvailable: !data.settingsQuery.isError,
     openPluginSettings: state.openPluginSettings,
     screenReset: screenReset(t, state.screens.open, post),

@@ -38,7 +38,7 @@ export function useKeyboard(options: KeyboardOptions): void {
           event,
           keymap,
           latest.current.isEnabled,
-          tabKeys(activeTab(workspace), keymap.chordsOf),
+          tabKeys(activeTab(workspace), keymap.liveChordsOf),
         );
         if (action.kind === "ignore") return;
         event.preventDefault();

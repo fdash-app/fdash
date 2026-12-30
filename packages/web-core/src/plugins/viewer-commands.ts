@@ -3,46 +3,59 @@ import type { Command } from "../commands/command-registry.ts";
 import { viewedFile } from "../commands/viewer-controls.ts";
 import type { Row } from "../listing/listing-view.ts";
 import { targetRows } from "../listing/target-rows.ts";
+import { canShowTab, leaveViewer, showTab } from "../tab-kinds/index.ts";
 import { activeFolder } from "../workspace/workspace-state.ts";
+import type { OpenerKind } from "./viewers.ts";
 
 /** View and "Open with…" run in the browse context, which carries the viewers (`ViewerControls`). */
 export type ViewerCommandContext = BrowseContext;
 
 /**
  * The one file the action is on (the marked row, else the cursor's; a context menu's scope) when
- * at least one viewer opens it; none for several marked rows.
+ * at least one viewer, or editor, opens it; none for several marked rows.
  */
-function viewable(context: ViewerCommandContext): Row | undefined {
+function openable(context: ViewerCommandContext, ...kinds: readonly OpenerKind[]): Row | undefined {
   const rows = context.rowsOf(context.workspace.activePanel) ?? [];
   const folder = activeFolder(context.workspace);
   const targets = folder === undefined ? [] : targetRows(folder, rows, context.menuScope);
   const [row] = targets;
   if (targets.length !== 1 || row?.kind !== "file") return undefined;
-  return (context.viewers?.count(viewedFile(row)) ?? 0) > 0 ? row : undefined;
+  const file = viewedFile(row);
+  return kinds.some((of) => (context.viewers?.count(file, of) ?? 0) > 0) ? row : undefined;
+}
+
+/** View (F3) and Edit (F4): the file of the list, or that of the viewer's tab, with its default one. */
+function opens(id: string, of: OpenerKind, icon: "viewFile" | "editFile"): Command<ViewerCommandContext> {
+  return {
+    id,
+    titleKey: `commands.${id}`,
+    icon,
+    isEnabled: (context) => canShowTab(context, of) || openable(context, of) !== undefined,
+    run: (context) => {
+      if (showTab(context, of, () => leaveViewer(context, "keep"))) return;
+      const row = openable(context, of);
+      if (row !== undefined) context.viewers?.view(viewedFile(row), of);
+    },
+  };
 }
 
 /**
- * View (F3) and "Open with…" (owner decision 2026-12-21): the file in its default viewer, or the
- * choice of every viewer that opens it. Both apply only to one file some viewer opens.
+ * View, Edit and "Open with…" (owner decision 2026-12-21, ADR-0061): the file in its default viewer or editor, or the
+ * choice of every one that opens it. They apply only to one file something opens; Edit is there only while an editor is.
  */
 export const VIEWER_COMMANDS: readonly Command<ViewerCommandContext>[] = [
+  opens("entry.view", "viewers", "viewFile"),
   {
-    id: "entry.view",
-    titleKey: "commands.entry.view",
-    icon: "viewFile",
-    isEnabled: (context) => viewable(context) !== undefined,
-    run: (context) => {
-      const row = viewable(context);
-      if (row !== undefined) context.viewers?.view(viewedFile(row));
-    },
+    ...opens("entry.edit", "editors", "editFile"),
+    isOffered: (context) => context.viewers?.hasEditors === true,
   },
   {
     id: "entry.openWith",
     titleKey: "commands.entry.openWith",
     icon: "openWith",
-    isEnabled: (context) => viewable(context) !== undefined,
+    isEnabled: (context) => openable(context, "viewers", "editors") !== undefined,
     run: (context) => {
-      const row = viewable(context);
+      const row = openable(context, "viewers", "editors");
       if (row !== undefined) context.viewers?.chooseViewer(viewedFile(row));
     },
   },

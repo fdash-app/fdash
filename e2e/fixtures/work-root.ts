@@ -238,7 +238,18 @@ export function writeViewerFiles(): void {
   writeFileSync(join(folder, "data.bin"), Buffer.from([0, 1, 2, 3]));
 }
 
-/** Enables every plugin a test disabled (Settings, Plugins), so each test starts with all enabled. */
+/** Switched off but in its own specs: with it menus and bars offer "Edit", which other specs do not expect. */
+const EDITOR_PLUGIN = "sample-editor";
+
+async function switchPlugin(request: APIRequestContext, id: string, to: "enable" | "disable"): Promise<void> {
+  const response = await request.post(`/api/v1/plugins/${id}/${to}`, { headers: { "x-fdash": "1" } });
+  if (response.status() !== 200) throw new Error(`Plugin ${id}, ${to}: ${response.status()}`);
+}
+
+/**
+ * Enables every plugin a test disabled (Settings, Plugins), so each test starts with all enabled, and
+ * switches the editor off again.
+ */
 export async function enablePlugins(request: APIRequestContext): Promise<void> {
   const plugins = (await (await request.get("/api/v1/plugins")).json()) as {
     plugins: { id: string; status: string; previewsAll?: boolean }[];
@@ -251,10 +262,13 @@ export async function enablePlugins(request: APIRequestContext): Promise<void> {
     });
     if (response.status() !== 200) throw new Error(`Changes of ${id} not allowed: ${response.status()}`);
   }
-  for (const plugin of plugins.plugins.filter((each) => each.status === "disabled")) {
-    const response = await request.post(`/api/v1/plugins/${plugin.id}/enable`, {
-      headers: { "x-fdash": "1" },
-    });
-    if (response.status() !== 200) throw new Error(`Plugin ${plugin.id} not enabled: ${response.status()}`);
+  for (const { id, status } of plugins.plugins) {
+    if (id === EDITOR_PLUGIN) {
+      if (status !== "disabled") await switchPlugin(request, id, "disable");
+    } else if (status === "disabled") await switchPlugin(request, id, "enable");
   }
 }
+
+/** For the specs of editors, before they open the app. */
+export const enableEditor = (request: APIRequestContext): Promise<void> =>
+  switchPlugin(request, EDITOR_PLUGIN, "enable");

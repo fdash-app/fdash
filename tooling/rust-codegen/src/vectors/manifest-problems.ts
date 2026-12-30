@@ -59,6 +59,13 @@ function manifest(random: Random, wrong: number): unknown {
       ...(isWrong() ? { shortcuts: shortcuts() } : {}),
     };
   };
+  /** An editor's id is its own, or wrongly that of a viewer. */
+  const editor = (at: number) => ({
+    id: qualified(isWrong() ? "viewer" : "editor", at),
+    title,
+    extensions: [".a"],
+    screen: shown === undefined || isWrong() ? `${PLUGIN}.missing` : shown.id,
+  });
   const when = () =>
     random.chance(wrong / 2) ? random.pick(["selectionCount >", "'open", "a b"]) : "allFiles";
   const command = (at: number) => ({
@@ -129,6 +136,7 @@ function manifest(random: Random, wrong: number): unknown {
         extensions: [".a"],
         ...viewed(),
       })),
+      ...(random.chance(0.4) ? { editors: some(editor) } : {}),
       pages,
       ...(screens.length > 0 ? { screens } : {}),
       renditions: some((at) => ({ id: short(at), extensions: [".a"] })),

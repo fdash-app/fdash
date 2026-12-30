@@ -38,7 +38,7 @@ describe("the action bar order", () => {
       "clipboard.copy",
       "clipboard.cut",
       "entry.rename",
-      "selection.info",
+      "entry.edit",
     ]);
   });
 

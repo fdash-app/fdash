@@ -10,7 +10,7 @@ import { useViewerMatches } from "../viewers/use-viewer-matches.ts";
 import { useViewerQuestion } from "../viewers/use-viewer-question.ts";
 import type { WorkspaceStore } from "../workspace/workspace-store.ts";
 
-/** Another viewer for the file of a window with one tab, in that same window. */
+/** Another viewer or an editor for the file of a window with one tab, in that same window. */
 export function useDetachedViewer(deps: {
   readonly t: TFunction;
   readonly plugins: readonly PluginDto[];
@@ -22,11 +22,11 @@ export function useDetachedViewer(deps: {
 }) {
   const { t, plugins, input, store, platform, save, post } = deps;
   const client = useCoreClient();
-  const { probedMatches } = useViewerMatches(plugins, input);
+  const matches = useViewerMatches(plugins, input);
   const saveChange = saveAndSay(t, save, post);
   return useViewerQuestion({
-    ...{ t, plugins, input, store, probedMatches },
-    saveDefaultViewers: (defaultViewers, done) => saveChange({ defaultViewers }, done),
+    ...{ t, plugins, input, store, matches },
+    saveDefault: saveChange,
     download: (path) => downloadFile(client, path, (url) => platform.download(url)),
     // Every question here is about the tab of the window.
     show: () => undefined,

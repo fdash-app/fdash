@@ -19,6 +19,7 @@ export const COMMAND_ICONS = [
   "copyTo",
   "moveTo",
   "viewFile",
+  "editFile",
   "openWith",
   "info",
   // The clipboard

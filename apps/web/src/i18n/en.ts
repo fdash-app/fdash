@@ -73,6 +73,7 @@ export const EN = {
     label: "Function keys",
     rename: "Rename",
     view: "View",
+    edit: "Edit",
     copy: "Copy",
     move: "Move",
     newFolder: "New folder",
@@ -194,6 +195,7 @@ export const EN = {
   },
   tabMenu: {
     title: "Tab {{name}}",
+    openWith: "Open with…",
     /** The submenus: the titles of their commands are short, the submenu's title says the rest. */
     closeMore: { title: "Close more", others: "Close other tabs", all: "Close all tabs" },
     move: {
@@ -329,6 +331,8 @@ export const EN = {
     noExtension: "The file has no extension: the choice cannot be remembered",
     remembered: "{{viewer}} now opens {{extension}} files",
     noViewer: "No viewer opens this file.",
+    viewersGroup: "Viewers",
+    editorsGroup: "Editors",
     download: "Download",
     fileUrlFailed: "The viewer could not read the file: {{message}}",
     pageFailed: "The viewer did not load: the server may have restarted or the connection dropped.",
@@ -852,7 +856,8 @@ export const EN = {
   },
   fileTypes: {
     help: "What the enabled plugins know about files: each file type, the viewers that open it and which one opens it by default.",
-    chosen: "Viewers you chose for good",
+    chosen: "Viewers and editors you chose for good",
+    editorOf: "{{extension}}, editor",
     automatic: "Chosen by fdash",
     types: "File types",
     empty: "No enabled plugin declares file types.",
@@ -972,6 +977,7 @@ export const EN = {
       download: "Download",
       rename: "Rename",
       view: "View",
+      edit: "Edit",
       openWith: "Open with…",
       copy: "Copy",
       move: "Move",
@@ -980,7 +986,7 @@ export const EN = {
     folder: { create: "New folder", createShort: "Folder" },
     file: { upload: "Upload" },
     viewer: {
-      switch: "Open with another viewer",
+      switch: "Open this tab's file with…",
       close: "Close viewer",
       back: "Back to the list",
       attach: "Attach back",

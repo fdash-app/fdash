@@ -96,6 +96,7 @@ export function menuState(
     pluginCommandIds: pluginMenuCommandIds(registry.all()),
     groupOf: (id) => registry.get(id)?.group,
     attentionOf: (id) => registry.get(id)?.attention?.(context),
+    has: (id) => registry.isOffered(id, context),
   };
 }
 

@@ -1,14 +1,12 @@
 import type { PluginDto, PluginViewerDto } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
 import { fileTypeTable } from "./file-types.ts";
-import { opensByName, viewerById, viewersFor } from "./viewers.ts";
+import { hasEditors, type OpenerKind, openerKindOf, opensByName, viewerById, viewersFor } from "./viewers.ts";
 
-function plugin(
-  id: string,
-  viewers: readonly Partial<PluginViewerDto>[],
-  extra: Partial<PluginDto> = {},
-): PluginDto {
-  return {
+/** A plugin with these viewers, or editors. */
+const pluginOf =
+  (of: OpenerKind) =>
+  (id: string, openers: readonly Partial<PluginViewerDto>[], extra: Partial<PluginDto> = {}): PluginDto => ({
     id,
     name: id,
     version: "1.0.0",
@@ -16,7 +14,7 @@ function plugin(
     status: "enabled",
     permissions: { fs: "read", network: [] },
     commands: [],
-    viewers: viewers.map((viewer, index) => ({
+    [of]: openers.map((viewer, index) => ({
       id: `${id}.v${index}`,
       title: `${id} ${index}`,
       page: "ui/index.html",
@@ -27,8 +25,8 @@ function plugin(
       ...viewer,
     })),
     ...extra,
-  };
-}
+  });
+const plugin = pluginOf("viewers");
 
 const types = fileTypeTable([
   {
@@ -39,12 +37,40 @@ const types = fileTypeTable([
   },
 ]);
 
-const ids = (
-  plugins: readonly PluginDto[],
-  name: string,
-  choices: Record<string, string> = {},
-  input: "fine" | "coarse" = "fine",
-) => viewersFor(plugins, { name, input, fileTypes: types, choices }).viewers.map((viewer) => viewer.id);
+const idsOf =
+  (of: OpenerKind) =>
+  (
+    plugins: readonly PluginDto[],
+    name: string,
+    choices: Record<string, string> = {},
+    input: "fine" | "coarse" = "fine",
+  ) =>
+    viewersFor(plugins, { of, name, input, fileTypes: types, choices }).viewers.map((viewer) => viewer.id);
+
+describe("what is an editor", () => {
+  const plugins = [
+    pluginOf("viewers")("see", [{ extensions: [".txt"] }]),
+    pluginOf("editors")("write", [{ extensions: [".txt"] }]),
+  ];
+
+  it("is found beside the viewers, and each list by itself", () => {
+    expect(viewerById(plugins, "write.v0", "fine")?.id).toBe("write.v0");
+    expect(["see.v0", "write.v0", "gone.v0"].map((id) => openerKindOf(plugins, id))).toEqual([
+      "viewers",
+      "editors",
+      "viewers",
+    ]);
+    expect(idsOf("viewers")(plugins, "a.txt")).toEqual(["see.v0"]);
+    expect(idsOf("editors")(plugins, "a.txt")).toEqual(["write.v0"]);
+  });
+
+  it("is there only while a plugin with one is enabled", () => {
+    expect([hasEditors(plugins), hasEditors(plugins.slice(0, 1))]).toEqual([true, false]);
+    const off = pluginOf("editors")("off", [{}], { status: "disabled" });
+    expect(hasEditors([off])).toBe(false);
+    expect(openerKindOf([off], "off.v0")).toBe("viewers");
+  });
+});
 
 describe("viewerById", () => {
   it("finds the viewer of a tab, unless its plugin is off or its page does not fit the input", () => {
@@ -57,7 +83,9 @@ describe("viewerById", () => {
   });
 });
 
-describe("opensByName", () => {
+describe.each(["viewers", "editors"] as const)("opensByName for %s", (of) => {
+  const plugin = pluginOf(of);
+  const ids = idsOf(of);
   it("says what the viewer opens, also when another one is the default or the page is only for a mouse", () => {
     const plugins = [
       plugin("logs", [{ extensions: [".log"] }]),
@@ -100,7 +128,9 @@ describe("opensByName", () => {
   });
 });
 
-describe("viewersFor", () => {
+describe.each(["viewers", "editors"] as const)("viewersFor, the %s", (of) => {
+  const plugin = pluginOf(of);
+  const ids = idsOf(of);
   it("puts the most specific match first: extension, then MIME type, then file type", () => {
     const plugins = [
       plugin("by-type", [{ fileTypes: ["text"] }]),
@@ -124,6 +154,7 @@ describe("viewersFor", () => {
   it("puts the user's choice for the extension first while that viewer matches", () => {
     const plugins = [plugin("text", [{ extensions: [".txt"] }]), plugin("hex", [{ mimeTypes: ["text/*"] }])];
     const matches = viewersFor(plugins, {
+      of,
       name: "a.txt",
       input: "fine",
       fileTypes: types,
@@ -133,6 +164,11 @@ describe("viewersFor", () => {
     expect(matches).toMatchObject({ extension: ".txt", chosen: true });
     expect(ids(plugins, "a.txt", { ".txt": "gone.v0" })).toEqual(["text.v0", "hex.v0"]);
   });
+});
+
+describe("viewersFor, what only a viewer can be", () => {
+  const plugin = pluginOf("viewers");
+  const ids = idsOf("viewers");
 
   it("leaves out disabled plugins and, on touch input, pages without touch support", () => {
     const plugins = [

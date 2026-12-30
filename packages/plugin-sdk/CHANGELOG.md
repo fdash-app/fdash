@@ -23,6 +23,7 @@ A plugin built with an earlier SDK 0.7 runs on without a change. With this one s
 - A task may answer `actions.submitPlan(plan)`, as a command does. `{ plan }` stays.
 - A command of your manifest can have a `shortTitle`, shown inside the submenu of its category ("New" and then "Text file"); everywhere else the whole `title` shows.
 - The category `new` is one of fdash's own, for commands that make something new. "New folder" is in it.
+- **Editors:** a manifest can name `contributes.editors`, each with a `screen`, found and chosen as viewers are. The user opens one with "Edit" (F4) or "Open with"; it takes a viewer's place in the same tab, at the same place in a text. A screen cannot save the file yet.
 
 ## 0.7.1 - 2026-12-29
 

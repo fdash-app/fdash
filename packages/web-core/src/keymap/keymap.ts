@@ -39,6 +39,7 @@ const CORE_KEYMAP: KeymapBindings = {
   "selection.clear": ["/"],
   "entry.rename": ["F2", "Shift+F6"],
   "entry.view": ["F3"],
+  "entry.edit": ["F4"],
   "entry.copy": ["F5"],
   "entry.move": ["F6"],
   "folder.create": ["F7"],

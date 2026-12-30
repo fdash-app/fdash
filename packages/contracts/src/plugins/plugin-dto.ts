@@ -207,6 +207,8 @@ export const PluginSchema = z.object({
   categories: z.array(PluginCategorySchema).optional(),
   /** Viewers (API 4.1.0, M5 L5); absent when it contributes none. */
   viewers: z.array(PluginViewerSchema).optional(),
+  /** The editors (ADR-0061), each with a `screen`. */
+  editors: z.array(PluginViewerSchema).optional(),
   /** Pages for tabs of their own (ADR-0038); absent when it contributes none. */
   pages: z.array(PluginPageSchema).optional(),
   /** Screens fdash draws in tabs of their own (API 6.3, ADR-0050); absent when it contributes none. */

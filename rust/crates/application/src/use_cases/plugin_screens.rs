@@ -34,7 +34,7 @@ impl OpenPluginScreen {
         let identity = &caller.identity;
         deps.check_plugin(identity, action, plugin_id).await?;
         let plugin = deps.declared_screen(plugin_id, screen_id).await?;
-        let mut viewers = plugin.viewers.iter();
+        let mut viewers = plugin.viewers.iter().chain(&plugin.editors);
         let is_viewer = viewers.any(|own| own.screen.as_ref() == Some(screen_id));
         if is_viewer != screen.file.is_some() {
             let what = if is_viewer {

@@ -101,6 +101,9 @@ function setup() {
       },
       viewers: {
         count: () => viewerCount,
+        kindOf: () => "viewers",
+        hasEditors: false,
+        switchTo: () => undefined,
         view: ({ name }) => void viewed.push(name),
         chooseViewer: ({ name }) => void asked.push(name),
       },

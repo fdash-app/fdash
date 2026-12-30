@@ -41,6 +41,8 @@ interface AddedPlugin {
   readonly screens?: readonly string[];
   /** Viewers that show their files in one of its screens, by the names of those. */
   readonly viewers?: readonly string[];
+  /** Editors (ADR-0061), likewise. */
+  readonly editors?: readonly string[];
   /** Other code than the current one, relative to the repository. */
   readonly code?: string;
   /** The version of the plugin API it was made for; the current one by default. */
@@ -63,6 +65,7 @@ export async function addPlugin(
     uses = [],
     screens = [],
     viewers = [],
+    editors = [],
     settings,
     ...made
   }: AddedPlugin = {},
@@ -74,6 +77,10 @@ export async function addPlugin(
       ? [{ server: "plugin.wasm", runtime }, "tooling/wasm-test-plugin/plugin.wasm"]
       : [{ server: "server.js" }, "tooling/conformance/plugins/tasks/server.js"];
   await copyFile(join(REPOSITORY, made.code ?? current), join(folder, entry.server));
+  const opener = (screen: string, sort: string) => ({
+    ...{ id: `${id}.${screen}-${sort}`, title: screen, screen: `${id}.${screen}` },
+    ...{ extensions: [".shown"], reads: "text" },
+  });
   const command = (name: string) => ({ id: `${id}.${name}`, title: name, placements: ["palette"] });
   // The one operation of both is started by the command `make`.
   const makes = commands.includes("make");
@@ -87,10 +94,8 @@ export async function addPlugin(
       ...(screens.length === 0
         ? {}
         : { screens: screens.map((name) => ({ id: `${id}.${name}`, title: name })) }),
-      viewers: viewers.map((screen) => ({
-        ...{ id: `${id}.${screen}-viewer`, title: screen, screen: `${id}.${screen}` },
-        ...{ extensions: [".shown"], reads: "text" },
-      })),
+      viewers: viewers.map((screen) => opener(screen, "viewer")),
+      ...(editors.length === 0 ? {} : { editors: editors.map((screen) => opener(screen, "editor")) }),
       ...(settings === undefined ? {} : { settings: { type: "object", properties: settings } }),
     },
   };

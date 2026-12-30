@@ -14,7 +14,7 @@ import { BROWSE_COMMANDS } from "./browse-commands.ts";
 import { COMMAND_ICONS, commandIcon, GENERIC_COMMAND_ICON } from "./command-icons.ts";
 import type { Command } from "./command-registry.ts";
 import { FILE_COMMANDS } from "./file-commands.ts";
-import { layoutCommandIds } from "./menu-layout.ts";
+import { layoutCommandIds, partCommandIds } from "./menu-layout.ts";
 import { APP_MENU_COMMAND_IDS, FILE_MENU_COMMAND_IDS } from "./menus.ts";
 import { SHELL_COMMANDS } from "./shell-commands.ts";
 import { PATH_MENU_COMMAND_IDS, TAB_MENU, TAB_MENU_COMMANDS } from "./tab-commands.ts";
@@ -93,7 +93,9 @@ describe("command icons", () => {
     }
     // The top of the tab menu, its submenus by their own icons.
     const top = TAB_MENU.flat().map((part) =>
-      typeof part === "string" ? commandIcon(byId.get(part)) : part.icon,
+      typeof part !== "string" && "items" in part
+        ? part.icon
+        : commandIcon(byId.get(partCommandIds(part)[0] ?? "")),
     );
     expect(new Set(top).size).toBe(top.length);
     // Sort opens the sort menu: its icon differs from every sort key's.

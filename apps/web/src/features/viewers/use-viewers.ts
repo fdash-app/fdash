@@ -6,6 +6,8 @@ import {
   needsTouchLayout,
   type OpenBesideContext,
   OpenedByName,
+  type OpenerKind,
+  openerKindOf,
   openViewer,
   pageById,
   screenById,
@@ -22,14 +24,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useSettings } from "../settings/use-settings.ts";
 import type { WorkspaceStore } from "../workspace/workspace-store.ts";
 import { useViewerMatches } from "./use-viewer-matches.ts";
-import { useViewerQuestion } from "./use-viewer-question.ts";
+import { useViewerQuestion, type ViewerQuestionDeps } from "./use-viewer-question.ts";
 
 export interface ViewerDeps {
   readonly t: TFunction;
   readonly plugins: readonly PluginDto[];
   readonly input: InputMode;
-  /** Remembers a viewer for these extensions, whatever is chosen for others. */
-  readonly saveDefaultViewers: (chosen: Readonly<Record<string, string>>, done: string) => void;
+  /** Remembers a viewer, or an editor, for these extensions, whatever is chosen for others. */
+  readonly saveDefault: ViewerQuestionDeps["saveDefault"];
   /** Downloads a file ("Download" in "Open with…"). */
   readonly download: (path: VfsPathDto) => void;
   readonly store: WorkspaceStore;
@@ -38,7 +40,7 @@ export interface ViewerDeps {
 }
 
 /**
- * The viewers of plugins (brief 8.7, owner decision 2026-12-21): which open a file (web-core
+ * The viewers and editors of plugins (brief 8.7, owner decision 2026-12-21, ADR-0061): which open a file (web-core
  * `viewersFor`, with the user's "Always use" choices from the settings), opening it in a
  * tab (web-core `openViewer`) and the "Open with…" question. Commands reach it through `ViewerControls`. Opening a file asks
  * the content probe (ADR-0034, `open` look, cached per file revision), so a file whose content tells another type
@@ -46,10 +48,11 @@ export interface ViewerDeps {
  * offered) uses what is known of the type already.
  */
 export function useViewers(deps: ViewerDeps) {
-  const { t, plugins, input, saveDefaultViewers, download, store } = deps;
+  const { t, plugins, input, saveDefault, download, store } = deps;
   const { data: saved, isPending } = useSettings();
   const settings = saved?.settings;
-  const { matchesOf, probedMatches, contentTypes, fileTypes } = useViewerMatches(plugins, input);
+  const matches = useViewerMatches(plugins, input);
+  const { matchesOf, probedMatches, contentTypes, fileTypes } = matches;
   const openContext = useRef(deps.openContext);
   openContext.current = deps.openContext;
 
@@ -57,21 +60,17 @@ export function useViewers(deps: ViewerDeps) {
   const show = useCallback((path: VfsPathDto, viewer: ViewerOption, opener: string) => {
     openViewer(openContext.current(), { viewerId: viewer.id, path, opener });
   }, []);
-  const { ask, chooseViewer, ...asked } = useViewerQuestion({
-    ...{ t, plugins, input, probedMatches, saveDefaultViewers, download, store, show },
+  const { ask, tabViewers, ...asked } = useViewerQuestion({
+    ...{ t, plugins, input, matches, saveDefault, download, store, show },
   });
 
   const [byName] = useState(() => new OpenedByName(() => openContext.current()));
 
   const toldOf = useCallback(
-    (file: ViewedFile, opener: string): ToldByContent => {
-      const { path, name } = file;
-      const probed = probedMatches(file);
-      return {
-        told: probed.then(({ viewers }) => viewers[0]?.id),
-        ask: () => void probed.then((matches) => ask({ path, name, matches, opener })),
-      };
-    },
+    (file: ViewedFile, opener: string, of: OpenerKind): ToldByContent => ({
+      told: probedMatches(file, of).then(({ viewers }) => viewers[0]?.id),
+      ask: () => void ask(file, { opener }),
+    }),
     [probedMatches, ask],
   );
   // Tabs that were stored before the answer came, and copies of such a tab.
@@ -80,34 +79,34 @@ export function useViewers(deps: ViewerDeps) {
   const isLoaded = plugins.length > 0 && !isPending;
   useEffect(() => {
     if (left !== "" && isLoaded)
-      byName.resume(({ path, opener }) => toldOf({ path, name: viewedName({ path }) }, opener));
-  }, [left, isLoaded, byName, toldOf]);
+      byName.resume(({ viewerId, path, opener }) =>
+        toldOf({ path, name: viewedName({ path }) }, opener, openerKindOf(plugins, viewerId)),
+      );
+  }, [left, isLoaded, byName, toldOf, plugins]);
 
   const controls = useMemo(
     (): ViewerControls => ({
-      count: (file) => matchesOf(file.name, contentTypes.best(file)).viewers.length,
-      view: (file) => {
-        const { path, name } = file;
+      ...tabViewers,
+      view: (file, of = "viewers") => {
+        const { path } = file;
         const opener = activeTab(store.getState()).id;
-        const askFor = (matches: ViewerMatches) => ask({ path, name, matches, opener });
         const open = (matches: ViewerMatches) => {
           const [first] = matches.viewers;
-          // No viewer opens what the content is: ask, as "Open with…" does.
-          if (first === undefined) askFor(matches);
+          // Nothing opens what the content is: ask, as "Open with…" does.
+          if (first === undefined) void ask(file, { opener });
           else show(path, first, opener);
         };
         const known = hasContentRules(fileTypes) ? contentTypes.known(file, "open") : null;
         if (known !== undefined) {
-          open(matchesOf(name, known));
+          open(matchesOf(file.name, known, of));
           return;
         }
-        const [likely] = matchesOf(name, contentTypes.best(file)).viewers;
-        if (likely === undefined) void probedMatches(file).then(open);
-        else byName.open({ file: { viewerId: likely.id, path, opener }, ...toldOf(file, opener) });
+        const [likely] = matchesOf(file.name, contentTypes.best(file), of).viewers;
+        if (likely === undefined) void probedMatches(file, of).then(open);
+        else byName.open({ file: { viewerId: likely.id, path, opener }, ...toldOf(file, opener, of) });
       },
-      chooseViewer,
     }),
-    [matchesOf, probedMatches, toldOf, contentTypes, fileTypes, byName, show, store, ask, chooseViewer],
+    [tabViewers, matchesOf, probedMatches, toldOf, contentTypes, fileTypes, byName, show, store, ask],
   );
 
   // A viewer for a mouse alone stays open when the input turns to touch (a tablet taken off its keyboard):

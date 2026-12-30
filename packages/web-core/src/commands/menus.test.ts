@@ -121,10 +121,11 @@ describe("the More menu", () => {
       "clipboard.copy",
       "clipboard.cut",
       "entry.rename",
-      "selection.info",
+      "entry.edit",
       "menu:more",
     ]);
     expect(menuCommandIds("more", current)).toEqual([
+      "selection.info",
       "folder.create",
       "file.upload",
       "entry.view",

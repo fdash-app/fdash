@@ -62,6 +62,7 @@ pub struct PluginView {
     pub capabilities: Vec<String>,
     /// Viewer pages it contributes (brief 8.7).
     pub viewers: Vec<ManifestViewer>,
+    pub editors: Vec<ManifestViewer>,
     /// Pages for tabs of their own (ADR-0038).
     pub pages: Vec<ManifestPage>,
     pub screens: Vec<ManifestScreen>,

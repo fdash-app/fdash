@@ -13,7 +13,10 @@ export function FunctionKeys({ keymap, registry, context, run }: BarModel) {
   return (
     <FunctionKeyBar
       label={t("functionKeys.label")}
-      keys={functionKeyItems((id) => registry.isEnabled(id, context)).map((item) => ({
+      keys={functionKeyItems(
+        (id) => registry.isEnabled(id, context),
+        (id) => registry.isOffered(id, context),
+      ).map((item) => ({
         id: item.commandId,
         key: keymap.liveChordsOf(item.commandId)[0] ?? "",
         label: t(item.labelKey),

@@ -14,6 +14,11 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 - "New" in the menu of a folder's files, and on the action bar of a phone, offers "Folder" and "Text file". "Text file" asks for a name and makes an empty file with exactly that name; it says at once when the name is taken or cannot be used. It comes with the built-in plugin "Text editor". After either of the two the cursor is on what was made.
 - A plugin can ask to change files without showing you the list of changes first. The question before the install names it ("Change your files without asking first"), an update that adds it marks it as new, and a switch on the page of the plugin in the settings takes it back at any time: then every change is shown before it runs, as before. Deleting, overwriting without a question and changing a file with several names (hard links) are always shown first.
+- A file can be edited with "Edit" (F4) once a plugin that brings an editor is installed. The editor takes the viewer's place at the same line, and "Open with" lists viewers and editors apart.
+
+### Changed
+
+- In the menu of a tab, "Open with another viewer" is now "Open with…", as it offers editors too.
 
 ## 0.15.0 - 2026-12-29
 

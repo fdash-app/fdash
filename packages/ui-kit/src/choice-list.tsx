@@ -1,4 +1,4 @@
-import { type ReactNode, useEffectEvent, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useEffectEvent, useId, useLayoutEffect, useRef } from "react";
 import { Button } from "./button.tsx";
 import { IconButton } from "./icon-button.tsx";
 import { accessibleNameOf, NameText } from "./name-text.tsx";
@@ -24,6 +24,8 @@ export interface Choice {
 }
 
 export interface ChoiceListProps {
+  /** A visible heading over the choices, which names their list: a group among several. */
+  readonly title?: string;
   readonly choices: readonly Choice[];
   /** The choices are still loading (`aria-busy`). */
   readonly busy?: boolean;
@@ -44,7 +46,8 @@ export interface ChoiceListProps {
  * got lost with it, focus goes back to that choice's buttons, so the keyboard can go on. With
  * `sort` the user also reorders the choices by dragging their handles.
  */
-export function ChoiceList({ choices, busy, sort }: ChoiceListProps) {
+export function ChoiceList({ title, choices, busy, sort }: ChoiceListProps) {
+  const heading = useId();
   const list = useRef<HTMLDivElement>(null);
   const pressed = useRef<{ readonly choice: string; readonly action: string } | null>(null);
 
@@ -119,9 +122,15 @@ export function ChoiceList({ choices, busy, sort }: ChoiceListProps) {
 
   return (
     <div ref={list} className="contents">
+      {title === undefined ? null : (
+        <h3 id={heading} className="m-0 text-meta font-semibold text-muted-fg uppercase">
+          {title}
+        </h3>
+      )}
       {sort === undefined ? (
         <ul
           aria-busy={busy}
+          aria-labelledby={title === undefined ? undefined : heading}
           className="m-0 grid list-none gap-1 p-0 coarse:gap-(--fd-control-gap) coarse:py-1"
         >
           {choices.map((choice) => (

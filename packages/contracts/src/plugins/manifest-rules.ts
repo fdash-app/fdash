@@ -46,9 +46,9 @@ type Contributed<K extends "viewers"> = PluginManifest["contributes"][K][number]
 type Kind = readonly [kind: string, items: readonly { readonly id: string }[]];
 
 function idProblems({ id: pluginId, contributes }: PluginManifest): string[] {
-  const { commands, columns, forms, reports, viewers, pages, screens = [] } = contributes;
+  const { commands, columns, forms, reports, viewers, editors = [], pages, screens = [] } = contributes;
   const { fileTypes, vfsProviders, operations } = contributes;
-  const qualified = Object.entries({ commands, columns, forms, reports, viewers, pages, screens });
+  const qualified = Object.entries({ commands, columns, forms, reports, viewers, editors, pages, screens });
   const prefix = `${pluginId}.`;
   return [
     ...qualified.flatMap(([kind, items]) =>
@@ -57,6 +57,10 @@ function idProblems({ id: pluginId, contributes }: PluginManifest): string[] {
         .map(({ id }) => `${kind} id '${id}' must start with '${prefix}'`),
     ),
     ...[...qualified, ...Object.entries({ fileTypes, vfsProviders, operations })].flatMap(declaredTwice),
+    // A tab holds the id of what shows its file alone, so it names one of the two.
+    ...editors
+      .filter(({ id }) => viewers.some((viewer) => viewer.id === id))
+      .map(({ id }) => `id '${id}' is declared as a viewer and as an editor`),
   ];
 }
 
@@ -99,7 +103,7 @@ function renditionProblems(manifest: PluginManifest): string[] {
 }
 
 function pageProblems(manifest: PluginManifest): string[] {
-  const { commands, viewers, pages, screens = [] } = manifest.contributes;
+  const { commands, viewers, editors = [], pages, screens = [] } = manifest.contributes;
   const opened = new Set([...pages, ...screens].map(({ id }) => id));
   return [
     ...[...viewers, ...pages].flatMap(({ id, page }) =>
@@ -108,6 +112,10 @@ function pageProblems(manifest: PluginManifest): string[] {
         : [`page '${page}' of '${id}' must be in a folder (such as 'ui/')`],
     ),
     ...viewers.flatMap((viewer) => viewerProblems(viewer, manifest)),
+    ...editors.flatMap(({ id, screen }) => [
+      ...undeclaredScreen(`editor '${id}'`, screen, manifest),
+      ...unreadableScreen(`editor '${id}'`, manifest),
+    ]),
     ...(pages.length > 0 && !namesCapability(manifest, "frame.tab")
       ? ["pages are declared without the capability frame.tab"]
       : []),
@@ -125,13 +133,18 @@ function pageProblems(manifest: PluginManifest): string[] {
         ? [`command '${id}' opens the screen '${page}', which is a viewer's and needs a file`]
         : [],
     ),
+    ...commands.flatMap(({ id, page }) =>
+      page !== undefined && editors.some(({ screen }) => screen === page)
+        ? [`command '${id}' opens the screen '${page}', which is an editor's and needs a file`]
+        : [],
+    ),
   ];
 }
 
 /** A viewer shows a page or a screen, and says of it only what goes with that. */
 function viewerProblems(
   { id, page, screen, reads, mobile, shortcuts }: Contributed<"viewers">,
-  { contributes, permissions }: PluginManifest,
+  manifest: PluginManifest,
 ): string[] {
   const viewer = `viewer '${id}'`;
   if ((page === undefined) === (screen === undefined))
@@ -141,19 +154,29 @@ function viewerProblems(
       ...(mobile === undefined ? [`${viewer} has a page, so it needs mobile`] : []),
       ...(reads === undefined ? [] : [`${viewer} has a page, which reads by itself, so it takes no reads`]),
     ];
-  const isDeclared = (contributes.screens ?? []).some((each) => each.id === screen);
   return [
-    ...(isDeclared ? [] : [`${viewer} shows the screen '${screen}', which is not declared`]),
+    ...undeclaredScreen(viewer, screen, manifest),
     ...(mobile === undefined
       ? []
       : [`${viewer} shows a screen, which every device has, so it takes no mobile`]),
     ...(shortcuts === undefined || shortcuts.length === 0
       ? []
       : [`${viewer} shows a screen, so its shortcuts belong to '${screen}'`]),
-    ...(permissions.fs === "read"
-      ? []
-      : [`${viewer} shows a screen, so the plugin needs the permission fs: read`]),
+    ...unreadableScreen(viewer, manifest),
   ];
+}
+
+/** The screen that a viewer or an editor shows is one of its plugin's. */
+function undeclaredScreen(who: string, screen: string, { contributes }: PluginManifest): string[] {
+  const isDeclared = (contributes.screens ?? []).some((each) => each.id === screen);
+  return isDeclared ? [] : [`${who} shows the screen '${screen}', which is not declared`];
+}
+
+/** A viewer's or an editor's screen shows a file, so its plugin reads files. */
+function unreadableScreen(who: string, { permissions }: PluginManifest): string[] {
+  return permissions.fs === "read"
+    ? []
+    : [`${who} shows a screen, so the plugin needs the permission fs: read`];
 }
 
 /** Two of the same name or with the same first key. The keys of a viewer hold by its id, which a page or a screen may have too. */

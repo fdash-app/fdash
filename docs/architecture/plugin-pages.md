@@ -69,7 +69,7 @@ Web side:
   - A page in such a tab hears `shown: false` and has no focus. It may read; what changes something or is told to the user waits, and is done
     once the viewer is known to be right, or never (`heldCalls`, `held-calls.ts`: a new call does not compile until it is put into one of
     the two groups).
-- fdash has no button in the header of a tab. "Open with another viewer" and "Move to a new window" are in the menu of the tab: the first on every tab with a file, also when no other viewer opens it, as the question offers Download too (owner decision 2026-12-28), the second while it can run. "Plugin settings" (`tab.pluginSettings`) is there on every tab that a plugin draws (`pluginOf`, from the id of the viewer or the page) and opens the page of that plugin in the settings, which every plugin has. Only a window of its own has some: the menu of the tab at the start ([detached-windows.md](detached-windows.md)) and, at the end, "Attach back"
+- fdash has no button in the header of a tab. "Open with…" and "Move to a new window" are in the menu of the tab: the first on every tab with a file, also when no other viewer opens it, as the question offers Download too (owner decision 2026-12-28), the second while it can run. "Plugin settings" (`tab.pluginSettings`) is there on every tab that a plugin draws (`pluginOf`, from the id of the viewer or the page) and opens the page of that plugin in the settings, which every plugin has. Only a window of its own has some: the menu of the tab at the start ([detached-windows.md](detached-windows.md)) and, at the end, "Attach back"
   (`HEADER_COMMANDS`). No X: the tab has one (owner decision 2026-12-25). A page in a frame has the name in its header; it does not fill the header itself yet.
 - Where a viewer or a plugin's page opens is one function, `openBeside` (`tab-kinds/open-beside.ts`; owner decision
   2026-12-25): at the end of the panel opposite the tab it came from, so that stays in view, or right behind it in the
@@ -86,6 +86,15 @@ Web side:
   app's `mountFile` asks `GET /mounts/providers` only for a name one of an enabled plugin's
   providers matches (web-core `mayOpenAsFolder`, from the plugin list the query cache keeps and
   `plugins.changed` refreshes); every other file opens without that request (m6-plan item 17).
+- **Editors** (`contributes.editors`, ADR-0061 decision 6) are viewers in all of the above: one kind of contribution with a list and a map of choices of its own
+  (`OpenerKind`, `CHOICES_SETTING`: `defaultViewers`, `defaultEditors`), ranked by the same `viewersFor`, shown in a tab of the same kind. An editor names
+  a `screen`, never a page, and ids of viewers and editors of a plugin differ, so the id in the tab says which it shows.
+  - `entry.edit` (F4) is `entry.view` (F3) for editors. On a tab, the key of the other kind puts the other one in its place and the key of the shown kind goes back
+    to the list (`showTab`); a window of its own only switches. A user's own binding of either command wins, in such a tab too.
+  - Where no editor is installed, nothing of editing shows: the command is not offered (`Command.isOffered`), which bars, menus and "Open with" ask. Its page
+    never asks whether something is an editor.
+  - `switchViewer` to another screen hands the places of the texts on (`handedOn`): each file is where it was left last, also when the screen before says it only
+    as it goes out of sight.
 - A plugin's own page is a tab too: the kind `page` (web-core `tab-kinds/page/`, drawn by `apps/web/src/tab-kinds/page/`),
   declared in the manifest's `contributes.pages` (capability `frame.tab`; `check_manifest.rs` refuses a command that names
   an undeclared page). A command that names a page never reaches the core: `pluginCommands` runs `openPage`, which adds a

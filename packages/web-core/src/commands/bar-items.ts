@@ -34,10 +34,11 @@ interface BarEntry {
   readonly labelKey: string;
 }
 
-/** The function keys, in order; viewing arrives with plugins (M5). */
+/** The function keys, in order; viewing and editing arrive with plugins (M5, ADR-0061). */
 export const FUNCTION_KEY_ENTRIES: readonly BarEntry[] = [
   { commandId: "entry.rename", labelKey: "functionKeys.rename" },
   { commandId: "entry.view", labelKey: "functionKeys.view" },
+  { commandId: "entry.edit", labelKey: "functionKeys.edit" },
   { commandId: "entry.copy", labelKey: "functionKeys.copy" },
   { commandId: "entry.move", labelKey: "functionKeys.move" },
   { commandId: "folder.create", labelKey: "functionKeys.newFolder" },
@@ -47,7 +48,13 @@ export const FUNCTION_KEY_ENTRIES: readonly BarEntry[] = [
 const withEnablement = (entries: readonly BarEntry[], isEnabled: (commandId: string) => boolean) =>
   entries.map((entry): BarItem => ({ ...entry, enabled: isEnabled(entry.commandId) }));
 
-/** The function-key bar's items now. */
-export function functionKeyItems(isEnabled: (commandId: string) => boolean): readonly BarItem[] {
-  return withEnablement(FUNCTION_KEY_ENTRIES, isEnabled);
+/** The function-key bar's items now; a key whose command there is not (`Command.isOffered`) is not there either. */
+export function functionKeyItems(
+  isEnabled: (commandId: string) => boolean,
+  isOffered: (commandId: string) => boolean = () => true,
+): readonly BarItem[] {
+  return withEnablement(
+    FUNCTION_KEY_ENTRIES.filter((entry) => isOffered(entry.commandId)),
+    isEnabled,
+  );
 }

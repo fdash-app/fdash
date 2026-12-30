@@ -2,7 +2,8 @@ import type { UserSettingsDto, UserSettingsSetDto, VfsPathDto } from "@fdash-app
 import type { UserSettingsChange } from "../settings-sets.ts";
 
 /** A text of a row: a key of the app's strings, or the words themselves (a plugin's own). */
-export type SettingText = { readonly key: string } | { readonly words: string };
+export type SettingText =
+  { readonly key: string; readonly values?: Readonly<Record<string, string>> } | { readonly words: string };
 
 /** What a setting holds: a choice's or a field's text, on or off, several texts, a folder or none. */
 export type SettingValue = string | boolean | readonly string[] | VfsPathDto | null;

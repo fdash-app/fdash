@@ -44,6 +44,11 @@ export interface Command<Context> {
    * (`shortcutGroup`). A feature module's command declares it, the core has no module namespaces.
    */
   readonly shortcutGroup?: ShortcutGroup;
+  /**
+   * Whether there is such a command at all in this context; one there is not is listed nowhere, in no menu and no
+   * bar, and cannot run. Absent: there always is.
+   */
+  readonly isOffered?: (context: Context) => boolean;
   /** Whether the command can run in this context (disabled menu items, ignored shortcuts). */
   readonly isEnabled?: (context: Context) => boolean;
   /**
@@ -71,6 +76,9 @@ export type CommandOutcome =
   | { readonly status: "unknown"; readonly id: string }
   | { readonly status: "disabled"; readonly id: string }
   | { readonly status: "failed"; readonly id: string; readonly error: unknown };
+
+const canRun = <Context>(command: Command<Context>, context: Context): boolean =>
+  (command.isOffered?.(context) ?? true) && (command.isEnabled?.(context) ?? true);
 
 export class CommandRegistry<Context> {
   readonly #commands = new Map<string, Command<Context>>();
@@ -100,14 +108,20 @@ export class CommandRegistry<Context> {
   /** Commands available in this context, by id (the palette sorts by translated title). */
   available(context: Context): readonly Command<Context>[] {
     return [...this.#commands.values()]
-      .filter((command) => command.isEnabled?.(context) ?? true)
+      .filter((command) => canRun(command, context))
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  }
+
+  /** Whether `id` is registered and there in this context: what menus and bars list. */
+  isOffered(id: string, context: Context): boolean {
+    const command = this.#commands.get(id);
+    return command !== undefined && (command.isOffered?.(context) ?? true);
   }
 
   /** Whether `id` is registered and enabled in this context (menus, the function-key bar). */
   isEnabled(id: string, context: Context): boolean {
     const command = this.#commands.get(id);
-    return command !== undefined && (command.isEnabled?.(context) ?? true);
+    return command !== undefined && canRun(command, context);
   }
 
   /** Runs a command. Never throws: a failing command is reported as an outcome. */
@@ -116,7 +130,7 @@ export class CommandRegistry<Context> {
     if (command === undefined) {
       return { status: "unknown", id };
     }
-    if (!(command.isEnabled?.(context) ?? true)) {
+    if (!canRun(command, context)) {
       return { status: "disabled", id };
     }
     try {

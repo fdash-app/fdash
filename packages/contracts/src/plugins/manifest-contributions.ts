@@ -255,6 +255,16 @@ const ViewerContributionSchema = z.strictObject({
   shortcuts: ShortcutListSchema.optional(),
 });
 
+/**
+ * An editor (F4, ADR-0061) is found, chosen and opened as a viewer is, and has the shape of a viewer that shows a
+ * screen: a page is not offered, as fdash keeps no changed file for one.
+ */
+const EditorContributionSchema = ViewerContributionSchema.omit({
+  page: true,
+  mobile: true,
+  shortcuts: true,
+}).extend({ screen: QualifiedIdSchema });
+
 /** A page in a tab of its own, opened by a command that names it (capability `frame.tab`, ADR-0038). */
 const PageContributionSchema = z.strictObject({
   id: QualifiedIdSchema,
@@ -287,6 +297,7 @@ export const ContributionsSchema = z
     vfsProviders: z.array(VfsProviderContributionSchema).default([]),
     operations: z.array(OperationContributionSchema).default([]),
     viewers: z.array(ViewerContributionSchema).default([]),
+    editors: z.array(EditorContributionSchema).optional(),
     pages: z.array(PageContributionSchema).default([]),
     screens: z.array(ScreenContributionSchema).optional(),
     renditions: z.array(RenditionContributionSchema).default([]),

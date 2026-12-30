@@ -28,7 +28,7 @@ test("the tab of a viewer opens the settings of its plugin, the tab of a folder 
   await app.left.openWithDoubleClick(HELLO);
   await app.viewers.expectOpen(HELLO, "Text viewer");
   await app.right.openTabMenu(HELLO);
-  await app.menus.expectNeighbours(`Tab ${HELLO}`, ["Open with another viewer", ENTRY]);
+  await app.menus.expectNeighbours(`Tab ${HELLO}`, ["Open with…", ENTRY]);
   await app.menus.choose(`Tab ${HELLO}`, ENTRY);
   await plugins.expectSettingsOf("Text viewer");
 });

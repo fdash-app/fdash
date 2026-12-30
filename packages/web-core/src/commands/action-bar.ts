@@ -59,6 +59,8 @@ export interface ActionBarInput {
   readonly slots: number;
   /** Whether a command can run now. */
   readonly isEnabled: (commandId: string) => boolean;
+  /** Whether there is such a command at all (`MenuState.has`). Absent: there is every one. */
+  readonly has?: ((commandId: string) => boolean) | undefined;
   /** The group of a command's category, and the plugin commands menus list (`MenuState`). */
   readonly groupOf?: ((commandId: string) => CommandGroup | undefined) | undefined;
   readonly pluginCommandIds?: readonly string[] | undefined;
@@ -75,7 +77,7 @@ export function barMenu(buttonId: string): ActionBarMenu | undefined {
  * Commands listed (on the bar, in More and in the menus) only while they can run: the core's
  * Download, which applies to one file (owner decision 2026-12-21: Download of a folder or several
  * items comes from a module, hidden without a plugin that packs them, ADR-0033), moving a tab to a
- * window of its own (not on touch, ADR-0038), "Open with another viewer" (a tab with a file), "Plugin
+ * window of its own (not on touch, ADR-0038), "Open with…" (a tab with a file), "Plugin
  * settings" (a tab that a plugin draws), "Reset the view" of a described screen, and module entries
  * marked `onlyWhenEnabled`.
  */
@@ -107,7 +109,9 @@ export function shownOnBar(commandId: string, hasDraft: boolean): boolean {
  * for Paste without a draft, so the bar never holds a button that cannot apply. The same holds for
  * {@link LISTED_ONLY_WHEN_ENABLED}.
  */
-function actionBarList(input: Pick<ActionBarInput, "selectionMode" | "hasDraft" | "order" | "isEnabled">): {
+function actionBarList(
+  input: Pick<ActionBarInput, "selectionMode" | "hasDraft" | "order" | "isEnabled" | "has">,
+): {
   readonly mode: ActionBarMode;
   readonly ids: readonly string[];
 } {
@@ -117,6 +121,7 @@ function actionBarList(input: Pick<ActionBarInput, "selectionMode" | "hasDraft" 
     ids: input.order[mode].filter(
       (id) =>
         shownOnBar(id, input.hasDraft) &&
+        input.has?.(id) !== false &&
         ((!isPluginCommandId(id) && !LISTED_ONLY_WHEN_ENABLED.has(id)) || input.isEnabled(id)),
     ),
   };

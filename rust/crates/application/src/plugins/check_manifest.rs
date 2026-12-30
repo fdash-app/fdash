@@ -5,9 +5,9 @@ use std::collections::{HashMap, HashSet};
 use fdash_domain::{CONTENT_PROBE_BYTES, OutputKind, VersionRange, satisfies_range};
 
 use super::api_version::list;
+use super::check_openers::{check_editor, check_viewer};
 use super::{
-    ManifestContentRule, ManifestViewer, PluginContributions, PluginFileAccess, PluginHostOffer,
-    PluginManifestInfo, PluginRuntime,
+    ManifestContentRule, PluginContributions, PluginHostOffer, PluginManifestInfo, PluginRuntime,
 };
 
 /// Rules of a manifest a schema cannot state, checked after parsing (brief 8.2, 8.9, ADR-0020):
@@ -87,6 +87,7 @@ fn check_ids(manifest: &PluginManifestInfo, problems: &mut Vec<String>) {
         ids!(contributes, "forms", forms),
         ids!(contributes, "reports", reports),
         ids!(contributes, "viewers", viewers),
+        ids!(contributes, "editors", editors),
         ids!(contributes, "pages", pages),
         ids!(contributes, "screens", screens),
     ];
@@ -103,6 +104,15 @@ fn check_ids(manifest: &PluginManifestInfo, problems: &mut Vec<String>) {
     for ids in qualified.iter().chain(&own) {
         check_unique(ids.kind, ids.ids.iter().copied(), problems);
     }
+    // A tab holds the id of what shows its file alone, so it names one of the two.
+    let viewers: HashSet<&str> = contributes
+        .viewers
+        .iter()
+        .map(|own| own.id.as_str())
+        .collect();
+    let both = contributes.editors.iter().map(|editor| editor.id.as_str());
+    let both = both.filter(|id| viewers.contains(id));
+    problems.extend(both.map(|id| format!("id '{id}' is declared as a viewer and as an editor")));
 }
 
 fn check_unique<'a>(kind: &str, ids: impl Iterator<Item = &'a str>, problems: &mut Vec<String>) {
@@ -178,6 +188,9 @@ fn check_pages(manifest: &PluginManifestInfo, problems: &mut Vec<String>) {
     for viewer in &contributes.viewers {
         check_viewer(viewer, manifest, problems);
     }
+    for editor in &contributes.editors {
+        check_editor(editor, manifest, problems);
+    }
     if !contributes.pages.is_empty() && !names_capability(manifest, "frame.tab") {
         problems.push("pages are declared without the capability frame.tab".to_owned());
     }
@@ -207,44 +220,16 @@ fn check_pages(manifest: &PluginManifestInfo, problems: &mut Vec<String>) {
             ));
         }
     }
-}
-
-/// A viewer shows a page or a screen, and says of it only what goes with that.
-fn check_viewer(
-    viewer: &ManifestViewer,
-    manifest: &PluginManifestInfo,
-    problems: &mut Vec<String>,
-) {
-    let mut say = |problem: String| problems.push(format!("viewer '{}' {problem}", viewer.id));
-    let screen = match (&viewer.page, &viewer.screen) {
-        (None, Some(screen)) => screen,
-        (Some(_), None) => {
-            if viewer.mobile.is_none() {
-                say("has a page, so it needs mobile".to_owned());
-            }
-            if viewer.reads.is_some() {
-                say("has a page, which reads by itself, so it takes no reads".to_owned());
-            }
-            return;
+    for command in &contributes.commands {
+        let mut screens = contributes.editors.iter().map(|editor| &editor.screen);
+        if let Some(page) = &command.page
+            && screens.any(|screen| screen.as_ref() == Some(page))
+        {
+            let id = &command.id;
+            problems.push(format!(
+                "command '{id}' opens the screen '{page}', which is an editor's and needs a file"
+            ));
         }
-        _ => return say("needs either page or screen, not both or neither".to_owned()),
-    };
-    let mut screens = manifest.contributes.screens.iter();
-    if !screens.any(|own| own.id == *screen) {
-        say(format!(
-            "shows the screen '{screen}', which is not declared"
-        ));
-    }
-    if viewer.mobile.is_some() {
-        say("shows a screen, which every device has, so it takes no mobile".to_owned());
-    }
-    if !viewer.shortcuts.is_empty() {
-        say(format!(
-            "shows a screen, so its shortcuts belong to '{screen}'"
-        ));
-    }
-    if manifest.permissions.fs != PluginFileAccess::Read {
-        say("shows a screen, so the plugin needs the permission fs: read".to_owned());
     }
 }
 

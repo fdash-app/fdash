@@ -327,7 +327,7 @@ test("a file that one viewer opens can be opened otherwise from its tab, which i
   await view(app, RED, IMAGE_VIEWER);
   await app.right.openTabMenu(RED);
   await app.menus.expectNoItem(`Tab ${RED}`, "Set as home");
-  await app.menus.choose(`Tab ${RED}`, "Open with another viewer");
+  await app.menus.choose(`Tab ${RED}`, "Open with…");
   await app.viewers.expectChoices(RED, [IMAGE_VIEWER, "Download"]);
 });
 
@@ -404,7 +404,7 @@ test("the walk through the buttons goes on after a dialog or a menu that one of 
   await app.press("ArrowRight");
   await app.right.expectTabFocused(LOG);
   await app.press("Shift+F10");
-  await app.menus.choose(`Tab ${LOG}`, "Open with another viewer");
+  await app.menus.choose(`Tab ${LOG}`, "Open with…");
   await expect(app.viewers.openWith(LOG)).toBeVisible();
   await app.press("Escape");
   await expect(app.viewers.openWith(LOG)).toBeHidden();

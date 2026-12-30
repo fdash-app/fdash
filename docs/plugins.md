@@ -226,6 +226,14 @@ default; arrays default to empty.
 | `contributes.viewers[].shortcuts[].id`             | yes      | The name that the code uses: letters and digits. `undo`, `redo` and `done` are fdash's.                                                                                                                                                            |
 | `contributes.viewers[].shortcuts[].title`          | yes      | What the settings call it.                                                                                                                                                                                                                         |
 | `contributes.viewers[].shortcuts[].keys`           |          | The keys it begins with; without them the user sets some, or it has none.                                                                                                                                                                          |
+| `contributes.editors`                              |          | What edits a file (F4, "Open with…"), always a [described screen](#the-screen-of-an-editor). Since plugin API 0.7.2.                                                                                                                               |
+| `contributes.editors[].id`                         | yes      | `<plugin id>.<name>`, not one that a viewer has.                                                                                                                                                                                                   |
+| `contributes.editors[].title`                      | yes      | Name in "Open with…".                                                                                                                                                                                                                              |
+| `contributes.editors[].screen`                     | yes      | The id of one of `contributes.screens`. It needs `permissions.fs: "read"`, and no command may open it.                                                                                                                                             |
+| `contributes.editors[].reads`                      |          | As of a viewer.                                                                                                                                                                                                                                    |
+| `contributes.editors[].fileTypes`                  |          | File type ids it opens, as of a viewer.                                                                                                                                                                                                            |
+| `contributes.editors[].extensions`                 |          | Extensions it opens.                                                                                                                                                                                                                               |
+| `contributes.editors[].mimeTypes`                  |          | MIME types it opens, `text/*` allowed.                                                                                                                                                                                                             |
 | `contributes.pages`                                |          | Pages that open in tabs of their own ([Pages in tabs](#pages-in-tabs)). They need the capability `frame.tab`.                                                                                                                                      |
 | `contributes.pages[].id`                           | yes      | `<plugin id>.<name>`.                                                                                                                                                                                                                              |
 | `contributes.pages[].title`                        | yes      | The name of the tab and of the page's frame.                                                                                                                                                                                                       |
@@ -1513,7 +1521,7 @@ ui.header([ui.title(file.displayName), ui.spacer(), tools()]);
 
   What is wrong with such a field stands below the header.
 - The tab keeps its name in any case: that of the file, or the `title` of the screen in the manifest. So it has one for those who hear it, with or without a header.
-- fdash puts nothing of its own into the header of a tab in a panel. "Open with another viewer" (on a tab with a file) and "Move to a new window" are in the menu of the tab, and so is "Plugin settings", which opens the page of your plugin in the settings.
+- fdash puts nothing of its own into the header of a tab in a panel. "Open with…" (on a tab with a file) and "Move to a new window" are in the menu of the tab, and so is "Plugin settings", which opens the page of your plugin in the settings.
 - **In a window of its own** the header is also the title bar. That strip is always there: without a header of yours it has the name. Before it fdash puts the button of the tab's menu, and at its end "Attach back". The user moves the
   window by the free places of the header, and never by a button or a field. So keep a title or a spacer in every header, or nothing is left to move it by.
 - A [page in a frame](#pages-in-tabs) cannot fill the header yet: there fdash writes the name.
@@ -1669,6 +1677,25 @@ export const notes = viewerScreen(({ file, viewer, savedState }) => {
   turns out to be the wrong viewer. So store nothing just because the screen was opened, only after the user did something.
 - Give an ending that no plugin knows a [file type](#manifest-reference) of your own (`contributes.fileTypes`), and name it in `fileTypes` of the viewer. Without one a file
   that looks like text opens in the text viewer.
+
+### The screen of an editor
+
+An editor is declared under `contributes.editors` and has the shape of a viewer with a screen: the same `viewerScreen`, found by the
+same file types, extensions and MIME types (since plugin API 0.7.2). A page cannot be an editor.
+
+```jsonc
+"contributes": {
+  "editors": [{ "id": "hello.editor", "title": "Notes editor", "screen": "hello.edit", "extensions": [".note"], "reads": "text" }],
+  "screens": [{ "id": "hello.edit", "title": "Notes editor" }]
+}
+```
+
+- F4 ("Edit") opens the file's editor, F3 its viewer. "Open with…" lists the two apart, and "Always use" of an editor leaves the choice of
+  the viewer as it was. While no editor is installed fdash shows nothing of editing.
+- In a viewer's tab the editor takes the viewer's place, at the place of the file that the user had in its text; you do nothing for it.
+  There F3 shows the viewer, and F4 goes back to the list.
+- Your screen does not yet get a file that it may change: it shows the file as a viewer does. Keeping what is typed and saving it come
+  in a later version ([ADR-0061](adr/0061-editors-are-plugins-over-a-changed-file.md)).
 
 ### Held keys
 

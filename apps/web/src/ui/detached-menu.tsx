@@ -42,7 +42,7 @@ export function useDetachedMenu(deps: DetachedMenuDeps): {
       "tab",
       {
         ...DETACHED_MENU_STATE,
-        has: (id) => registry.get(id) !== undefined,
+        has: (id) => registry.isOffered(id, context()),
         isEnabled: (id) => registry.isEnabled(id, now),
         lookOf: (id) => commandLook(registry.get(id), id),
       },

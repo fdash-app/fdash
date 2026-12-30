@@ -59,6 +59,8 @@ export const UserSettingsSchema = z.object({
   homeFolder: VfsPathSchema.optional(),
   actionBar: ActionBarOrderSchema,
   defaultViewers: DefaultViewersSchema,
+  /** The same for editors (ADR-0061): a choice for the one leaves the other. */
+  defaultEditors: DefaultViewersSchema,
   /** One panel, two panels, or what fits the window (API 6.3.0, as all that follow; before in the browser). */
   layout: z.enum(["auto", "single", "dual"]),
   /** Which input the controls are made for; `auto` asks the device. */
@@ -77,8 +79,8 @@ export const UserSettingsSchema = z.object({
 });
 
 /**
- * What differs from Everywhere in a set. `keymap` and `defaultViewers` have only the commands and extensions
- * that differ, `modules` only the settings that do; any other value stands for the whole one of Everywhere.
+ * What differs from Everywhere in a set. `keymap`, `defaultViewers` and `defaultEditors` have only the commands and
+ * extensions that differ, `modules` only the settings that do; any other value stands for the whole one of Everywhere.
  */
 export const UserSettingsSetSchema = UserSettingsSchema.partial();
 
@@ -103,8 +105,8 @@ export const UserSettingsResponseSchema = z.object({
 /**
  * `PATCH /me/settings` with `If-Match`: any subset of settings; unknown keys are rejected.
  * `null` puts a setting back (API 6.3.0, for `homeFolder` since 5.2.0): to the default, or in a set
- * (`SettingsSetQuery`) to Everywhere. A value replaces the stored one as a whole, `keymap` and `defaultViewers`
- * too; of `modules` only the named settings change.
+ * (`SettingsSetQuery`) to Everywhere. A value replaces the stored one as a whole, `keymap`, `defaultViewers` and
+ * `defaultEditors` too; of `modules` only the named settings change.
  */
 export const UserSettingsPatchSchema = z.strictObject({
   ...orNull(UserSettingsSchema.shape),
@@ -145,6 +147,7 @@ export const APP_SETTINGS_DEFAULTS: Omit<UserSettingsDto, "modules"> = {
   showHidden: false,
   actionBar: { browsing: [], selection: [] },
   defaultViewers: {},
+  defaultEditors: {},
   layout: "auto",
   input: "auto",
   density: "compact",

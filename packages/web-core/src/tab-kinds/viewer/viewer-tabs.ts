@@ -11,6 +11,7 @@ import {
 } from "../../workspace/workspace-state.ts";
 import { closeOrGoBack, goBack, type LeaveContext } from "../go-back.ts";
 import { type OpenBesideContext, openBeside } from "../open-beside.ts";
+import { handedOn } from "../stored-text-places.ts";
 import { type ViewerData, viewerData, withViewer } from "./viewer-kind.ts";
 
 type ViewerTabContext = Pick<TabPlaceContext, "workspace" | "dispatch">;
@@ -92,9 +93,9 @@ export function followShownFile(
 }
 
 /**
- * Shows the tab's file in another viewer, in the same tab (plan 3.5). Chosen by the user or by the content of the file, it
- * is the right one from then on, also when it is the one that was there. `isSameScreen`: both viewers show it in the same described
- * screen, which goes on with what it saved.
+ * Shows the tab's file in another viewer or editor, in the same tab (plan 3.5). Chosen by the user or by the content of
+ * the file, it is the right one from then on, also when it is the one that was there. `isSameScreen`: both show it in the
+ * same described screen, which goes on with what it saved; another one takes up where the texts of the file were left.
  */
 export function switchViewer(
   { workspace, dispatch }: ViewerTabContext,
@@ -110,7 +111,8 @@ export function switchViewer(
   if (isSame && byName === undefined) return;
   const goesOn = isSame || isSameScreen;
   const state = goesOn ? data.state : null;
-  const places = goesOn && texts !== undefined ? { texts } : {};
+  const kept = goesOn ? texts : handedOn(texts ?? [], data.path);
+  const places = kept === undefined || kept.length === 0 ? {} : { texts: kept };
   dispatch({ type: "setTabKind", tabId, kind: withViewer({ ...sure, ...places, viewerId, state }) });
 }
 

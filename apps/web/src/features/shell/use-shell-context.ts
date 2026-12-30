@@ -139,7 +139,7 @@ export function useShellContext(deps: ShellContextDeps) {
     t,
     plugins: plugins.list,
     input: deps.input,
-    saveDefaultViewers: (defaultViewers, done) => deps.saveSettingsChange({ defaultViewers }, done),
+    saveDefault: (change, done) => deps.saveSettingsChange(change, done),
     download,
     store,
     openContext: () => ({ ...contextRef.current(), layout: deps.layout }),

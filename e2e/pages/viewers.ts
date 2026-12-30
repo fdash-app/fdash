@@ -386,12 +386,12 @@ export class Viewers {
     await this.expectClosed(fileName);
   }
 
-  /** The menu of the viewer's tab, opened with the keyboard, has "Open with another viewer". */
+  /** The menu of the viewer's tab, opened with the keyboard, has "Open with…". */
   async switchViewer(fileName: string): Promise<void> {
     await this.#page.getByRole("tab", { name: fileName }).press("Shift+F10");
     await this.#page
       .getByRole("menu", { name: `Tab ${fileName}`, exact: true })
-      .getByRole("menuitem", { name: "Open with another viewer", exact: true })
+      .getByRole("menuitem", { name: "Open with…", exact: true })
       .click();
   }
 
@@ -401,6 +401,16 @@ export class Viewers {
 
   async expectChoices(fileName: string, viewers: readonly string[]): Promise<void> {
     await expect(this.openWith(fileName).getByRole("listitem")).toHaveText([...viewers]);
+  }
+
+  /** The choices of one group of "Open <name> with": viewers and editors stand apart. */
+  async expectGroup(
+    fileName: string,
+    group: "Viewers" | "Editors",
+    choices: readonly string[],
+  ): Promise<void> {
+    const list = this.openWith(fileName).getByRole("list", { name: group, exact: true });
+    await expect(list.getByRole("listitem")).toHaveText([...choices]);
   }
 
   /** Chooses "Download" in "Open <name> with" (the browser downloads the file, no viewer opens). */

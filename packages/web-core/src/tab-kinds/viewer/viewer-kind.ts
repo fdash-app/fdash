@@ -84,14 +84,16 @@ export const VIEWER_KIND: TabKind<ViewerData> = {
   leaveCommand: "viewer.close",
   // Its window could not ask again, nor put another viewer in place of a wrong one.
   detached: { isFree: isSure, merge: ({ opener }, reported) => ({ ...reported, opener }) },
-  // Escape closes, and the key that opened the viewer goes back and leaves it open (plan 3.3). Tab switches panels as in a
+  // Escape closes. View and Edit are the same commands as in a list: of the one that is shown, its key goes back and
+  // leaves the tab open (plan 3.3), the other one takes its place (ADR-0061, decision 6). Tab switches panels as in a
   // list (owner decision 2026-12-25), where the user's keys for that have it; other keys for it a page hands back anyway.
   keys: (chordsOf) =>
     new Map([
       ...chordsOf("panel.focusOther")
         .filter((chord) => FOCUS_CHORDS.has(chord))
         .map((chord) => [chord, "panel.focusOther"] as const),
-      ...chordsOf("entry.view").map((chord) => [chord, "viewer.back"] as const),
+      // Only the keys that run them there: one that the user gave to another command stays that command's.
+      ...["entry.view", "entry.edit"].flatMap((id) => chordsOf(id).map((chord) => [chord, id] as const)),
       ["Escape", "viewer.close"],
     ]),
   copy: (data) => data,

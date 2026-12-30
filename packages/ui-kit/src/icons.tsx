@@ -47,6 +47,7 @@ import {
   EyeOff,
   File,
   FileMinus,
+  FilePen,
   FilePlus,
   FileSearch,
   Files,
@@ -124,6 +125,7 @@ const ICONS = {
   copyTo: Files,
   moveTo: FolderInput,
   viewFile: FileSearch,
+  editFile: FilePen,
   openWith: AppWindow,
   // A file's tab
   file: File,

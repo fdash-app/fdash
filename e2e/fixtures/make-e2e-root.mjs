@@ -2,7 +2,11 @@
 // every run starts the same. Run by the Playwright web server command before the server starts.
 import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
-import { buildRustViewerPlugin, buildScreensPlugin } from "../../tooling/sample-screens/build.mjs";
+import {
+  buildEditorPlugin,
+  buildRustViewerPlugin,
+  buildScreensPlugin,
+} from "../../tooling/sample-screens/build.mjs";
 import { writeNotesPlugin } from "./direct-plugin.ts";
 import { writeNewCommandPlugin } from "./new-command-plugin.ts";
 import { writePageApiPlugin } from "./page-api-plugin.ts";
@@ -417,6 +421,9 @@ await buildScreensPlugin(
 );
 // Its viewer again, written with the SDK for Rust.
 await buildRustViewerPlugin(join(config, "plugins", "sample-screens-rust", "1.0.0"));
+
+// An editor of `.lines` files, which every test but those of editors finds switched off (`work-root.ts`).
+await buildEditorPlugin(join(config, "plugins", "sample-editor", "1.0.0"));
 
 // The same as the SDKs of released versions of the plugin API built them (`<config>/plugins/screens-0-7-0/1.0.0`).
 writeReleasedScreens(config);

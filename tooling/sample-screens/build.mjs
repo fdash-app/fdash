@@ -108,9 +108,9 @@ const FACTS_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
 const logo = (colour) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 60"><text x="4" y="42" font-family="sans-serif" font-size="40" font-weight="700" fill="${colour}">Sample</text></svg>\n`;
 
-async function writeCode(file, minify = false) {
+async function writeCode(file, minify = false, entry = "src/plugin.mjs") {
   const bundle = await rolldown({
-    input: fileURLToPath(new URL("src/plugin.mjs", import.meta.url)),
+    input: fileURLToPath(new URL(entry, import.meta.url)),
     platform: "neutral",
     resolve: { conditionNames: ["@fdash-app/source", "import", "default"] },
   });
@@ -124,6 +124,29 @@ export async function buildScreensPlugin(folder, when) {
   await writeFile(join(folder, "assets", "facts.svg"), FACTS_ICON);
   await writeFile(join(folder, "assets", "logo.svg"), logo("#1a1a1a"));
   await writeFile(join(folder, "assets", "logo-dark.svg"), logo("#f2f2f2"));
+}
+
+/** An editor of `.lines` files, a plugin of its own: with it fdash offers "Edit" for them. */
+export async function buildEditorPlugin(folder) {
+  const screen = "sample-editor.draft";
+  const manifest = {
+    ...{ id: "sample-editor", name: "Sample editor", version: "1.0.0", api: "^0.7.2" },
+    entry: { server: "server.js" },
+    capabilities: { requires: ["screens"], uses: [] },
+    permissions: { fs: "read", network: [] },
+    contributes: {
+      screens: [{ id: screen, title: "Draft" }],
+      editors: [
+        {
+          ...{ id: "sample-editor.lines", title: "Line editor", screen },
+          ...{ reads: "text", extensions: LINES_VIEWER.extensions },
+        },
+      ],
+    },
+  };
+  await mkdir(folder, { recursive: true });
+  await writeCode(join(folder, "server.js"), false, "src/editor-plugin.mjs");
+  await writeFile(join(folder, "manifest.json"), JSON.stringify(manifest, null, 2));
 }
 
 /** The viewers "Facts" of the samples in Rust, which `build-plugins.mjs sample-screens` built, as a plugin for `.rsfacts` files. */

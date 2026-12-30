@@ -165,7 +165,8 @@ export const TAB_MENU: MenuLayout = [
     },
   ],
   [
-    "viewer.switch",
+    // The menu is about the tab: its command says so only in lists of every command.
+    { commandId: "viewer.switch", titleKey: "tabMenu.openWith" },
     "tab.pluginSettings",
     "tab.detach",
     "viewer.attach",

@@ -51,7 +51,13 @@ export class OpenedByName {
   }
 
   /** Asks for the content of the files in those tabs. */
-  resume(askFor: (file: { readonly path: VfsPathDto; readonly opener: string }) => ToldByContent): void {
+  resume(
+    askFor: (file: {
+      readonly viewerId: string;
+      readonly path: VfsPathDto;
+      readonly opener: string;
+    }) => ToldByContent,
+  ): void {
     const { workspace } = this.#context();
     for (const tabId of this.left(workspace)) {
       const tab = findTab(workspace, tabId);
@@ -59,7 +65,7 @@ export class OpenedByName {
       if (data === undefined) continue;
       this.#asked.add(tabId);
       const { viewerId, path, opener } = data;
-      this.#settle(tabId, { viewerId, path, opener }, askFor({ path, opener: opener ?? tabId }));
+      this.#settle(tabId, { viewerId, path, opener }, askFor({ viewerId, path, opener: opener ?? tabId }));
     }
   }
 

@@ -19,7 +19,8 @@ describe.each(VIEWERS)("a viewer with a screen in %s", { timeout: 60_000 }, (_la
     plugins: true,
     async prepare({ plugins, media }) {
       await addPlugin(plugins, id, runtime, {
-        ...{ commands: [], uses: ["screens"], screens: ["shown", "other"], viewers: ["shown"] },
+        ...{ commands: [], uses: ["screens"], screens: ["shown", "other", "edited"], viewers: ["shown"] },
+        editors: ["edited"],
         ...(runtime === "js" ? { code: "tooling/conformance/plugins/screens/server.js" } : {}),
       });
       await writeFile(join(media, "a.txt"), "hello");
@@ -38,6 +39,15 @@ describe.each(VIEWERS)("a viewer with a screen in %s", { timeout: 60_000 }, (_la
     expect(others).toEqual([]);
     expect(viewer).toMatchObject({ screen: `${id}.shown`, reads: "text", mobile: true });
     expect(viewer).not.toHaveProperty("page");
+  });
+
+  it("is told with its editor apart, whose screen takes a file as a viewer's does", async () => {
+    const plugin = await pluginOf(core(), id);
+    const [editor, ...others] = plugin?.editors ?? [];
+    expect(others).toEqual([]);
+    expect(editor).toMatchObject({ screen: `${id}.edited`, reads: "text", mobile: true });
+    expect((await open("edited", {})).status).toBe(400);
+    expect((await open("edited", { file: { path: inMedia("a.txt"), size: 5 } })).status).toBe(204);
   });
 
   it("opens with its file as it is, whatever the user interface says of it, and with what it saved", async () => {

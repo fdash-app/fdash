@@ -46,15 +46,16 @@ function setup(
   defaultViewers: Record<string, string> = {},
   plugins: readonly PluginDto[] = PLUGINS,
   fileHints?: CoreClient["fileHints"],
+  defaultEditors: Record<string, string> = {},
 ) {
-  const saveDefaultViewers = vi.fn();
+  const saveDefault = vi.fn();
   const download = vi.fn();
   const store = new WorkspaceStore();
   const getSettings = async () => ({
     ok: true as const,
     value: {
       revision: 1,
-      settings: { ...DEFAULT_SETTINGS, defaultViewers },
+      settings: { ...DEFAULT_SETTINGS, defaultViewers, defaultEditors },
       sets: { phone: {} },
       syncedAt: 0,
     },
@@ -66,7 +67,7 @@ function setup(
         t: ((key: string) => key) as never,
         plugins,
         input,
-        saveDefaultViewers,
+        saveDefault,
         download,
         store,
         openContext: () => ({
@@ -89,7 +90,7 @@ function setup(
     input = next;
     hook.rerender();
   };
-  return { hook, store, shown, saveDefaultViewers, download, turnTo };
+  return { hook, store, shown, saveDefault, download, turnTo };
 }
 
 /** A picture named as a text: `photo.log`. */
@@ -132,6 +133,67 @@ const imageViewer: PluginDto = {
 };
 const PHOTO = { path: { rootId: "media", segments: ["photo.log"] }, name: "photo.log", size: 10, mtimeMs: 5 };
 
+const writer = (id: string): PluginDto => ({
+  ...viewer(id, "installed"),
+  viewers: [],
+  screens: [{ id: `${id}.screen`, title: id }],
+  editors: [
+    {
+      id: `${id}.edit`,
+      title: `${id} editor`,
+      screen: `${id}.screen`,
+      fileTypes: [],
+      extensions: [".log"],
+      mimeTypes: [],
+      mobile: true,
+    },
+  ],
+});
+
+describe("useViewers with editors", () => {
+  const plugins = [...PLUGINS, writer("alpha"), writer("beta")];
+
+  it("opens the file in its default editor, chosen apart from the viewer", async () => {
+    const { hook, shown } = setup({ ".log": "text-viewer.text" }, plugins, undefined, {
+      ".log": "beta.edit",
+    });
+    await waitFor(async () => {
+      await act(async () => hook.result.current.controls.view(FILE, "editors"));
+      expect(shown()?.viewerId).toBe("beta.edit");
+    });
+  });
+
+  it("puts the editor in a viewer's tab and the viewer back", async () => {
+    const { hook, store, shown } = setup({}, plugins);
+    await act(async () => hook.result.current.controls.view(FILE));
+    const tabId = activeTab(store.getState()).id;
+    await act(async () => hook.result.current.controls.switchTo(FILE, tabId, "editors"));
+    expect([activeTab(store.getState()).id, shown()?.viewerId]).toEqual([tabId, "alpha.edit"]);
+    await act(async () => hook.result.current.controls.switchTo(FILE, tabId, "viewers"));
+    expect(shown()?.viewerId).toBe("logs.text");
+  });
+
+  it("lists both in the question, and Always use of an editor leaves the viewers' choice", async () => {
+    const { hook, shown, saveDefault } = setup({}, plugins);
+    await act(async () => hook.result.current.controls.chooseViewer(FILE));
+    const editor = hook.result.current.question?.editors.viewers[1];
+    if (editor === undefined) throw new Error("no second editor");
+    act(() => hook.result.current.choose(editor, true));
+    expect(shown()?.viewerId).toBe("beta.edit");
+    expect(saveDefault).toHaveBeenCalledWith(
+      { defaultEditors: { ".log": "beta.edit" } },
+      "viewers.remembered",
+    );
+  });
+
+  it("offers nothing of editing while the plugin with the editor is switched off", () => {
+    const off = [...PLUGINS, { ...writer("alpha"), status: "disabled" as const }];
+    const { hook } = setup({}, off);
+    expect(hook.result.current.controls.hasEditors).toBe(false);
+    expect(hook.result.current.controls.count(FILE, "editors")).toBe(0);
+  });
+});
+
 describe("useViewers", () => {
   it("opens the default viewer: a third-party one before a built-in one on a tie", async () => {
     const { hook, store, shown } = setup();
@@ -151,7 +213,7 @@ describe("useViewers", () => {
   });
 
   it("asks which viewer, opens the choice and remembers it for the extension", async () => {
-    const { hook, shown, saveDefaultViewers } = setup();
+    const { hook, shown, saveDefault } = setup();
     await act(async () => hook.result.current.controls.chooseViewer(FILE));
     const question = hook.result.current.question;
     expect(question?.matches.viewers.map((option) => option.id)).toEqual(["logs.text", "text-viewer.text"]);
@@ -160,7 +222,10 @@ describe("useViewers", () => {
     act(() => hook.result.current.choose(builtin, true));
     expect(hook.result.current.question).toBeNull();
     expect(shown()?.viewerId).toBe("text-viewer.text");
-    expect(saveDefaultViewers).toHaveBeenCalledWith({ ".log": "text-viewer.text" }, "viewers.remembered");
+    expect(saveDefault).toHaveBeenCalledWith(
+      { defaultViewers: { ".log": "text-viewer.text" } },
+      "viewers.remembered",
+    );
   });
 
   it("remembers a viewer that is a described screen, and opens the next file in it on a phone too", async () => {
@@ -186,7 +251,10 @@ describe("useViewers", () => {
     if (option === undefined) throw new Error("the screen is not offered");
     act(() => asked.hook.result.current.choose(option, true));
     expect(asked.shown()?.viewerId).toBe("notes.view");
-    expect(asked.saveDefaultViewers).toHaveBeenCalledWith({ ".log": "notes.view" }, "viewers.remembered");
+    expect(asked.saveDefault).toHaveBeenCalledWith(
+      { defaultViewers: { ".log": "notes.view" } },
+      "viewers.remembered",
+    );
     cleanup();
     const next = setup({ ".log": "notes.view" }, plugins);
     next.turnTo("coarse");

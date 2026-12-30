@@ -26,14 +26,39 @@ export interface TextPlace extends TextPlaceOf, LeftText {}
 
 const MOST_PLACES = 20;
 
+/** Stands for any element: the place a file was left at, handed to another screen. */
+const ANY_ELEMENT = "";
+
 const isOf = (one: TextPlaceOf) => {
   const path = JSON.stringify(one.path);
   return (other: TextPlace) => other.element === one.element && JSON.stringify(other.path) === path;
 };
 
-/** At its beginning for a text that was not there. */
-export const leftIn = (places: readonly TextPlace[], of: TextPlaceOf): LeftText =>
-  places.find(isOf(of)) ?? { byte: 0 };
+/**
+ * How the element left the text; at its beginning for a text that was not there. Where the screen took the file over from
+ * another one, where it was left last: the screen before may still say its place after the switch, as it goes out of sight.
+ */
+export const leftIn = (places: readonly TextPlace[], of: TextPlaceOf): LeftText => {
+  const own = places.find(isOf(of));
+  if (own !== undefined) return own;
+  const isHandedOn = of.path !== null && places.some(isOf({ ...of, element: ANY_ELEMENT }));
+  return isHandedOn && of.path !== null ? lastLeftIn(places, of.path) : { byte: 0 };
+};
+
+/**
+ * The places of one screen as another one, which has other elements, takes them up (an editor in a viewer's place): of
+ * each file where it was left last. The shown file is marked also when nothing of it was said yet, which the screen
+ * before may do after the switch. Texts of the plugin's own are not handed on.
+ */
+export function handedOn(places: readonly TextPlace[], shown: VfsPathDto): readonly TextPlace[] {
+  const all = [{ element: ANY_ELEMENT, path: shown, byte: 0 }, ...places];
+  const last = new Map(
+    all.flatMap((place) =>
+      place.path === null ? [] : [[JSON.stringify(place.path), { ...place, element: ANY_ELEMENT }] as const],
+    ),
+  );
+  return [...last.values()];
+}
 
 /** The same for a file, whichever element showed it last. */
 export function lastLeftIn(places: readonly TextPlace[], path: VfsPathDto): LeftText {

@@ -26,7 +26,8 @@ export type ActionBarOrder = Readonly<Record<ActionBarMode, readonly string[]>>;
 
 /**
  * The default order (owner decisions 2026-12-20). Browsing: Paste (only while a draft exists), New
- * folder, Select all, Sort, Refresh, then the actions on the cursor's entry and the folder, and
+ * folder, Select all, Sort, Refresh, then the actions on the cursor's entry and the folder (Edit after Rename, listed
+ * only while there is an editor), and
  * Show hidden files last, so it lands in More ("hidden files only in the menu"). Selection mode:
  * Delete, Copy, Cut, Rename, Properties, then Paste, Download, New folder, Upload, View and Open
  * with (M5 L5: the phone reaches viewers there; Select all and
@@ -44,6 +45,7 @@ const CORE_ACTION_BAR_ORDER: ActionBarOrder = {
     "clipboard.copy",
     "clipboard.cut",
     "entry.rename",
+    "entry.edit",
     "entry.delete",
     "entry.download",
     "file.upload",
@@ -56,6 +58,7 @@ const CORE_ACTION_BAR_ORDER: ActionBarOrder = {
     "clipboard.copy",
     "clipboard.cut",
     "entry.rename",
+    "entry.edit",
     "selection.info",
     "clipboard.paste",
     "entry.download",

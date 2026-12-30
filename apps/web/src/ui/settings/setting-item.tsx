@@ -35,7 +35,7 @@ export function settingText(
   text: SettingText,
   examples: Readonly<Record<string, string>> = {},
 ): string {
-  return "key" in text ? t(text.key, examples) : text.words;
+  return "key" in text ? t(text.key, { ...examples, ...text.values }) : text.words;
 }
 
 /** A value in the words its row has for it. */

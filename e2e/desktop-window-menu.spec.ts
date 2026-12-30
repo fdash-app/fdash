@@ -48,7 +48,7 @@ test("the menu opens by its button, a right click and the menu key, and lists wh
     await window.app.menus.expectEntries(TITLE, [
       "Close tab",
       "---",
-      "Open with another viewer",
+      "Open with…",
       "Plugin settings",
       "Attach back",
     ]);
@@ -60,7 +60,7 @@ test("the menu opens by its button, a right click and the menu key, and lists wh
 test("another viewer opens in the same window, and comes back with the tab", async ({ page }) => {
   const app = new FdashApp(page);
   const window = await logInWindow(app, page);
-  await window.chooseInMenu(LOG, "Open with another viewer");
+  await window.chooseInMenu(LOG, "Open with…");
   await window.viewers.choose(LOG, TEXT_VIEWER);
   await window.viewers.expectOpen(LOG, TEXT_VIEWER);
   // The window has the new one after it is loaded again, too: its owner knows.
@@ -78,7 +78,7 @@ test("the settings of the plugin open in the main window, also when they are ope
   const plugins = new PluginsPage(page);
   const window = await logInWindow(app, page);
   await app.openSettings();
-  await window.chooseInMenu(LOG, "Open with another viewer");
+  await window.chooseInMenu(LOG, "Open with…");
   await window.viewers.choose(LOG, TEXT_VIEWER);
   await window.viewers.expectOpen(LOG, TEXT_VIEWER);
   await window.chooseInMenu(LOG, "Plugin settings");

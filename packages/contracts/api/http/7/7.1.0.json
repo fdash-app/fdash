@@ -1477,6 +1477,9 @@
           "defaultViewers": {
             "$ref": "#/types/DefaultViewers"
           },
+          "defaultEditors": {
+            "$ref": "#/types/DefaultViewers"
+          },
           "layout": {
             "type": "string",
             "enum": ["auto", "single", "dual"]
@@ -1539,6 +1542,7 @@
           "showHidden",
           "actionBar",
           "defaultViewers",
+          "defaultEditors",
           "layout",
           "input",
           "density",
@@ -1715,6 +1719,9 @@
             "$ref": "#/types/ActionBarOrder"
           },
           "defaultViewers": {
+            "$ref": "#/types/DefaultViewers"
+          },
+          "defaultEditors": {
             "$ref": "#/types/DefaultViewers"
           },
           "layout": {
@@ -1909,6 +1916,16 @@
             ]
           },
           "defaultViewers": {
+            "anyOf": [
+              {
+                "$ref": "#/types/DefaultViewers"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "defaultEditors": {
             "anyOf": [
               {
                 "$ref": "#/types/DefaultViewers"
@@ -3747,6 +3764,12 @@
             }
           },
           "viewers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/types/PluginViewer"
+            }
+          },
+          "editors": {
             "type": "array",
             "items": {
               "$ref": "#/types/PluginViewer"

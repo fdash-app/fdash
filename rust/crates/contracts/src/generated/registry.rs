@@ -17,7 +17,7 @@ pub static USER_DATA_DEFINITIONS: &[&UserDataDefinition] = &[
 ];
 
 /// JSON text.
-pub const USER_SETTINGS_DEFAULTS: &str = r#"{"theme":"system","dateFormat":"locale","sizeFormat":"binary","keymap":{},"defaultConflictPolicy":"ask","newTabLocation":"home","defaultViewMode":"details","defaultSort":{"key":"name","dir":"asc"},"showHidden":false,"actionBar":{"browsing":[],"selection":[]},"defaultViewers":{},"layout":"auto","input":"auto","density":"compact","mouseSelection":"totalCommander","rightButton":"marks","newTabStart":"currentFolder","touchDrop":"ask","modules":{"thumbnails.shown":true}}"#;
+pub const USER_SETTINGS_DEFAULTS: &str = r#"{"theme":"system","dateFormat":"locale","sizeFormat":"binary","keymap":{},"defaultConflictPolicy":"ask","newTabLocation":"home","defaultViewMode":"details","defaultSort":{"key":"name","dir":"asc"},"showHidden":false,"actionBar":{"browsing":[],"selection":[]},"defaultViewers":{},"defaultEditors":{},"layout":"auto","input":"auto","density":"compact","mouseSelection":"totalCommander","rightButton":"marks","newTabStart":"currentFolder","touchDrop":"ask","modules":{"thumbnails.shown":true}}"#;
 
 /// `ThumbnailsShownSetting`.
 pub type ThumbnailsShownSetting = bool;

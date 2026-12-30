@@ -26,6 +26,7 @@ export const ALLOWED_FIELDS: Readonly<Record<string, string>> = {
   "InfoCardProps.title": "the card's visible heading, which names its region",
   "CardItem.title": "the card's visible heading, which names it",
   "DetailsPaneProps.title": "the visible heading of the details, which names their region",
+  "ChoiceListProps.title": "the visible heading of a group of choices, which names its list",
   "FoldSectionProps.title": "the section's visible heading, which names its region",
   "RecordColumn.title": "the column's visible header",
   "SettingsFrameProps.title": "the name of the window, its visible heading where the list stands alone",

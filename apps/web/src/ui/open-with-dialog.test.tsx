@@ -15,11 +15,13 @@ const TEXT = {
 };
 const HEX = { ...TEXT, id: "hex.view", title: "Hex", pluginId: "hex" };
 
-function ask(question: Omit<ViewerQuestion, "path" | "opener">) {
+const NO_EDITORS: ViewerQuestion["editors"] = { viewers: [], extension: "", chosen: false };
+
+function ask(question: Omit<ViewerQuestion, "path" | "opener" | "editors">, editors = NO_EDITORS) {
   const [choose, download] = [vi.fn(), vi.fn()];
   renderWithApp(
     <OpenWithDialog
-      question={{ ...question, path: PATH, opener: "a" }}
+      question={{ ...question, editors, path: PATH, opener: "a" }}
       onChoose={choose}
       onDownload={download}
       onClose={() => undefined}
@@ -43,6 +45,22 @@ describe("OpenWithDialog", () => {
     ).toEqual(["Text", "Hex", "Download"]);
     fireEvent.click(within(dialog).getByRole("button", { name: "Hex" }));
     expect(choose).toHaveBeenCalledWith(HEX, true);
+  });
+
+  it("lists viewers and editors apart, each under its heading, with Download last", () => {
+    const editor = { ...TEXT, id: "text-editor.text", title: "Text editor" };
+    const { choose } = ask(
+      { name: "notes.txt", matches: { viewers: [TEXT], extension: ".txt", chosen: false } },
+      { viewers: [editor], extension: ".txt", chosen: false },
+    );
+    const items = (name: string) =>
+      within(screen.getByRole("list", { name }))
+        .getAllByRole("listitem")
+        .map((item) => item.textContent);
+    expect([items("Viewers"), items("Editors")]).toEqual([["Text"], ["Text editor"]]);
+    expect(screen.getAllByRole("button").at(-1)?.textContent).not.toBe("Text editor");
+    fireEvent.click(screen.getByRole("button", { name: "Text editor" }));
+    expect(choose).toHaveBeenCalledWith(editor, false);
   });
 
   it("offers Download alone for a file no viewer opens, without Always use", () => {

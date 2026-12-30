@@ -20,7 +20,7 @@ const TAKEN_FROM_PAGES = /(?:^|\+)(?:Ctrl|Alt|Meta)\+|^(?:Shift\+)?F\d+$/;
  */
 export function pageKeys(
   tab: TabState,
-  keymap: Pick<Keymap, "bound" | "chordsOf">,
+  keymap: Pick<Keymap, "bound" | "liveChordsOf">,
   canRun: (commandId: string) => boolean = () => true,
 ): ReadonlyMap<string, string> {
   const keys = new Map<string, string>();
@@ -29,8 +29,10 @@ export function pageKeys(
     if (!taken && chord !== RELOAD_KEY) continue;
     keys.set(chord, commandId);
   }
-  for (const [chord, commandId] of tabKeys(tab, keymap.chordsOf)) {
-    if (!FOCUS_CHORDS.has(chord) || canRun(commandId)) keys.set(chord, commandId);
+  for (const [chord, commandId] of tabKeys(tab, keymap.liveChordsOf)) {
+    // Without an editor, or one for this file, Edit's key is the page's, as any other.
+    const needsToRun = FOCUS_CHORDS.has(chord) || commandId === "entry.edit";
+    if (!needsToRun || canRun(commandId)) keys.set(chord, commandId);
   }
   // A page names the keypad's Enter as such, and it is Enter where nothing has it itself (`bindingsOf`).
   const taken = new Set([...keymap.bound].map(([chord]) => chord));

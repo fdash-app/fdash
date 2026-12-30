@@ -1,6 +1,6 @@
 /** Plugin commands in the registry and the menus (brief 8.6), plugin pages and viewers (brief 8.7). */
 
-export type { ViewedFile, ViewerControls } from "../commands/viewer-controls.ts";
+export type { TabViewerControls, ViewedFile, ViewerControls } from "../commands/viewer-controls.ts";
 export {
   ContentTypes,
   coreProbe,
@@ -105,6 +105,10 @@ export { reportCells, reportTsv } from "./report.ts";
 export { type KnownRestart, restartAttention, restartPhase, withRestart } from "./restart.ts";
 export { VIEWER_COMMANDS, type ViewerCommandContext } from "./viewer-commands.ts";
 export {
+  CHOICES_SETTING,
+  hasEditors,
+  type OpenerKind,
+  openerKindOf,
   opensByName,
   type PageOption,
   pageById,

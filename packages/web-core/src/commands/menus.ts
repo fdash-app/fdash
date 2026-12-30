@@ -17,7 +17,13 @@ import type { BarCategory } from "./bar-categories.ts";
 import type { CommandGroup } from "./command-group.ts";
 import { type CommandLook, shortLook } from "./command-look.ts";
 import { groupEntries } from "./group-entries.ts";
-import { listedLayout, type MenuLayout, partCommandIds, withPart } from "./menu-layout.ts";
+import {
+  listedLayout,
+  type MenuLayout,
+  partCommandIds,
+  type TitledCommand,
+  withPart,
+} from "./menu-layout.ts";
 import { isPluginCommandId } from "./plugin-command-id.ts";
 import { PATH_MENU_COMMAND_IDS, TAB_MENU } from "./tab-commands.ts";
 
@@ -28,6 +34,7 @@ import { PATH_MENU_COMMAND_IDS, TAB_MENU } from "./tab-commands.ts";
 export const FILE_MENU_COMMAND_IDS: readonly string[] = [
   "entry.open",
   "entry.view",
+  "entry.edit",
   "entry.openWith",
   "entry.openInNewTab",
   "entry.download",
@@ -68,7 +75,10 @@ export interface MenuState {
     readonly order: ActionBarOrder;
     readonly slots: Readonly<Record<ActionBarMode, number>>;
   };
-  /** Whether the window has a command at all; one it does not have is not listed. Absent: it has every one. */
+  /**
+   * Whether there is such a command at all, in this window and now (`Command.isOffered`); one there is not is not
+   * listed. Absent: there is every one.
+   */
   readonly has?: (commandId: string) => boolean;
   /** Whether a command can run now (the command registry). */
   readonly isEnabled: (commandId: string) => boolean;
@@ -112,6 +122,7 @@ export function actionBarItems(state: MenuState): readonly ActionBarItem[] {
     isEnabled: state.isEnabled,
     groupOf: state.groupOf,
     pluginCommandIds: state.pluginCommandIds,
+    has: state.has,
   });
 }
 
@@ -298,18 +309,20 @@ export function menuEntries(
     else atCorePlace.set(first, [submenu]);
     for (const id of further) atCorePlace.set(id, []);
   }
+  const titled = ({ commandId, titleKey }: TitledCommand): MenuCommandEntry => {
+    const command = entry(commandId);
+    return inSubmenu({ ...command, look: { ...command.look, short: { titleKey } } });
+  };
   const own = core.map((group) =>
     group.flatMap((part): readonly MenuEntry[] => {
       if (typeof part === "string") return atCorePlace.get(part) ?? [entry(part)];
+      if (!("items" in part)) return [titled(part)];
       return [
         {
           kind: "submenu",
           id: part.id,
           look: { titleKey: part.titleKey, icon: part.icon, fromPlugin: false },
-          children: part.items.map(({ commandId, titleKey }) => {
-            const command = entry(commandId);
-            return inSubmenu({ ...command, look: { ...command.look, short: { titleKey } } });
-          }),
+          children: part.items.map(titled),
         },
       ];
     }),

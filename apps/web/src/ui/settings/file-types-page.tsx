@@ -74,6 +74,7 @@ export function FileTypesPage({ input, stored, rows, sections }: FileTypesPagePr
   const { t } = useTranslation();
   const plugins = usePluginList().data;
   const { target } = rows.settings.scope;
+  // The table lists viewers; editors are chosen and reset in the rows above it.
   const choices = valuesIn(stored, target).defaultViewers;
   const chosen = plugins === undefined ? [] : viewerRows({ plugins, input, stored, target });
   const types = useMemo(

@@ -73,6 +73,7 @@ pub(crate) fn plugin_to_dto(view: &PluginView, os_paths: &OsPaths) -> PluginDto 
         commands: view.commands.iter().map(command_to_dto).collect(),
         categories: unless_empty(&view.categories, category_to_dto),
         viewers: unless_empty(&view.viewers, viewer_to_dto),
+        editors: unless_empty(&view.editors, viewer_to_dto),
         pages: unless_empty(&view.pages, page_to_dto),
         screens: unless_empty(&view.screens, screen_to_dto),
         file_types: unless_empty(&view.file_types, file_type_to_dto),

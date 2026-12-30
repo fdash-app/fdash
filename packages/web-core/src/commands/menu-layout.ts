@@ -7,13 +7,14 @@
 import type { CommandIcon } from "./command-icons.ts";
 
 /**
- * A command of a submenu, with the short title it has under the submenu's own ("Move tab" › "Left").
- * A command whose title depends on its state (`variants`, as Lock and Unlock tab) does not belong
- * here: the short title would always hide it.
+ * A command with the title it has at this place of the menu, where the menu says the rest: a short one under a
+ * submenu's title ("Move tab" › "Left"), or in the menu of a tab, which is about that tab ("Open with…").
+ * A command whose title depends on its state (`variants`, as Lock and Unlock tab) is not named this way:
+ * the title here would always hide it.
  */
-interface SubmenuCommand {
+export interface TitledCommand {
   readonly commandId: string;
-  /** i18next key of the short title; everywhere else the command keeps its full one. */
+  /** i18next key of the title here; everywhere else the command keeps its full one. */
   readonly titleKey: string;
 }
 
@@ -23,11 +24,11 @@ export interface MenuSubmenu {
   readonly id: string;
   readonly titleKey: string;
   readonly icon: CommandIcon;
-  readonly items: readonly SubmenuCommand[];
+  readonly items: readonly TitledCommand[];
 }
 
-/** An entry of a menu: a command by its id, or a submenu. */
-export type MenuPart = string | MenuSubmenu;
+/** An entry of a menu: a command by its id (with its own title, or one of this menu), or a submenu. */
+export type MenuPart = string | TitledCommand | MenuSubmenu;
 
 /** The groups of a menu, in order. */
 export type MenuLayout = readonly (readonly MenuPart[])[];
@@ -37,7 +38,8 @@ export type MenuPlace = { readonly after: string } | { readonly before: string }
 
 /** The commands of a part of a menu, in order. */
 export function partCommandIds(part: MenuPart): readonly string[] {
-  return typeof part === "string" ? [part] : part.items.map((item) => item.commandId);
+  if (typeof part === "string") return [part];
+  return "items" in part ? part.items.map((item) => item.commandId) : [part.commandId];
 }
 
 /** The commands of a menu, in order, those of its submenus at the submenu's place. */
@@ -67,6 +69,7 @@ export function listedLayout(layout: MenuLayout, isListed: (commandId: string) =
   return layout.map((group) =>
     group.flatMap((part): readonly MenuPart[] => {
       if (typeof part === "string") return isListed(part) ? [part] : [];
+      if (!("items" in part)) return isListed(part.commandId) ? [part] : [];
       const items = part.items.filter((item) => isListed(item.commandId));
       return items.length > 1 ? [{ ...part, items }] : items.map((item) => item.commandId);
     }),

@@ -42,6 +42,6 @@ test("another viewer is chosen in the menu of the tab", async ({ page }) => {
   await app.single.tapRow("app.log");
   await expect(app.viewers.viewer("app.log")).toBeVisible();
   await app.single.longPressTab("app.log");
-  await app.menus.choose("Tab app.log", "Open with another viewer");
+  await app.menus.choose("Tab app.log", "Open with…");
   await expect(app.viewers.openWith("app.log")).toBeVisible();
 });

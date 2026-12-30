@@ -119,6 +119,22 @@ fn an_older_file_keeps_what_was_chosen_and_nothing_of_the_defaults() {
     }
 }
 
+/// Version 4 as 0.15.0 wrote it, before editors had choices of their own (ADR-0061).
+#[test]
+fn a_file_without_choices_of_editors_is_read_as_it_is() {
+    let test = Setup::new();
+    let values = r#"{"defaultViewers":{".log":"text-viewer.text"}}"#;
+    let sets = "{}";
+    let content = format!(r#""values":{values},"sets":{sets}"#);
+    test.folder.write(
+        FILE,
+        &format!(r#"{{"schemaVersion":4,"revision":7,{content}}}"#),
+    );
+    let stored = test.get().unwrap();
+    assert_eq!(stored.revision, 7);
+    assert_eq!(stored.value, settings(values, "{}"));
+}
+
 #[test]
 fn an_older_file_keeps_its_home_folder() {
     let home = r#""homeFolder":{"rootId":"media","segments":["Movies",{"bytes":"Yv8="}]}"#;

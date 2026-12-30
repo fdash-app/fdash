@@ -1,5 +1,6 @@
 import {
   CommandRegistry,
+  DETACHED_VIEWER_COMMANDS,
   DETACHED_WINDOW_COMMANDS,
   type DetachedWindowContext,
   JOB_COMMANDS,
@@ -24,6 +25,7 @@ export function detachedCommandRegistry(): CommandRegistry<DetachedContext> {
   for (const command of [
     ...DETACHED_WINDOW_COMMANDS,
     VIEWER_SWITCH_COMMAND,
+    ...DETACHED_VIEWER_COMMANDS,
     ...PLUGIN_TAB_COMMANDS,
     ...JOB_COMMANDS,
     ...STATUS_COMMANDS,

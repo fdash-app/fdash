@@ -7,6 +7,7 @@ mod caller;
 mod catalog;
 mod changes_switch;
 mod check_manifest;
+mod check_openers;
 mod compatibility;
 mod contributions;
 mod crash_policy;

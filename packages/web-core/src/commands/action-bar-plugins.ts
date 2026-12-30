@@ -16,7 +16,7 @@ export function presentActionBarList(
   list: readonly string[],
   registered: (commandId: string) => boolean,
 ): readonly string[] {
-  return list.filter((id) => !isPluginCommandId(id) || registered(id));
+  return list.filter(registered);
 }
 
 /**
@@ -66,7 +66,7 @@ export function reorderPresentActionBar(
   const moved = moveActionBarItem(presentActionBarList(list, registered), from, to);
   let next = 0;
   const merged = list.map((id) => {
-    if (isPluginCommandId(id) && !registered(id)) return id;
+    if (!registered(id)) return id;
     const placed = moved[next] ?? id;
     next += 1;
     return placed;

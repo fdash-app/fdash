@@ -221,6 +221,18 @@ fn contributions(from: dto::PluginManifestContributes) -> PluginContributions {
             mobile: viewer.mobile,
             shortcuts: shortcuts(viewer.shortcuts),
         }),
+        editors: each(from.editors.unwrap_or_default(), |editor| ManifestViewer {
+            id: editor.id,
+            title: editor.title,
+            page: None,
+            screen: Some(editor.screen),
+            reads: editor.reads.then_some(ViewerReads::Text),
+            file_types: editor.file_types,
+            extensions: editor.extensions,
+            mime_types: editor.mime_types,
+            mobile: None,
+            shortcuts: Vec::new(),
+        }),
         pages: each(from.pages, |page| ManifestPage {
             id: page.id,
             title: page.title,
