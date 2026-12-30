@@ -182,6 +182,8 @@ export {
   stripTabAt,
 } from "./tab-strip-geometry.ts";
 export { Tag, type TagProps } from "./tag.tsx";
+export { TextEditArea, type TextEditAreaProps, type TextEditHandle } from "./text-edit-area.tsx";
+export type { TextEditInput, TextEditSelection } from "./text-edit-control.ts";
 export type { TileAction } from "./tile-action.tsx";
 export { TitleBar, type TitleBarProps } from "./title-bar.tsx";
 export { type Tone, ToneIcon, type ToneKind, toneText } from "./tone-icon.tsx";
