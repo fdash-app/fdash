@@ -267,6 +267,31 @@ test("a found place is marked while the focus is in the field, wherever it is an
   await expect(text.mark).toHaveCount(0);
 });
 
+test("all found places in sight are marked, after scrolling and after every change of the text", async ({
+  page,
+}) => {
+  const line = "one word of it\n";
+  const { text } = await edit(page, line.repeat(3000));
+  await text.openFind();
+  await text.find("WORD");
+  await text.expectMarkInSight("word");
+  await text.expectAllRowsMarked();
+  await text.scrollBy(20_000);
+  await text.expectAllRowsMarked();
+  // Only what is near is drawn.
+  expect(await text.matches.count()).toBeLessThan(1000);
+  await text.scrollBy(-20_000);
+  await text.type("word ", 0);
+  await expect(text.mark).toHaveCount(0);
+  // The new one at the start of the first row, and the old one further on in it.
+  const [first, second, third] = await text.marksInSight();
+  expect(second?.y).toBe(first?.y);
+  expect(second?.x).toBeGreaterThan(first?.x ?? 0);
+  expect(third?.y).toBeGreaterThan(second?.y ?? 0);
+  await text.closeFind();
+  await expect(text.matches).toHaveCount(0);
+});
+
 test("the mark of a found place goes with the first letter that is typed, and lets the pointer through", async ({
   page,
 }) => {

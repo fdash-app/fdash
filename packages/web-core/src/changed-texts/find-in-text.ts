@@ -20,6 +20,12 @@ export interface Replacement {
   readonly length: number;
 }
 
+export interface TextFound {
+  /** From the first on; they do not overlap. */
+  readonly places: readonly TextSelection[];
+  readonly current: TextSelection | undefined;
+}
+
 /** All matches, from the first on; they do not overlap. Case is ignored as in a text that is read. */
 function matchesIn(text: string, { text: query, matchCase }: SearchedText): readonly TextSelection[] {
   if (query === "") return [];
@@ -32,6 +38,7 @@ function matchesIn(text: string, { text: query, matchCase }: SearchedText): read
 export class TextSearch {
   #search: SearchedText | undefined;
   #matches: readonly TextSelection[] = [];
+  #found: TextFound | undefined;
   /** The text that the matches are in. */
   #in: string | undefined;
   /** One was gone to since the search began. */
@@ -102,6 +109,19 @@ export class TextSearch {
     if (matches.length === 0) return { state: "notFound" };
     const at = matches.findIndex((match) => match.from === from && match.to === to);
     return { state: "found", count: matches.length, ...(at < 0 ? {} : { number: at + 1 }) };
+  }
+
+  /**
+   * What is to be marked: all matches, and the one that is selected; `undefined` until one was gone to. The same object for as long as
+   * it is the same, so that nothing is drawn again for it.
+   */
+  found(text: string, { from, to }: TextSelection): TextFound | undefined {
+    if (!this.#hasGone) return undefined;
+    const places = this.#all(text);
+    if (places.length === 0) return undefined;
+    const current = places.find((match) => match.from === from && match.to === to);
+    if (this.#found?.places !== places || this.#found.current !== current) this.#found = { places, current };
+    return this.#found;
   }
 
   #all(text: string): readonly TextSelection[] {

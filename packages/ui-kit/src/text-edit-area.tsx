@@ -12,7 +12,7 @@ import {
 import { cn } from "./cn.ts";
 import { TextEditControl, type TextEditInput, type TextEditSelection } from "./text-edit-control.ts";
 import { textEditKey } from "./text-edit-keys.ts";
-import { TextEditMark } from "./text-edit-mark.tsx";
+import { type TextEditFound, TextEditMarks } from "./text-edit-marks.tsx";
 import { EDIT_ROWS, editWrap } from "./text-edit-place.ts";
 
 /** The text area is found by the app's key listener: other keys count in it than in a field. */
@@ -41,8 +41,8 @@ export interface TextEditAreaProps {
   readonly initialText: string;
   readonly wrap: boolean;
   readonly readOnly?: boolean;
-  /** What is selected is what a search found: it is marked and stays in sight, wherever the focus is. */
-  readonly found?: TextEditSelection | undefined;
+  /** What a search found is marked. The current place is what is selected, and stays in sight wherever the focus is. */
+  readonly found?: TextEditFound | undefined;
   /** The whole text after each input, and once more when the focus leaves, in case a keyboard said nothing. */
   readonly onInput: (input: TextEditInput) => void;
   readonly onSelect?: (selection: TextEditSelection) => void;
@@ -90,7 +90,7 @@ export function TextEditArea(props: TextEditAreaProps) {
       },
     [control],
   );
-  const isMarked = found !== undefined;
+  const isMarked = found?.current !== undefined;
   useLayoutEffect(() => {
     if (control !== null) control.isMarked = isMarked;
   }, [control, isMarked]);
@@ -133,7 +133,7 @@ export function TextEditArea(props: TextEditAreaProps) {
         )}
       />
       {control !== null && found !== undefined && (
-        <TextEditMark area={control.area} part={found} wrap={wrap} />
+        <TextEditMarks area={control.area} found={found} wrap={wrap} />
       )}
       <span id={descriptionId} className="hidden">
         {description}

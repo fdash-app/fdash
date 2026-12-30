@@ -20,7 +20,7 @@ describe("replacing", () => {
     expect(page.text.selection).toEqual({ from: 12, to: 15 });
     page.text.act({ do: "replace" });
     expect(page.stage.shown).toBe("one two one 2");
-    expect(page.text.view().found).toEqual({ from: 4, to: 7 });
+    expect(page.text.view().found?.current).toEqual({ from: 4, to: 7 });
     expect(page.text.isUnsaved).toBe(true);
   });
 

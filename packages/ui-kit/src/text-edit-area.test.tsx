@@ -30,6 +30,16 @@ function draw(overrides: Pick<Partial<TextEditAreaProps>, "readOnly" | "found"> 
   return { ...given, ref, view, area, handle, write };
 }
 
+/** Two places of "one\ntwo", as a search found them. */
+const PLACES = [
+  { from: 0, to: 1 },
+  { from: 5, to: 7 },
+] as const;
+const marked = (current?: 0 | 1) => ({
+  places: PLACES,
+  current: current === undefined ? undefined : PLACES[current],
+});
+
 describe("TextEditArea", () => {
   it("shows the text with the cursor at its start and says how it is left", () => {
     const { area } = draw();
@@ -65,15 +75,16 @@ describe("TextEditArea", () => {
   });
 
   it("marks what a search found, for the eyes only and for as long as it is told", () => {
-    const { area, view, onInput, onUndo, onRedo } = draw({ found: { from: 5, to: 7 } });
-    const mark = () => screen.queryByTestId("text-edit-mark");
-    expect(mark()?.textContent).toBe("wo");
+    const { area, view, onInput, onUndo, onRedo } = draw({ found: marked(1) });
+    const mark = () => screen.queryByTestId("text-edit-mark")?.textContent;
+    const others = () => screen.queryAllByTestId("text-edit-match").map((other) => other.textContent);
+    expect([mark(), others()]).toEqual(["wo", ["o"]]);
     expect(isInaccessible(screen.getByTestId("text-edit-mark"))).toBe(true);
     const props = { label: "Text", description: "", initialText: "", wrap: true, onInput, onUndo, onRedo };
-    view.rerender(<TextEditArea {...props} found={{ from: 0, to: 5 }} />);
-    expect(mark()?.textContent).toBe("one\nt");
+    view.rerender(<TextEditArea {...props} found={marked()} />);
+    expect([mark(), others()]).toEqual([undefined, ["o", "wo"]]);
     view.rerender(<TextEditArea {...props} />);
-    expect(mark()).toBeNull();
+    expect([mark(), others()]).toEqual([undefined, []]);
     expect(area.value).toBe("one\ntwo");
   });
 

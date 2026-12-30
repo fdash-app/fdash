@@ -190,24 +190,31 @@ describe("a text that is edited", () => {
     expect(page.text.view().news).toMatchObject({ search: { count: 3, number: 3 } });
   });
 
-  it("says what is found for as long as it is selected and looked for", async () => {
+  it("says what is found for as long as it is looked for, and which of it is selected", async () => {
     const { page } = await openedPage("one two one");
-    const found = () => page.text.view().found;
+    const found = () => {
+      const { places, current } = page.text.view().found ?? {};
+      return [places?.map(({ from }) => from), current?.from];
+    };
+    const nothing = [undefined, undefined];
     page.text.search({ text: "one" });
     page.text.selected({ from: 0, to: 3 });
-    expect(found()).toBeUndefined();
+    expect(found()).toEqual(nothing);
     page.text.act({ do: "findNext" });
-    expect(found()).toEqual({ from: 8, to: 11 });
-    page.type("!");
-    expect(found()).toBeUndefined();
+    expect(found()).toEqual([[0, 8], 8]);
+    page.type(" one");
+    expect(found()).toEqual([[0, 8, 12], undefined]);
     page.text.act({ do: "findPrevious" });
-    expect(found()).toEqual({ from: 8, to: 11 });
-    page.text.selected({ from: 9, to: 9 });
-    expect(found()).toBeUndefined();
-    page.text.act({ do: "findNext" });
-    expect(found()).toEqual({ from: 0, to: 3 });
+    expect(found()).toEqual([[0, 8, 12], 12]);
+    const before = page.text.view().found;
+    await settle();
+    expect(page.text.view().found).toBe(before);
+    page.text.turn("undo");
+    expect(found()).toEqual([[0, 8], undefined]);
+    page.text.search({ text: "none" });
+    expect(found()).toEqual(nothing);
     page.text.search(undefined);
-    expect(found()).toBeUndefined();
+    expect(found()).toEqual(nothing);
   });
 
   it("goes to a line and answers where that is", async () => {

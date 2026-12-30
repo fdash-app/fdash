@@ -54,6 +54,35 @@ export class TextEditorPage extends EditedText {
     return this.screen.root.getByTestId("text-edit-mark");
   }
 
+  /** The other places that it found, as far as they are drawn: in sight and a little beyond. */
+  get matches(): Locator {
+    return this.screen.root.getByTestId("text-edit-match");
+  }
+
+  /** Where the places are that are marked in the part of the text in sight, by rows, from its top left corner. */
+  async marksInSight(): Promise<readonly { readonly x: number; readonly y: number }[]> {
+    const area = await this.area.boundingBox();
+    if (area === null) return [];
+    const marks = [...(await this.matches.all()), ...(await this.mark.all())];
+    const boxes = await Promise.all(marks.map((mark) => mark.boundingBox()));
+    return boxes
+      .flatMap((box) => (box === null ? [] : [{ x: box.x - area.x, y: box.y - area.y }]))
+      .filter(({ y }) => y >= 0 && y < area.height)
+      .sort((one, other) => one.y - other.y || one.x - other.x);
+  }
+
+  /** For a text with a place in every row: none is missing between the first and the last one in sight. */
+  async expectAllRowsMarked(): Promise<void> {
+    const least = await this.area.evaluate((area: { clientHeight: number }) => area.clientHeight / 30);
+    await expect
+      .poll(async () => {
+        const rows = (await this.marksInSight()).map(({ y }) => y);
+        const steps = rows.slice(1).map((y, at) => Math.round(y - (rows[at] ?? 0)));
+        return rows.length >= least && Math.max(...steps) - Math.min(...steps) <= 1;
+      })
+      .toBe(true);
+  }
+
   async openFind(): Promise<void> {
     await new ScreenHeader(this.#page, this.#file).button("Find").click();
     await expect(this.#find).toBeFocused();

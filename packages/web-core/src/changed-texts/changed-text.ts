@@ -9,7 +9,7 @@ import {
   type ScreenTextLine,
   type ScreenTextViewAct,
 } from "@fdash-app/contracts";
-import { type SearchedText, TextSearch } from "./find-in-text.ts";
+import { type SearchedText, type TextFound, TextSearch } from "./find-in-text.ts";
 import { KeptChanges } from "./kept-changes.ts";
 import type { ChangedTextDeps, RescuedText, TextSelection, TextStage } from "./ports.ts";
 import { TextInHand } from "./text-in-hand.ts";
@@ -21,8 +21,8 @@ export interface ChangedTextView {
   readonly notice: TextNotice | undefined;
   readonly acts: readonly NoticeAct[];
   readonly news: ScreenTextEditNews | undefined;
-  /** What is selected, while it is what the search found. */
-  readonly found: TextSelection | undefined;
+  /** What the search found, to be marked. */
+  readonly found: TextFound | undefined;
 }
 
 export class ChangedText {
@@ -337,8 +337,8 @@ export class ChangedText {
     const notReplaced = this.#replaced === "tooLong" ? ({ is: "notReplaced" } as const) : undefined;
     const notice = this.#kept.notice ?? notReplaced;
     const news = this.#news();
-    const search = news !== undefined && "search" in news ? news.search : undefined;
-    const found = search?.state === "found" && search.number !== undefined ? this.#selection : undefined;
+    const found =
+      news !== undefined && "search" in news ? this.#search.found(this.text, this.#selection) : undefined;
     return { state, notice, acts: notice === undefined ? [] : actsOf(notice), news, found };
   }
 

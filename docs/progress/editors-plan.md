@@ -92,7 +92,8 @@ Opening, and the median time from a key to the painted letter, in ms:
 | "Phone": a key / a save            | 18 / 156  | 23 / 186  | 38 / 181      |
 
 - A long text that is opened again soon takes longer each time, until the browser cleans up: Chromium does so with a bare text area on an empty page too (256 KiB: 124, 469, 809, ... ms). Going back to a text that is still open takes 9 to 13 ms.
-- The mark of a found place, 256 KiB of 5,000 lines, medians of 25 without it / with it: a key 2.0 / 2.0 ms and with find open 3.0 / 3.0 ms, the next place 9.0 / 11.0 ms; with the processor slowed four times 13 / 12, 14 / 13 and 44 / 44 ms.
+- The mark of the current place, 256 KiB of 5,000 lines, medians of 25 without it / with it: a key 2.0 / 2.0 ms and with find open 3.0 / 3.0 ms, the next place 9.0 / 11.0 ms; with the processor slowed four times 13 / 12, 14 / 13 and 44 / 44 ms.
+- All places marked, 256 KiB with 20,000 of them, to the painted frame, medians of 25 before / after: a key 20 / 22 ms, the next place 16 / 16 ms, scrolling 16 / 16 ms; with the processor slowed four times 81 / 87, 50 / 55 and 17 / 26 ms. The worst is a key in lines of 65,000 letters without wrap: 16 / 31, slowed 53 / 174 ms.
 - Replace all, undo, redo and undo again, in ms, before and with `--drawing` (decisions log): 64 KiB of short lines 71, 231, 321, 404 and 65, 70, 63, 64; 256 KiB 545, 2,802, 4,210, 5,670 and 478, 479, 486, 481; 18,000 lines with 20,000 places 1,336, 8,018, 12,510, 1,369 and 1,522, 1,243, 1,235, 1,241. A few very long lines take 20 to 70 in all. With the processor slowed four times 256 KiB takes 3 s and 18,000 lines 8 s for each: the browser's work for so many lines.
 - Not measured: Safari, Firefox, a real phone.
 
