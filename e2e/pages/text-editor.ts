@@ -188,24 +188,15 @@ export class TextEditorPage extends EditedText {
     return this.screen.root.getByRole("textbox", { name: "Go to line", exact: true });
   }
 
-  /**
-   * Asks for the row "Go to line" until the plugin draws it: keys that come while it starts again are dropped, and fdash
-   * waits with that on the page's clock.
-   */
+  /** fdash knows that the plugin is gone: a button that needs it rests. */
+  async expectPluginAway(): Promise<void> {
+    await expect(this.button("Find")).toHaveAttribute("aria-disabled", "true");
+  }
+
+  /** The plugin answers again, so what is pressed reaches it. */
   async expectPluginBack(): Promise<void> {
-    await expect
-      .poll(
-        async () => {
-          await this.rest();
-          if (await this.#line.isVisible()) return true;
-          await this.press("Control+G");
-          return false;
-        },
-        { intervals: [500], timeout: 20_000 },
-      )
-      .toBe(true);
-    await this.press("Control+G");
-    await expect(this.#line).toBeHidden();
+    // It is a new process, which takes as long to start as the machine lets it.
+    await expect(this.button("Find")).not.toHaveAttribute("aria-disabled", "true", { timeout: 20_000 });
   }
 
   async goToLine(line: number): Promise<void> {

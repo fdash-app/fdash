@@ -24,6 +24,13 @@ export const stayInsteadOfReload = (page: Page): Promise<void> =>
   // Playwright's own reload waits for a page that never comes.
   stayWhenAsked(page, () => page.evaluate("location.reload()"));
 
+/** Waits until the page would not ask before it goes: until then something typed is only in it. */
+export async function expectFreeToGo(page: Page): Promise<void> {
+  // Asked as the browser asks: `false` while a listener wants the page to stay.
+  const goes = "dispatchEvent(new Event('beforeunload', { cancelable: true }))";
+  await expect.poll(() => page.evaluate(goes)).toBe(true);
+}
+
 /** The page goes without a question. */
 export async function goWithoutQuestion(page: Page, leaving: () => Promise<void>): Promise<void> {
   const asked: string[] = [];

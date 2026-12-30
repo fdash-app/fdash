@@ -14,7 +14,7 @@ import { OwnCore } from "./fixtures/own-core.ts";
 import { SMOKE_ROOT } from "./fixtures/run-folders.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
-import { goWithoutQuestion } from "./pages/leaving.ts";
+import { expectFreeToGo, goWithoutQuestion } from "./pages/leaving.ts";
 import { TextEditorPage } from "./pages/text-editor.ts";
 
 /**
@@ -138,7 +138,8 @@ test("a server that is started again has the unsaved text, and saves it", async 
     const text = new TextEditorPage(page, FILE);
     await text.expectEditable("one\n");
     await text.type("a", 0);
-    await text.rest();
+    // Killed earlier, the core may have the letter and the page not know it, and then the page rightly asks before it goes.
+    await expectFreeToGo(page);
     await core.kill();
     await core.startAgain();
     await goWithoutQuestion(page, async () => {
@@ -156,16 +157,20 @@ test("the plugin's process is killed while the user types and while a save runs"
   writeEdited(FILE, "one\n");
   const core = await OwnCore.start();
   try {
-    await openEditor(page, "/work/lines", FILE, core.origin);
+    const app = await openEditor(page, "/work/lines", FILE, core.origin);
     const text = new TextEditorPage(page, FILE);
     await text.expectEditable("one\n");
     await text.type("a", 0);
+    // fdash starts it again after a moment of the page's clock, which stands until it was seen to be gone.
+    await app.stopTime();
     await core.killPlugin("text-editor");
+    await text.expectPluginAway();
     await text.type("b", 1);
     await text.expectText("abone\n");
     await text.expectEditable();
     await text.expectSaid("Changed");
-    // fdash starts it again; going to a line needs it.
+    // Going to a line needs the plugin.
+    await app.runTime();
     await text.expectPluginBack();
     await text.goToLine(1);
     await text.expectPlace("1", 1);
