@@ -5,9 +5,10 @@
  */
 
 import type { TextKeyDoneDto, TextToldDto, TextViewDto } from "@fdash-app/contracts";
+import { LogicCode } from "./logic-code.ts";
 
 /** No import: tests that use another logic run without the file, which the build makes. */
-const CODE = new URL("./text-logic.wasm", import.meta.url);
+const code = new LogicCode(new URL("./text-logic.wasm", import.meta.url));
 
 interface Exports {
   readonly memory: WebAssembly.Memory;
@@ -18,16 +19,6 @@ interface Exports {
   settle(now: number): number;
   block(id: number): number;
   copied(): number;
-}
-
-let compiled: Promise<WebAssembly.Module> | undefined;
-
-function compile(): Promise<WebAssembly.Module> {
-  compiled ??= WebAssembly.compileStreaming(fetch(CODE)).catch((error: unknown) => {
-    compiled = undefined;
-    throw error;
-  });
-  return compiled;
 }
 
 const encoder = new TextEncoder();
@@ -45,11 +36,11 @@ export class TextLogic {
 
   /** Fetches and compiles the code, for a text that will be opened soon. */
   static prepare(): void {
-    compile().catch(() => undefined);
+    code.prepare();
   }
 
   static async start(): Promise<TextLogic> {
-    return new TextLogic(await WebAssembly.instantiate(await compile()));
+    return new TextLogic(await code.instantiate());
   }
 
   #read(from: number): string {

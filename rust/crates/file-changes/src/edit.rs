@@ -2,9 +2,8 @@
 
 use std::num::NonZeroUsize;
 
-use sha2::{Digest, Sha256};
-
 use crate::changes::Changes;
+use crate::digest::sha256;
 use crate::segment::{Source, bytes_at};
 
 /// The text as a whole, told as what of the original it keeps.
@@ -117,11 +116,10 @@ impl Edit {
 
     fn part(&mut self, original: &[u8], from: u64, to: u64) {
         if from < to {
-            let bytes = bytes_at(original, from, to - from);
             self.gone.push(Part {
                 offset: from,
                 length: to - from,
-                sha256: Sha256::digest(bytes).into(),
+                sha256: sha256(bytes_at(original, from, to - from)),
             });
         }
     }

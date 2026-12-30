@@ -118,9 +118,16 @@ export const RUST_MODULES: Readonly<Record<string, readonly string[]>> = {
 /**
  * The logic that clients of the core run (ADR-0058), by folder in `rust/shared/`, with the crates of the workspace each may
  * use. No part of the core: no crate of the core depends on them. They name no third-party crate of their own, as every byte
- * of them goes to the browser; those of `fdash-contracts` come with it.
+ * of them goes to the browser; those of `fdash-contracts` and `fdash-file-changes` come with it.
  */
 export const RUST_SHARED: Readonly<Record<string, Partial<Omit<CrateRule, "folder">>>> = {
+  "text-edit": {
+    workspace: ["file-changes", "text-model"],
+    development: ["fdash-encodings", "fdash-json", "proptest"],
+  },
+  "text-edit-web": {
+    workspace: ["contracts", "file-changes", "text-edit", "text-model"],
+  },
   // Its tests compare what is text with the core.
   "text-model": { workspace: ["contracts"], development: ["fdash-domain", "fdash-encodings"] },
   "text-web": { workspace: ["contracts", "text-model"] },
@@ -150,10 +157,10 @@ function ruleOf(folder: string): CrateRule | undefined {
 }
 
 /**
- * The crates that repeat the lint table: `os`, the one that may hold `unsafe` code (ADR-0040, 6), and the one whose
+ * The crates that repeat the lint table: `os`, the one that may hold `unsafe` code (ADR-0040, 6), and those whose
  * functions a browser calls, as `#[unsafe(no_mangle)]` counts as such.
  */
-const UNSAFE_CRATES = ["os", "shared/text-web"];
+const UNSAFE_CRATES = ["os", "shared/text-edit-web", "shared/text-web"];
 /** Crates under Apache-2.0: `contracts` as `packages/contracts`, and what it needs (ADR-0030). */
 const APACHE_CRATES = ["contracts", "json"];
 const MAX_LINES = 300;

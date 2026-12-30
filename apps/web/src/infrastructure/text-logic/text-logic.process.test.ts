@@ -1,10 +1,13 @@
-// The built module of the text logic against the contract, through the same calls as the app makes. A field that has
-// another name on one side fails here, and so does a text without words.
+// The built modules of the text logic against the contract, through the same calls as the app makes: that of a text to read and that
+// of an editable one. A field that has another name on one side fails here, and so does a text without words. One file, so that they are built once.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   type TextArrivalDto,
+  type TextEditedDto,
+  TextEditedSchema,
+  TextEncodingSchema,
   TextKeyDoneSchema,
   type TextSaidDto,
   type TextSpanDto,
@@ -13,8 +16,10 @@ import {
   TextViewSchema,
 } from "@fdash-app/contracts";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import CASES from "../../../../../rust/vectors/text-edit.json" with { type: "json" };
 import { SAID_IN_TEXTS } from "../../i18n/said-in-texts.ts";
 import { OwnTextSource } from "./own-text-source.ts";
+import type { TextEditLogic, TextToEdit } from "./text-edit-logic.ts";
 import type { TextLogic } from "./text-logic.ts";
 
 const REPOSITORY = fileURLToPath(new URL("../../../../../", import.meta.url));
@@ -22,16 +27,21 @@ const NUMBERED = Array.from({ length: 30_000 }, (_, line) => `line ${line + 1}\n
 const WORDS: Readonly<Record<string, string>> = SAID_IN_TEXTS;
 
 let start: () => TextLogic;
+let startEdit: () => TextEditLogic;
 
 beforeAll(async () => {
   execFileSync(process.execPath, ["tooling/rust/build-text-logic.mjs"], {
     cwd: REPOSITORY,
     stdio: "inherit",
   });
-  // After the build, which makes the file it imports.
+  // After the build, which makes the files they name.
   const { TextLogic } = await import("./text-logic.ts");
-  const code = new WebAssembly.Module(readFileSync(new URL("./text-logic.wasm", import.meta.url)));
-  start = () => new TextLogic(new WebAssembly.Instance(code));
+  const { TextEditLogic } = await import("./text-edit-logic.ts");
+  const code = (name: string) =>
+    new WebAssembly.Module(readFileSync(new URL(`./${name}.wasm`, import.meta.url)));
+  const [toRead, toEdit] = [code("text-logic"), code("text-edit-logic")];
+  start = () => new TextLogic(new WebAssembly.Instance(toRead));
+  startEdit = () => new TextEditLogic(new WebAssembly.Instance(toEdit));
 }, 300_000);
 
 const saidIn = ({ frame }: TextViewDto): TextSaidDto[] =>
@@ -319,5 +329,92 @@ describe("the text logic as the web app calls it", () => {
   it("takes little memory for a large file", () => {
     const text = new Opened(NUMBERED);
     expect(text.logic.memory).toBeLessThan(16 * 1024 * 1024);
+  });
+});
+
+/** Of the bytes of a step. */
+const hex = (base64: string) => Buffer.from(base64, "base64").toString("hex");
+
+function fileToEdit(bytes: Uint8Array, name = "utf-8"): TextToEdit {
+  const encoding = TextEncodingSchema.parse(name);
+  const isOneByte = !name.startsWith("utf");
+  const upper = Uint8Array.from({ length: 128 }, (_, at) => at + 128);
+  const letters = isOneByte ? { upper: new TextDecoder(name).decode(upper) } : {};
+  return { bytes, encoding, ...letters, number: 0, steps: [] };
+}
+
+/** What the core has after the steps of all answers. */
+function kept(original: Uint8Array, answers: readonly TextEditedDto[]): Buffer {
+  return answers
+    .flatMap(({ steps }) => steps)
+    .reduce(
+      (text, { at, went, came }) =>
+        Buffer.concat([text.subarray(0, at), Buffer.from(came, "base64"), text.subarray(at + went)]),
+      Buffer.from(original),
+    );
+}
+
+describe("the logic of the editable text as the web app calls it", () => {
+  it.each(CASES)("$name", ({ encoding, original, inputs, steps, bytes }) => {
+    const logic = startEdit();
+    const file = Buffer.from(original, "hex");
+    logic.open(fileToEdit(file, encoding));
+    const answers = inputs.map((input) => {
+      if (typeof input === "object") {
+        const answer = logic.typed(
+          input.after,
+          input.caret,
+          "composition" in input ? input.composition : undefined,
+        );
+        expect(logic.text()).toBe(input.after);
+        return answer;
+      }
+      return logic.tell({ tell: input as "undo" | "redo" | "toUtf8" });
+    });
+    for (const answer of answers) expect(TextEditedSchema.parse(answer)).toEqual(answer);
+    const made = answers.flatMap((answer) => answer.steps);
+    expect(
+      made.map(({ number, at, went, came, kind, group }) => [number, at, went, hex(came), kind, group]),
+    ).toEqual(steps);
+    expect(kept(file, answers).toString("hex")).toBe(bytes);
+  });
+
+  it("goes on from what was kept, over a save and over a file of another program", () => {
+    const file = Buffer.from("a\r\n");
+    const first = startEdit();
+    first.open(fileToEdit(file));
+    const typed = [first.typed("ab\n", 2), first.typed("ab \n", 3)];
+    const logic = startEdit();
+    const opened = logic.open({ ...fileToEdit(file), steps: typed.flatMap(({ steps }) => steps) });
+    expect(opened).toMatchObject({ lastNumber: 2, isChanged: true, canUndo: true, lineEnd: "crlf", size: 5 });
+    expect(logic.text()).toBe("ab \n");
+    expect(logic.tell({ tell: "oneStep" }).steps).toMatchObject([{ number: 2, at: 1, went: 0 }]);
+    const saved = logic.tell({ tell: "saved", number: 2 });
+    expect(saved).toMatchObject({ isChanged: false, canUndo: true });
+    expect(saved.saved).not.toBe(opened.saved);
+    logic.typed("ab c\n", 4);
+    const over = logic.keepOver(Buffer.from("theirs"));
+    expect(over).toMatchObject({ lastNumber: 1, isChanged: true });
+    expect(logic.text()).toBe("ab c\n");
+    expect(logic.tell({ tell: "undo" }).shown).toBeDefined();
+    expect(logic.text()).toBe("theirs");
+  });
+
+  it("keeps half of a letter and says where a place is", () => {
+    const logic = startEdit();
+    logic.open(fileToEdit(Buffer.from("a\nb")));
+    const half = logic.typed("a\nb\ud83d", 4);
+    expect(half).toMatchObject({ steps: [], lacking: ["\ufffd"], isChanged: true });
+    expect(logic.text()).toBe("a\nb\ud83d");
+    expect(logic.typed("a\nb\ud83d\ude00", 5).lacking).toEqual([]);
+    expect(logic.placeOf(5)).toEqual({ line: 2, column: 3 });
+    expect(logic.startOfLine(2)).toBe(2);
+  });
+
+  it("refuses what is none of the contract", () => {
+    const logic = startEdit();
+    expect(() => logic.tell({ tell: "undo" })).toThrow("does not take");
+    logic.open(fileToEdit(Buffer.from("a")));
+    expect(() => logic.tell({ tell: "saved", number: 9 })).toThrow("does not take");
   });
 });

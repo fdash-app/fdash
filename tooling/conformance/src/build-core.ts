@@ -12,7 +12,9 @@ import { buildWithFaults, faultExecutable } from "./rust-executables.ts";
 
 const REPOSITORY = join(import.meta.dirname, "../../..");
 const COMPONENTS = "node_modules/.cache/fdash-plugins/components";
-const TEXT_LOGIC = "node_modules/.cache/fdash-text-logic/text-logic.wasm";
+const TEXT_LOGIC = ["text-logic", "text-edit-logic"].map(
+  (name) => `node_modules/.cache/fdash-text-logic/${name}.wasm`,
+);
 
 /** Runs a build and answers what was said and whether it worked. Beside the core, so its lines come later. */
 async function buildBeside(...args: string[]): Promise<{ readonly said: string; readonly built: boolean }> {
@@ -31,7 +33,7 @@ async function pack(archive: string): Promise<boolean> {
   const executables = [debugExecutable(REPOSITORY), faultExecutable(REPOSITORY)];
   // With "/" and without a drive, which some builds of tar take for the name of a computer.
   const files = executables.map((file) => relative(REPOSITORY, file).replaceAll("\\", "/"));
-  const tar = spawn("tar", ["-cf", archive, ...files, COMPONENTS, TEXT_LOGIC], {
+  const tar = spawn("tar", ["-cf", archive, ...files, COMPONENTS, ...TEXT_LOGIC], {
     cwd: REPOSITORY,
     stdio: "inherit",
   });

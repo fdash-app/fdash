@@ -48,6 +48,7 @@ runs:
           node_modules/.cache/fdash-plugins/components
           node_modules/.cache/fdash-plugins/built
           node_modules/.cache/fdash-text-logic/text-logic.wasm
+          node_modules/.cache/fdash-text-logic/text-edit-logic.wasm
           node_modules/.cache/fdash-text-logic/built
         key: ${{ steps.made-from.outputs.key }}
         restore-keys: modules-${{ runner.os }}-${{ env.RUSTUP_TOOLCHAIN }}-
@@ -78,6 +79,7 @@ runs:
           node_modules/.cache/fdash-plugins/components
           node_modules/.cache/fdash-plugins/built
           node_modules/.cache/fdash-text-logic/text-logic.wasm
+          node_modules/.cache/fdash-text-logic/text-edit-logic.wasm
           node_modules/.cache/fdash-text-logic/built
         key: ${{ steps.made-from.outputs.key }}
     - if: steps.finished.outputs.cache-hit != 'true'

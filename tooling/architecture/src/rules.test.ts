@@ -223,6 +223,11 @@ function buildCases(): Case[] {
       rule: undefined,
     },
     {
+      file: "apps/web/src/infrastructure/built-too.ts",
+      content: `import url from "./text-edit-logic.wasm?url";\nexport const used = url;\n`,
+      rule: undefined,
+    },
+    {
       file: "apps/web/src/infrastructure/not-built.ts",
       content: `import url from "./other.wasm?url";\nexport const used = url;\n`,
       rule: "not-to-unresolvable",

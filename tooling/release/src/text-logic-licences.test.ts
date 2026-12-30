@@ -37,13 +37,19 @@ function thirdParty(all: ReadonlyMap<string, Package>, name: string): ReadonlySe
 
 describe("the licences of the text logic", () => {
   // THIRD-PARTY-LICENSES-RUST.md is made from the crates of the server alone (THIRD-PARTY-NOTICES.md).
-  it("are among those of the core, in the same versions", async () => {
-    const lock = await readFile(fileURLToPath(new URL("../../../rust/Cargo.lock", import.meta.url)), "utf8");
-    const all = packages(lock);
-    const [text, core] = [thirdParty(all, "fdash-text-web"), thirdParty(all, "fdash-server")];
-    expect([...text].map((id) => id.split(" ")[0])).toEqual(
-      expect.arrayContaining(["regress", "url", "idna"]),
-    );
-    expect([...text].filter((id) => !core.has(id))).toEqual([]);
-  });
+  it.each(["fdash-text-web", "fdash-text-edit-web"])(
+    "of %s are among those of the core, in the same versions",
+    async (name) => {
+      const lock = await readFile(
+        fileURLToPath(new URL("../../../rust/Cargo.lock", import.meta.url)),
+        "utf8",
+      );
+      const all = packages(lock);
+      const [text, core] = [thirdParty(all, name), thirdParty(all, "fdash-server")];
+      expect([...text].map((id) => id.split(" ")[0])).toEqual(
+        expect.arrayContaining(["regress", "url", "idna"]),
+      );
+      expect([...text].filter((id) => !core.has(id))).toEqual([]);
+    },
+  );
 });

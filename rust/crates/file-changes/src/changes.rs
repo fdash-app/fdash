@@ -100,6 +100,16 @@ impl Changes {
         Ok(())
     }
 
+    /// Whether there is a group to take back.
+    pub const fn can_undo(&self) -> bool {
+        !self.history.undo.is_empty()
+    }
+
+    /// Whether there is an undone group to do again.
+    pub const fn can_redo(&self) -> bool {
+        !self.history.redo.is_empty()
+    }
+
     /// The steps that take back the last group, the newest step first, numbered as the next ones. They are not made.
     /// None when there is nothing to take back.
     pub fn undo_steps(&self) -> Vec<Step> {

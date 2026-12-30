@@ -52,5 +52,5 @@ apps/desktop/stage/
 apps/desktop/release/
 
 # Rust build output
-/apps/web/src/infrastructure/text-logic/text-logic.wasm
+/apps/web/src/infrastructure/text-logic/*.wasm
 /rust/target/

@@ -1,0 +1,181 @@
+[
+  {
+    "name": "a letter comes into a word",
+    "encoding": "utf-8",
+    "original": "6162",
+    "inputs": [
+      {
+        "after": "axb",
+        "caret": 2
+      }
+    ],
+    "steps": [[1, 1, 0, "78", "typed", 1]],
+    "bytes": "617862"
+  },
+  {
+    "name": "a word is one group, the next one another",
+    "encoding": "utf-8",
+    "original": "",
+    "inputs": [
+      {
+        "after": "a",
+        "caret": 1
+      },
+      {
+        "after": "a ",
+        "caret": 2
+      },
+      {
+        "after": "a b",
+        "caret": 3
+      }
+    ],
+    "steps": [[1, 0, 0, "61", "typed", 1], [2, 1, 0, "20", "typed", 1], [3, 2, 0, "62", "typed", 2]],
+    "bytes": "612062"
+  },
+  {
+    "name": "an undo and a redo of a word",
+    "encoding": "utf-8",
+    "original": "",
+    "inputs": [
+      {
+        "after": "h",
+        "caret": 1
+      },
+      {
+        "after": "hi",
+        "caret": 2
+      },
+      "undo",
+      "redo"
+    ],
+    "steps": [
+      [1, 0, 0, "68", "typed", 1],
+      [2, 1, 0, "69", "typed", 1],
+      [3, 1, 1, "", "undo", 1],
+      [4, 0, 1, "", "undo", 1],
+      [5, 0, 0, "68", "redo", 1],
+      [6, 1, 0, "69", "redo", 1]
+    ],
+    "bytes": "6869"
+  },
+  {
+    "name": "letters of windows-1250",
+    "encoding": "windows-1250",
+    "original": "9a",
+    "inputs": [
+      {
+        "after": "šř",
+        "caret": 2
+      }
+    ],
+    "steps": [[1, 1, 0, "f8", "typed", 1]],
+    "bytes": "9af8"
+  },
+  {
+    "name": "a new line gets the line end that the file has most",
+    "encoding": "utf-8",
+    "original": "610d0a620d0a630a",
+    "inputs": [
+      {
+        "after": "a\n\nb\nc\n",
+        "caret": 2
+      }
+    ],
+    "steps": [[1, 1, 0, "0d0a", "typed", 1]],
+    "bytes": "610d0a0d0a620d0a630a"
+  },
+  {
+    "name": "the cursor tells which of two line ends goes",
+    "encoding": "utf-8",
+    "original": "610d0a0a62",
+    "inputs": [
+      {
+        "after": "a\nb",
+        "caret": 2
+      }
+    ],
+    "steps": [[1, 3, 1, "", "typed", 1]],
+    "bytes": "610d0a62"
+  },
+  {
+    "name": "a lone return and a line feed that meet stay two line ends",
+    "encoding": "utf-8",
+    "original": "610d780a620a",
+    "inputs": [
+      {
+        "after": "a\n\nb\n",
+        "caret": 2
+      }
+    ],
+    "steps": [[1, 1, 2, "0a", "typed", 1]],
+    "bytes": "610a0a620a"
+  },
+  {
+    "name": "bytes that are no text stay",
+    "encoding": "utf-8",
+    "original": "61ff62",
+    "inputs": [
+      {
+        "after": "a�bc",
+        "caret": 4
+      }
+    ],
+    "steps": [[1, 3, 0, "63", "typed", 1]],
+    "bytes": "61ff6263"
+  },
+  {
+    "name": "the mark of the file is no letter",
+    "encoding": "utf-16le",
+    "original": "fffe6100",
+    "inputs": [
+      {
+        "after": "😀a",
+        "caret": 2
+      }
+    ],
+    "steps": [[1, 2, 0, "3dd800de", "typed", 1]],
+    "bytes": "fffe3dd800de6100"
+  },
+  {
+    "name": "a composed letter is one group",
+    "encoding": "utf-8",
+    "original": "",
+    "inputs": [
+      {
+        "after": "e",
+        "caret": 1,
+        "composition": 1
+      },
+      {
+        "after": "é",
+        "caret": 1,
+        "composition": 1
+      }
+    ],
+    "steps": [[1, 0, 0, "65", "typed", 1], [2, 0, 1, "c3a9", "typed", 1]],
+    "bytes": "c3a9"
+  },
+  {
+    "name": "a letter that the encoding lacks has no bytes until the text is UTF-8",
+    "encoding": "windows-1250",
+    "original": "9a0d0a",
+    "inputs": [
+      {
+        "after": "š→\n",
+        "caret": 2
+      },
+      "toUtf8"
+    ],
+    "steps": [[1, 0, 3, "c5a1e286920d0a", "typed", 2]],
+    "bytes": "c5a1e286920d0a"
+  },
+  {
+    "name": "an undo of the change to UTF-8",
+    "encoding": "windows-1250",
+    "original": "9a",
+    "inputs": ["toUtf8", "undo"],
+    "steps": [[1, 0, 1, "c5a1", "typed", 1], [2, 0, 2, "9a", "undo", 1]],
+    "bytes": "9a"
+  }
+]

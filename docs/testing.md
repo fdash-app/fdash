@@ -480,6 +480,7 @@ fails on a context built by hand in a test.
 
 fdash draws texts itself (ADR-0058), so what a viewer's frame has to do (stay loaded, be sandboxed, have the theme) is tested with the image viewer. The logic has its tests
 in `rust/shared/text-model/tests`, run by `pnpm check:rust`, and its WebAssembly module in `text-logic.process.test.ts`.
+The logic of the editable text has `rust/shared/text-edit/tests` and the same process test. Both answer the cases of `rust/vectors/text-edit.json`; the crate is also held against any inputs into any file.
 The plugin has its own in `plugins/text-viewer/src/tests.rs`, run by `pnpm test:rust-plugins`.
 `desktop-text-markup.spec.ts` proves that the content of a file is only characters; it has to fail when `text-lines.ts` writes a line as HTML.
 

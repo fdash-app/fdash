@@ -2,6 +2,7 @@
 //! of the result and places. Bytes only: no letters, no encodings, no clock, no I/O.
 
 mod changes;
+mod digest;
 mod edit;
 mod history;
 mod places;
@@ -10,5 +11,6 @@ mod step;
 mod table;
 
 pub use changes::Changes;
+pub use digest::sha256;
 pub use edit::{Edit, Part, Piece};
 pub use step::{Step, StepError, StepKind};

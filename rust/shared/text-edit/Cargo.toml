@@ -1,0 +1,21 @@
+[package]
+name = "fdash-text-edit"
+description = "The logic of the editable text: what was typed becomes steps in bytes (ADR-0061). No I/O, no drawing."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+fdash-file-changes.workspace = true
+fdash-text-model.workspace = true
+
+[dev-dependencies]
+fdash-encodings.workspace = true
+fdash-json.workspace = true
+proptest.workspace = true
+
+[lints]
+workspace = true

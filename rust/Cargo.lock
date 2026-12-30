@@ -811,6 +811,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "fdash-text-edit"
+version = "0.0.0"
+dependencies = [
+ "fdash-encodings",
+ "fdash-file-changes",
+ "fdash-json",
+ "fdash-text-model",
+ "proptest",
+]
+
+[[package]]
+name = "fdash-text-edit-web"
+version = "0.0.0"
+dependencies = [
+ "fdash-contracts",
+ "fdash-file-changes",
+ "fdash-text-edit",
+ "fdash-text-model",
+]
+
+[[package]]
 name = "fdash-text-model"
 version = "0.0.0"
 dependencies = [

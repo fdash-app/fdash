@@ -37,7 +37,7 @@ COPY plugins ./plugins
 RUN --mount=type=cache,id=fdash-cargo-registry-plugins,target=/usr/local/cargo/registry \
     node tooling/rust-plugins/build-plugins.mjs
 
-# ---- text-logic-build: the logic of the text viewer, WebAssembly for the web bundle (ADR-0058) ----
+# ---- text-logic-build: the logic of texts, to read and to edit, WebAssembly for the web bundle (ADR-0058, ADR-0061) ----
 FROM rust-tools AS text-logic-build
 COPY rust ./rust
 COPY tooling/rust ./tooling/rust
@@ -62,7 +62,7 @@ COPY --from=rust-build /fdash-server /rust/target/ship/release/fdash-server
 FROM scratch AS release-shared
 COPY --from=plugins-build /app/node_modules/.cache/fdash-plugins/components /node_modules/.cache/fdash-plugins/components
 COPY --from=text-logic-build /app/node_modules/.cache/fdash-text-logic/text-logic.wasm \
-  /node_modules/.cache/fdash-text-logic/text-logic.wasm
+  /app/node_modules/.cache/fdash-text-logic/text-edit-logic.wasm /node_modules/.cache/fdash-text-logic/
 COPY --from=licences-build /app/node_modules/.cache/fdash-licences /node_modules/.cache/fdash-licences
 # Both. `--build-context release-files=<folder>` takes them from a folder and compiles nothing: CI makes them once for all
 # that ships (docs/releasing.md "Files of a release").

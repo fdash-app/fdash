@@ -30,4 +30,4 @@ tooling/wit-rust-guest/target
 # as `release-files`, never copied from here.
 rust/target
 # The same for the text logic (stage `text-logic-build`).
-apps/web/src/infrastructure/text-logic/text-logic.wasm
+apps/web/src/infrastructure/text-logic/*.wasm

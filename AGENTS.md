@@ -334,8 +334,8 @@ the specification. A rule visible from outside gets a conformance case.
   says what it is for (`//! ...`).
 - Expected failures are `Result` values. No `unwrap`, `expect`, `panic!`, indexing or slicing that can panic
   outside tests. `unsafe` only in `fdash-os`, each block with a `SAFETY` comment.
-- Crates in `rust/shared/` are listed in `RUST_SHARED`, name no third-party crate of their own (those of `fdash-contracts` come
-  along) and take the core's lints. `rust/shared/text-web` repeats the lint table, because functions that a browser calls need `#[unsafe(no_mangle)]`.
+- Crates in `rust/shared/` are listed in `RUST_SHARED`, name no third-party crate of their own (those of `fdash-contracts` and `fdash-file-changes` come
+  along) and take the core's lints. `text-web` and `text-edit-web` in `rust/shared/` repeat the lint table, because functions that a browser calls need `#[unsafe(no_mangle)]`.
 - Files, processes, clock, random numbers and environment only through ports; clippy's
   `disallowed_methods` (`rust/clippy.toml`) lists the calls. The one place that implements a port expects
   the lint with a reason (`#[expect(..., reason = "...")]`; `#[allow]` is banned).

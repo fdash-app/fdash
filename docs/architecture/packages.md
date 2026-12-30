@@ -46,15 +46,17 @@ A changed file for the editors (ADR-0061), in bytes and without I/O: `Changes` h
 
 WebAssembly plugins in wasmtime: the process of one plugin and the compiler ([WebAssembly plugins](wasm-plugins.md))
 
-## `fdash-text-model`, `fdash-text-web` (`rust/shared/`)
+## `fdash-text-model`, `fdash-text-web`, `fdash-text-edit`, `fdash-text-edit-web` (`rust/shared/`)
 
 No part of the core: logic that its clients run (ADR-0058). No crate of the core may depend on it (`RUST_SHARED` in `rust-workspace.ts`), and it names no
-third-party crate of its own, as every byte goes to the browser; those of `fdash-contracts` (`regress`, `url` and what they need) come with it. The core links the same ones, so their
-licence texts are in what ships (`text-logic-licences.test.ts`). The build of the module fails when it grows over its size budget (`build-text-logic.mjs`). It is in the core's workspace for its lints, its lock file and its check: `pnpm check:rust` runs its tests.
+third-party crate of its own, as every byte goes to the browser; those of `fdash-contracts` (`regress`, `url` and what they need) and `fdash-file-changes` (`sha2`) come with it. The core links the same ones, so their
+licence texts are in what ships (`text-logic-licences.test.ts`). The build of a module fails when it grows over its size budget (`build-text-logic.mjs`). It is in the core's workspace for its lints, its lock file and its check: `pnpm check:rust` runs its tests.
 
 - `text-model`: what the [text viewer](text-viewer.md) reads, decodes, searches, numbers and follows, in bytes of the file, as a reader, a view on it and the viewer that the text element draws, with its keys and notes. No I/O, no drawing.
 - `text-web`: the same as a WebAssembly module for the web app, with the messages of `contracts/src/text-logic.ts`. The web build makes it
   (`tooling/rust/build-text-logic.mjs`).
+- `text-edit`: the [editable text](../adr/0061-editors-are-plugins-over-a-changed-file.md). It gets the whole text after each input, finds the difference and makes it a step in the bytes and the encoding of the file, with undo, line ends and letters that the encoding lacks. The steps themselves are those of `fdash-file-changes`.
+- `text-edit-web`: the same as a module of its own, loaded with the first edit, with the messages of `contracts/src/text-edit-logic.ts`.
 
 ## `fdash-plugin-repositories` (`rust/modules/plugin-repositories/`)
 

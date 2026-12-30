@@ -37,6 +37,8 @@ exceptions = [
   { crate = "fdash-os", allow = ["AGPL-3.0-or-later"] },
   { crate = "fdash-plugin-repositories", allow = ["AGPL-3.0-or-later"] },
   { crate = "fdash-server", allow = ["AGPL-3.0-or-later"] },
+  { crate = "fdash-text-edit", allow = ["AGPL-3.0-or-later"] },
+  { crate = "fdash-text-edit-web", allow = ["AGPL-3.0-or-later"] },
   { crate = "fdash-text-model", allow = ["AGPL-3.0-or-later"] },
   { crate = "fdash-text-web", allow = ["AGPL-3.0-or-later"] },
   { crate = "fdash-undo", allow = ["AGPL-3.0-or-later"] },

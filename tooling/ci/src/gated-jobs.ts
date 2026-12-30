@@ -90,9 +90,13 @@ export const TEXT_LOGIC_IN_APP = [
   "apps/web/package.json",
   "apps/web/tsconfig.json",
   "apps/web/src/i18n/said-in-texts.ts",
-  ...["own-text-source.ts", "text-logic.process.test.ts", "text-logic.ts"].map(
-    (name) => `apps/web/src/infrastructure/text-logic/${name}`,
-  ),
+  ...[
+    "logic-code.ts",
+    "own-text-source.ts",
+    "text-edit-logic.ts",
+    "text-logic.process.test.ts",
+    "text-logic.ts",
+  ].map((name) => `apps/web/src/infrastructure/text-logic/${name}`),
 ];
 const PROCESS_SUITE = [{ suite: "process" }, { reads: TEXT_LOGIC_IN_APP }] as const;
 

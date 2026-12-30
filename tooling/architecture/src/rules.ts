@@ -63,7 +63,7 @@ const TEST_FILE = "\\.test\\.tsx?$";
 /** Runs in Node, whatever package it is in. */
 const PROCESS_TEST_FILE = "\\.process\\.test\\.ts$";
 /** Not in git and not there before the first build (`tooling/rust/build-text-logic.mjs`). */
-const BUILT_MODULE = "text-logic\\.wasm\\?url$";
+const BUILT_MODULE = "text-(edit-)?logic\\.wasm\\?url$";
 const THIRD_PARTY = "(^|/)node_modules/";
 
 export function workspaceRuleName(key: PackageKey): string {

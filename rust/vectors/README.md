@@ -19,6 +19,9 @@ that decide it. The core (`crates/application/tests/use_cases/rendition_names.rs
 (`crates/job-runtime/src/text_scan/found_text.rs`) and the search of a text in memory in the browser
 (`apps/web/src/infrastructure/text-logic/own-text-source.test.ts`) answer the same.
 
+`text-edit.json` says which steps come of inputs into a file and which bytes it has then, both in hexadecimal digits. People write it. The crate
+`shared/text-edit` and its module in the web app (`apps/web/src/infrastructure/text-logic/text-logic.process.test.ts`) answer the same.
+
 ## Where the fixed files come from
 
 - `domain/`: `packages/domain` at commit `f62fd08c` of the branch `backup/dev-before-final-squash` ("test: take the lists and limits the domain shares from the
