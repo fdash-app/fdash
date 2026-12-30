@@ -1563,6 +1563,10 @@
             "type": "string",
             "enum": ["compact", "comfortable"]
           },
+          "itemSize": {
+            "type": "string",
+            "enum": ["smallest", "small"]
+          },
           "mouseSelection": {
             "type": "string",
             "enum": ["totalCommander", "standard"]
@@ -1617,6 +1621,7 @@
           "layout",
           "input",
           "density",
+          "itemSize",
           "mouseSelection",
           "rightButton",
           "newTabStart",
@@ -1806,6 +1811,10 @@
           "density": {
             "type": "string",
             "enum": ["compact", "comfortable"]
+          },
+          "itemSize": {
+            "type": "string",
+            "enum": ["smallest", "small"]
           },
           "mouseSelection": {
             "type": "string",
@@ -2033,6 +2042,17 @@
               {
                 "type": "string",
                 "enum": ["compact", "comfortable"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "itemSize": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["smallest", "small"]
               },
               {
                 "type": "null"

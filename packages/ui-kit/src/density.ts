@@ -5,11 +5,15 @@
  *
  * Density follows the input (brief 11.3): fine input (a mouse) is the compact desktop; coarse
  * input (a finger) is `compact` by default or `comfortable` (a setting, owner decision
- * 2026-12-20). Only token values differ between densities.
+ * 2026-12-20). Only token values differ between densities. With a mouse the items of the details
+ * list have a size of their own (a setting, owner decision 2026-12-30).
  */
 
 /** How much room the touch UI takes: `compact` (default) or `comfortable` (larger rows). */
 export type Density = "compact" | "comfortable";
+
+/** The size of items in the details list with a mouse. */
+export type ItemSize = "smallest" | "small";
 
 export interface ListMetrics {
   /** Height of a one-line row of the details list (`--fd-row-height`). */
@@ -20,8 +24,14 @@ export interface ListMetrics {
   readonly rowIconSize: number;
 }
 
-/** Fine input: the desktop as before the phone redesign. */
-export const FINE_METRICS: ListMetrics = { rowHeight: 28, twoLineRowHeight: 36, rowIconSize: 24 };
+/**
+ * Fine input, per size of items: `small` is the desktop as before the phone redesign; `smallest` has rows as Total
+ * Commander has them (`--fd-item-row-height`), and differs only in the details list.
+ */
+export const FINE_METRICS: Readonly<Record<ItemSize, ListMetrics>> = {
+  small: { rowHeight: 28, twoLineRowHeight: 36, rowIconSize: 24 },
+  smallest: { rowHeight: 18, twoLineRowHeight: 36, rowIconSize: 24 },
+};
 
 /** Coarse input, per density. */
 export const COARSE_METRICS: Readonly<Record<Density, ListMetrics>> = {
@@ -57,7 +67,11 @@ export const ACTION_BAR_RESERVED_PX = { browsing: 16, selection: 140 };
 /** Height of a record table's row with a picture (`--fd-picture-row` and its margin), on any input. */
 export const PICTURE_ROW_HEIGHT_PX = 56;
 
-/** The list sizes for an input and density. */
-export function listMetrics(input: "fine" | "coarse", density: Density): ListMetrics {
-  return input === "fine" ? FINE_METRICS : COARSE_METRICS[density];
+/** The list sizes for an input, density and size of items. */
+export function listMetrics(
+  input: "fine" | "coarse",
+  density: Density,
+  items: ItemSize = "small",
+): ListMetrics {
+  return input === "fine" ? FINE_METRICS[items] : COARSE_METRICS[density];
 }

@@ -67,6 +67,8 @@ export const UserSettingsSchema = z.object({
   input: z.enum(["auto", "touch", "mouse"]),
   /** Room the touch UI takes. */
   density: z.enum(["compact", "comfortable"]),
+  /** The size of items in the details list with a mouse; with a finger they keep the size of `density`. */
+  itemSize: z.enum(["smallest", "small"]),
   mouseSelection: z.enum(["totalCommander", "standard"]),
   /** What the right button does with the selection of Total Commander. */
   rightButton: z.enum(["marks", "menu"]),
@@ -151,6 +153,7 @@ export const APP_SETTINGS_DEFAULTS: Omit<UserSettingsDto, "modules"> = {
   layout: "auto",
   input: "auto",
   density: "compact",
+  itemSize: "small",
   mouseSelection: "totalCommander",
   rightButton: "marks",
   newTabStart: "currentFolder",

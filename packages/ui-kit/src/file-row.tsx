@@ -74,6 +74,9 @@ export function sameColumns(one: readonly ShownColumn[], other: readonly ShownCo
 /** The details grid of the header and the rows: `--list-columns` is set by the list. */
 export const DETAILS_COLUMNS = "grid grid-cols-(--list-columns) items-center";
 
+/** A row of the details list: its columns, with text as large as the size of items says. */
+const DETAILS_ROW = cn(DETAILS_COLUMNS, "px-2 text-item leading-(--fd-item-line-height)");
+
 const CELL = "min-w-0 truncate pr-2";
 
 export interface FileRowProps {
@@ -141,7 +144,7 @@ export function FileRow({
       data-cursor={cursor === "none" ? undefined : cursor}
       className={cn(
         "absolute inset-x-0 top-(--row-top) h-(--row-height) cursor-default select-none [-webkit-touch-callout:none]",
-        twoLine ? "flex items-center pr-3" : cn(DETAILS_COLUMNS, "px-2"),
+        twoLine ? "flex items-center pr-3" : DETAILS_ROW,
         row.hidden && "text-hidden-fg",
         twoLine ? row.selected && "bg-selected-bg" : row.selected && "text-selected-fg",
         // The drop frame replaces the cursor's look while it lasts (the cursor's `fine:` utilities would win).
@@ -188,7 +191,7 @@ export function FileRowEditor({
     <div
       className={cn(
         "invisible pointer-events-none absolute inset-x-0 top-(--row-top) z-10 h-(--row-height)",
-        twoLine ? "flex items-center pr-3" : cn(DETAILS_COLUMNS, "px-2"),
+        twoLine ? "flex items-center pr-3" : DETAILS_ROW,
       )}
       style={{ "--row-top": `${top}px` }}
     >

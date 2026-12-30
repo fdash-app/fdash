@@ -23,7 +23,7 @@ const THEME_SPACING = [
   "inline-icon",
   "text-area",
 ] as const;
-const THEME_TEXT = ["name", "meta", "field"] as const;
+const THEME_TEXT = ["name", "meta", "field", "item"] as const;
 
 const merge = extendTailwindMerge({
   extend: { theme: { spacing: [...THEME_SPACING], text: [...THEME_TEXT] } },

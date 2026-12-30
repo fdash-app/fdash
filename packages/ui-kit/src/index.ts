@@ -38,6 +38,7 @@ export {
   COARSE_METRICS,
   type Density,
   FINE_METRICS,
+  type ItemSize,
   type ListMetrics,
   listMetrics,
   PANEL_MIN_WIDTH_PX,

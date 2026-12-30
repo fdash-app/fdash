@@ -99,6 +99,12 @@ export class SettingsDialog {
     await this.choice("Touch sizes").selectOption({ label: density });
   }
 
+  /** The size of items in file lists (with a mouse). */
+  async chooseItemSize(size: "Smallest" | "Small"): Promise<void> {
+    await this.show("Files and tabs");
+    await this.choice("Size of items").selectOption({ label: size });
+  }
+
   /** How the mouse selects in file lists. */
   async chooseMouseSelection(mode: "Moves the cursor" | "Selects"): Promise<void> {
     await this.show("Layout and input");

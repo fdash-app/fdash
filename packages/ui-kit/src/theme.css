@@ -108,6 +108,7 @@
   --text-name: var(--fd-name-size);
   --text-meta: var(--fd-meta-size);
   --text-field: var(--fd-field-size);
+  --text-item: var(--fd-item-text-size);
 
   --radius-sm: var(--fd-radius-sm);
   --radius-md: var(--fd-radius-md);
@@ -329,6 +330,10 @@
     --fd-row2-height: 36px;
     --fd-row-icon-size: 24px;
     --fd-row-icon-hit: 36px;
+    /* A row of a file's details list and the text in it, which the size of items changes (a mouse). */
+    --fd-item-row-height: 28px;
+    --fd-item-text-size: 1rem;
+    --fd-item-line-height: 1.5;
     --fd-name-size: 14px;
     --fd-meta-size: 11px;
     /* What one types into a field: as the text around it. */
@@ -462,6 +467,16 @@
     --fd-switch-width: 2.3rem;
     --fd-switch-height: 1.3rem;
     --fd-switch-thumb: 0.8rem;
+  }
+
+  /*
+   * The smallest size of items (a setting, owner decision 2026-12-30), with a mouse only: rows of the details list as
+   * Total Commander has them, the icon in them as before. Rows match `FINE_METRICS.smallest` (density.ts).
+   */
+  [data-input="fine"][data-item-size="smallest"] {
+    --fd-item-row-height: 18px;
+    --fd-item-text-size: calc(13rem / 14);
+    --fd-item-line-height: 18px;
   }
 
   /*

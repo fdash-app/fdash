@@ -20,7 +20,7 @@ import { LINE } from "./line.ts";
 import { type ListPlaceOptions, useListPlace } from "./list-place.ts";
 import { useRowSlots } from "./row-slots.ts";
 import { useRowWindow } from "./row-window.ts";
-import { useDensity, useInputDensity } from "./ui-root.tsx";
+import { useDensity, useInputDensity, useItemSize } from "./ui-root.tsx";
 import { useByWidth } from "./use-width.ts";
 
 export type { FileListRow, ShownColumn } from "./file-row.tsx";
@@ -47,7 +47,7 @@ export type FileListColumn = "name" | "ext" | "size" | "mtime";
 /**
  * `details`: one row per entry with columns and a sortable header (desktop); `compact`: type icon and
  * name, date and size on a smaller second line, no header (brief 11.7 item 11). Row heights come
- * from the input and density of the `UiRoot` (`density.ts`).
+ * from the input, density and size of items of the `UiRoot` (`density.ts`).
  */
 export type FileListVariant = "details" | "compact";
 
@@ -134,7 +134,7 @@ export interface FileListProps {
 export function FileList(props: FileListProps) {
   const { count, rowAt, cursorIndex } = props;
   const twoLine = props.variant === "compact";
-  const metrics = listMetrics(useInputDensity(), useDensity());
+  const metrics = listMetrics(useInputDensity(), useDensity(), useItemSize());
   const rowHeight = twoLine ? metrics.twoLineRowHeight : metrics.rowHeight;
   const id = useId();
   const viewport = useRef<HTMLDivElement>(null);

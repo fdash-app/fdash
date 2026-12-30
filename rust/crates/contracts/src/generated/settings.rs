@@ -105,6 +105,7 @@ pub struct UserSettingsPatch {
     pub layout: Option<Option<UserSettingsPatchLayout>>,
     pub input: Option<Option<UserSettingsPatchInput>>,
     pub density: Option<Option<UserSettingsPatchDensity>>,
+    pub item_size: Option<Option<UserSettingsPatchItemSize>>,
     pub mouse_selection: Option<Option<UserSettingsPatchMouseSelection>>,
     pub right_button: Option<Option<UserSettingsPatchRightButton>>,
     pub new_tab_start: Option<Option<UserSettingsPatchNewTabStart>>,
@@ -129,6 +130,7 @@ wire_object!(UserSettingsPatch = USER_SETTINGS_PATCH_SCHEMA, [], {
     optional layout "layout",
     optional input "input",
     optional density "density",
+    optional item_size "itemSize",
     optional mouse_selection "mouseSelection",
     optional right_button "rightButton",
     optional new_tab_start "newTabStart",
@@ -153,6 +155,7 @@ pub static USER_SETTINGS_PATCH_SCHEMA: Schema = Schema::Object { others: OtherFi
     Field { name: "layout", required: false, schema: &Schema::Nullable(&USER_SETTINGS_PATCH_LAYOUT_SCHEMA) },
     Field { name: "input", required: false, schema: &Schema::Nullable(&USER_SETTINGS_PATCH_INPUT_SCHEMA) },
     Field { name: "density", required: false, schema: &Schema::Nullable(&USER_SETTINGS_PATCH_DENSITY_SCHEMA) },
+    Field { name: "itemSize", required: false, schema: &Schema::Nullable(&USER_SETTINGS_PATCH_ITEM_SIZE_SCHEMA) },
     Field { name: "mouseSelection", required: false, schema: &Schema::Nullable(&USER_SETTINGS_PATCH_MOUSE_SELECTION_SCHEMA) },
     Field { name: "rightButton", required: false, schema: &Schema::Nullable(&USER_SETTINGS_PATCH_RIGHT_BUTTON_SCHEMA) },
     Field { name: "newTabStart", required: false, schema: &Schema::Nullable(&USER_SETTINGS_PATCH_NEW_TAB_START_SCHEMA) },
@@ -262,6 +265,14 @@ UserSettingsPatchDensity = USER_SETTINGS_PATCH_DENSITY_SCHEMA {
 pub static USER_SETTINGS_PATCH_DENSITY_SCHEMA: Schema = Schema::Values(&[Literal::Text("compact"), Literal::Text("comfortable")]);
 
 wire_values!(
+UserSettingsPatchItemSize = USER_SETTINGS_PATCH_ITEM_SIZE_SCHEMA {
+    Smallest = "smallest",
+    Small = "small",
+});
+
+pub static USER_SETTINGS_PATCH_ITEM_SIZE_SCHEMA: Schema = Schema::Values(&[Literal::Text("smallest"), Literal::Text("small")]);
+
+wire_values!(
 UserSettingsPatchMouseSelection = USER_SETTINGS_PATCH_MOUSE_SELECTION_SCHEMA {
     TotalCommander = "totalCommander",
     Standard = "standard",
@@ -361,6 +372,7 @@ pub struct UserSettingsDto {
     pub layout: UserSettingsLayout,
     pub input: UserSettingsInput,
     pub density: UserSettingsDensity,
+    pub item_size: UserSettingsItemSize,
     pub mouse_selection: UserSettingsMouseSelection,
     pub right_button: UserSettingsRightButton,
     pub new_tab_start: UserSettingsNewTabStart,
@@ -385,6 +397,7 @@ wire_object!(UserSettingsDto = USER_SETTINGS_SCHEMA, [], {
     required layout "layout",
     required input "input",
     required density "density",
+    required item_size "itemSize",
     required mouse_selection "mouseSelection",
     required right_button "rightButton",
     required new_tab_start "newTabStart",
@@ -409,6 +422,7 @@ pub static USER_SETTINGS_SCHEMA: Schema = Schema::Object { others: OtherFields::
     Field { name: "layout", required: true, schema: &USER_SETTINGS_LAYOUT_SCHEMA },
     Field { name: "input", required: true, schema: &USER_SETTINGS_INPUT_SCHEMA },
     Field { name: "density", required: true, schema: &USER_SETTINGS_DENSITY_SCHEMA },
+    Field { name: "itemSize", required: true, schema: &USER_SETTINGS_ITEM_SIZE_SCHEMA },
     Field { name: "mouseSelection", required: true, schema: &USER_SETTINGS_MOUSE_SELECTION_SCHEMA },
     Field { name: "rightButton", required: true, schema: &USER_SETTINGS_RIGHT_BUTTON_SCHEMA },
     Field { name: "newTabStart", required: true, schema: &USER_SETTINGS_NEW_TAB_START_SCHEMA },
@@ -518,6 +532,14 @@ UserSettingsDensity = USER_SETTINGS_DENSITY_SCHEMA {
 pub static USER_SETTINGS_DENSITY_SCHEMA: Schema = Schema::Values(&[Literal::Text("compact"), Literal::Text("comfortable")]);
 
 wire_values!(
+UserSettingsItemSize = USER_SETTINGS_ITEM_SIZE_SCHEMA {
+    Smallest = "smallest",
+    Small = "small",
+});
+
+pub static USER_SETTINGS_ITEM_SIZE_SCHEMA: Schema = Schema::Values(&[Literal::Text("smallest"), Literal::Text("small")]);
+
+wire_values!(
 UserSettingsMouseSelection = USER_SETTINGS_MOUSE_SELECTION_SCHEMA {
     TotalCommander = "totalCommander",
     Standard = "standard",
@@ -584,6 +606,7 @@ pub struct UserSettingsSetDto {
     pub layout: Option<UserSettingsSetLayout>,
     pub input: Option<UserSettingsSetInput>,
     pub density: Option<UserSettingsSetDensity>,
+    pub item_size: Option<UserSettingsSetItemSize>,
     pub mouse_selection: Option<UserSettingsSetMouseSelection>,
     pub right_button: Option<UserSettingsSetRightButton>,
     pub new_tab_start: Option<UserSettingsSetNewTabStart>,
@@ -608,6 +631,7 @@ wire_object!(UserSettingsSetDto = USER_SETTINGS_SET_SCHEMA, [], {
     optional layout "layout",
     optional input "input",
     optional density "density",
+    optional item_size "itemSize",
     optional mouse_selection "mouseSelection",
     optional right_button "rightButton",
     optional new_tab_start "newTabStart",
@@ -632,6 +656,7 @@ pub static USER_SETTINGS_SET_SCHEMA: Schema = Schema::Object { others: OtherFiel
     Field { name: "layout", required: false, schema: &USER_SETTINGS_SET_LAYOUT_SCHEMA },
     Field { name: "input", required: false, schema: &USER_SETTINGS_SET_INPUT_SCHEMA },
     Field { name: "density", required: false, schema: &USER_SETTINGS_SET_DENSITY_SCHEMA },
+    Field { name: "itemSize", required: false, schema: &USER_SETTINGS_SET_ITEM_SIZE_SCHEMA },
     Field { name: "mouseSelection", required: false, schema: &USER_SETTINGS_SET_MOUSE_SELECTION_SCHEMA },
     Field { name: "rightButton", required: false, schema: &USER_SETTINGS_SET_RIGHT_BUTTON_SCHEMA },
     Field { name: "newTabStart", required: false, schema: &USER_SETTINGS_SET_NEW_TAB_START_SCHEMA },
@@ -739,6 +764,14 @@ UserSettingsSetDensity = USER_SETTINGS_SET_DENSITY_SCHEMA {
 });
 
 pub static USER_SETTINGS_SET_DENSITY_SCHEMA: Schema = Schema::Values(&[Literal::Text("compact"), Literal::Text("comfortable")]);
+
+wire_values!(
+UserSettingsSetItemSize = USER_SETTINGS_SET_ITEM_SIZE_SCHEMA {
+    Smallest = "smallest",
+    Small = "small",
+});
+
+pub static USER_SETTINGS_SET_ITEM_SIZE_SCHEMA: Schema = Schema::Values(&[Literal::Text("smallest"), Literal::Text("small")]);
 
 wire_values!(
 UserSettingsSetMouseSelection = USER_SETTINGS_SET_MOUSE_SELECTION_SCHEMA {

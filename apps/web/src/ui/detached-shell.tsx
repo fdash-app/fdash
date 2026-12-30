@@ -161,6 +161,7 @@ export function DetachedShell(props: DetachedShellProps) {
       input={shape.input}
       theme={settings.theme}
       density={settings.density}
+      itemSize={settings.itemSize}
       className="overscroll-none"
     >
       <FrameDeskProvider value={desk}>

@@ -77,6 +77,7 @@ export function AppShell({ reloadSuggested, onReload, onReloadAnyway, ...inputs 
       input={shape.input}
       theme={settings.theme}
       density={settings.density}
+      itemSize={settings.itemSize}
       className="overscroll-none"
     >
       <FrameDeskProvider value={desk}>

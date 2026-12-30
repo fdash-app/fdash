@@ -88,11 +88,17 @@ shadcn/ui style, all in `ui-kit`.
 - **Columns of the details list** have whole widths that stand in web-core `listColumns` (`listing/list-columns.ts`),
   which also says which of them stand in a list of a given width; ui-kit `FileList` gets it as `columnsAt` and draws its
   rows again only when the columns change (`useByWidth`, `use-width.ts`).
+- **Size of items** (the setting `itemSize`, `smallest` or `small`): `data-item-size` on `UiRoot`. It changes only the
+  details list with a mouse: `small`, the default, has rows of 28 px and text of 14 px; `smallest` rows of 18 px and text
+  of 13 px, the icon 16 px in both. With a finger, in the two-line rows and everywhere else (menus, header, path row,
+  dialogs, tables of records) nothing changes. A further step is an entry of `FINE_METRICS` (`density.ts`), a rule of
+  `theme.css` and a choice of the setting.
 - **Runtime values** are custom properties set inline (`style={{ "--pull": ... }}`, the list's
   `--row-top` and `--list-height`) and read by classes; inline styles set nothing else (the
   allow-list is empty).
 - **Primitives** (`ui-kit`, props in, events out): `UiRoot` (sets `data-input`, `data-density`
-  and `data-theme`, hosts overlay portals; `useInputDensity` and `useDensity` stay inside ui-kit), `Button` (`default`,
+  `data-item-size` and `data-theme`, hosts overlay portals; `useInputDensity`, `useDensity` and `useItemSize` stay
+  inside ui-kit), `Button` (`default`,
   `primary`, `danger`, `ghost`; sizes `md`, `sm`, `icon`, `bar`, `item`; `asChild`), `IconButton`
   (label required; tooltip on hover or a held touch), `EmbeddedButton` (an icon button inside a
   host marked `EMBEDDED_HOST`, a tab or a job tile: a fixed footprint of the icon and a small gap,

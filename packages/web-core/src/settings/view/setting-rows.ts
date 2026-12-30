@@ -143,7 +143,7 @@ function section(
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   section("appearance", "colours", [fieldRow("theme")]),
   section("appearance", "formats", [fieldRow("dateFormat"), fieldRow("sizeFormat")]),
-  section("files", "lists", []),
+  section("files", "lists", [fieldRow("itemSize")]),
   section("files", "newTabs", [HOME_FOLDER, DEFAULT_SORT, fieldRow("showHidden"), fieldRow("newTabStart")]),
   section("files", "transfers", [CONFLICT_POLICY, fieldRow("touchDrop")]),
   section("input", "window", [fieldRow("layout"), fieldRow("input")]),

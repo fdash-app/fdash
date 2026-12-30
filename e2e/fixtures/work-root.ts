@@ -48,6 +48,7 @@ const DEFAULT_SETTINGS = {
   theme: "system",
   dateFormat: "locale",
   sizeFormat: "binary",
+  itemSize: "small",
   keymap: {},
   defaultConflictPolicy: "ask",
   newTabLocation: "home",

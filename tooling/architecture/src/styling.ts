@@ -32,11 +32,11 @@ const BLOCK_AT_RULES: Readonly<Record<string, RegExp>> = {
 /** A rule for selected text on every element makes a browser that inherits it take seconds for a long text: only where none does. */
 const EVERY_SELECTION = { selector: "::selection", within: "@supports not selector(::search-text)" };
 /**
- * Element and attribute selectors the theme may style: the page base with the selected text, and the input, density and
+ * Element and attribute selectors the theme may style: the page base with the selected text, and the input, density, item size and
  * theme switches set by `UiRoot` (alone or combined, e.g. coarse input with comfortable density).
  */
 const THEME_SELECTOR =
-  /^(html|body|#root|:root|html::selection|(\[data-(input|density|theme)(="[a-z]+")?\])+)$/;
+  /^(html|body|#root|:root|html::selection|(\[data-(input|density|item-size|theme)(="[a-z]+")?\])+)$/;
 
 /** Violations of the theme rules in the text of `theme.css` (empty when it complies). */
 export function themeCssViolations(css: string): string[] {

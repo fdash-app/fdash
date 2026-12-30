@@ -97,7 +97,14 @@ describe("density tokens", () => {
   const comfortable = { ...compact, ...tokens('[data-input="coarse"][data-density="comfortable"]') };
 
   it("are the numbers of density.ts for fine input and both coarse densities", () => {
-    expect(metricsOf(fine)).toEqual(constants.FINE_METRICS);
+    const smallest = { ...fine, ...tokens('[data-input="fine"][data-item-size="smallest"]') };
+    const itemsOf = (values: Readonly<Record<string, number>>) => ({
+      ...metricsOf(values),
+      rowHeight: values["--fd-item-row-height"],
+    });
+    expect({ small: itemsOf(fine), smallest: itemsOf(smallest) }).toEqual(constants.FINE_METRICS);
+    // The rows of everything else stay: they are those of the small items.
+    expect(metricsOf(fine).rowHeight).toBe(fine["--fd-item-row-height"]);
     expect({ compact: metricsOf(compact), comfortable: metricsOf(comfortable) }).toEqual(
       constants.COARSE_METRICS,
     );
@@ -161,6 +168,7 @@ describe("density tokens", () => {
   });
 
   it("fail when a constant and its token differ", () => {
-    expect(metricsOf({ ...fine, "--fd-row-height": 30 })).not.toEqual(constants.FINE_METRICS);
+    const { small } = constants.FINE_METRICS as Numbers;
+    expect(metricsOf({ ...fine, "--fd-row-height": 30 })).not.toEqual(small);
   });
 });

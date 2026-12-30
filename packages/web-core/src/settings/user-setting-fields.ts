@@ -35,6 +35,11 @@ export const USER_SETTING_FIELDS: readonly SettingField<UserSettingsDto>[] = [
     { value: "compact", textKey: "settings.densityCompact" },
     { value: "comfortable", textKey: "settings.densityComfortable" },
   ]),
+  // The details list with a mouse; a step more is an entry here, in `FINE_METRICS` (ui-kit) and a rule of its theme.
+  user.choice("itemSize", "settings.itemSize", [
+    { value: "smallest", textKey: "settings.itemSizeSmallest" },
+    { value: "small", textKey: "settings.itemSizeSmall" },
+  ]),
   user.choice("mouseSelection", "settings.mouseSelection", [
     { value: "totalCommander", textKey: "settings.mouseMovesCursor" },
     { value: "standard", textKey: "settings.mouseSelects" },

@@ -365,7 +365,7 @@ the specification. A rule visible from outside gets a conformance case.
   name (`bg-header-bg`). A new colour need is a new semantic token, never a palette reference.
   Text tokens keep WCAG AA contrast on their surfaces in both themes
   (`tooling/architecture/src/theme-tokens.test.ts`).
-- Density and theme switch with `data-input="fine"|"coarse"`, `data-density="compact"|"comfortable"`
+- Density, size of items and theme switch with `data-input="fine"|"coarse"`, `data-density="compact"|"comfortable"`, `data-item-size="smallest"|"small"`
   and `data-theme` on `UiRoot`, not with JavaScript conditions on sizes. Touch targets come from
   `--fd-hit-area` (44 px on coarse). Sizes JavaScript needs as numbers live in
   `ui-kit/src/density.ts`, compared with the tokens by a test.

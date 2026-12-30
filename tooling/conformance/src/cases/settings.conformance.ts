@@ -75,6 +75,12 @@ describe("the user's settings of the phone", () => {
     expect((await saved("", { theme: null })).settings.theme).toBe("system");
   });
 
+  it("keep the size of items, which is small unless it was chosen", async () => {
+    expect((await read()).settings.itemSize).toBe("small");
+    expect((await saved("", { itemSize: "smallest" })).settings.itemSize).toBe("smallest");
+    expect((await saved("", { itemSize: null })).settings.itemSize).toBe("small");
+  });
+
   it("keep the choices of editors apart from those of viewers", async () => {
     await saved("", { defaultViewers: { ".log": "text.view" } });
     const chosen = await saved("", { defaultEditors: { ".log": "text.edit" } });

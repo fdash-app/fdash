@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { CornerLeftUp } from "lucide-react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Banner } from "./banner.tsx";
-import { COARSE_METRICS, type Density, FINE_METRICS } from "./density.ts";
+import { COARSE_METRICS, type Density, FINE_METRICS, type ItemSize } from "./density.ts";
 import { FileList, type FileListProps, type FileListRow } from "./file-list.tsx";
 import { FunctionKeyBar } from "./function-key-bar.tsx";
 import { IconButton } from "./icon-button.tsx";
@@ -35,7 +35,9 @@ function row(name: string, overrides: Partial<FileListRow> = {}): FileListRow {
 
 function fileList(
   overrides: Partial<FileListProps> = {},
-  root: { readonly input: InputDensity; readonly density?: Density } = { input: "fine" },
+  root: { readonly input: InputDensity; readonly density?: Density; readonly itemSize?: ItemSize } = {
+    input: "fine",
+  },
 ) {
   const events: string[] = [];
   const props: FileListProps = {
@@ -57,7 +59,12 @@ function fileList(
     ...overrides,
   };
   render(
-    <UiRoot input={root.input} density={root.density ?? "compact"} theme="system">
+    <UiRoot
+      input={root.input}
+      density={root.density ?? "compact"}
+      itemSize={root.itemSize ?? "small"}
+      theme="system"
+    >
       <FileList {...props} />
     </UiRoot>,
   );
@@ -145,10 +152,13 @@ describe("FileList", () => {
     // The second row starts one row height down.
     const height = () => top("b.mkv");
     fileList();
-    expect([height(), top("b.mkv")]).toEqual([`${FINE_METRICS.rowHeight}px`, `${FINE_METRICS.rowHeight}px`]);
+    expect([height(), top("b.mkv")]).toEqual([
+      `${FINE_METRICS.small.rowHeight}px`,
+      `${FINE_METRICS.small.rowHeight}px`,
+    ]);
     cleanup();
     fileList({ variant: "compact" });
-    expect(height()).toBe(`${FINE_METRICS.twoLineRowHeight}px`);
+    expect(height()).toBe(`${FINE_METRICS.small.twoLineRowHeight}px`);
     cleanup();
     fileList({}, { input: "coarse" });
     expect(height()).toBe(`${COARSE_METRICS.compact.rowHeight}px`);
@@ -156,6 +166,18 @@ describe("FileList", () => {
     fileList({ variant: "compact" }, { input: "coarse", density: "comfortable" });
     expect(height()).toBe(`${COARSE_METRICS.comfortable.twoLineRowHeight}px`);
     expect(top("c.mkv")).toBe(`${2 * COARSE_METRICS.comfortable.twoLineRowHeight}px`);
+  });
+
+  it("makes the rows of the details list lower by the size of items, with a mouse only", () => {
+    const second = () => screen.getByRole("option", { name: "b.mkv" }).style.getPropertyValue("--row-top");
+    fileList({}, { input: "fine", itemSize: "smallest" });
+    expect(second()).toBe(`${FINE_METRICS.smallest.rowHeight}px`);
+    cleanup();
+    fileList({ variant: "compact" }, { input: "fine", itemSize: "smallest" });
+    expect(second()).toBe(`${FINE_METRICS.small.twoLineRowHeight}px`);
+    cleanup();
+    fileList({}, { input: "coarse", itemSize: "smallest" });
+    expect(second()).toBe(`${COARSE_METRICS.compact.rowHeight}px`);
   });
 
   const AUDIO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9 18V5"/></svg>';

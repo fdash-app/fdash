@@ -1,7 +1,7 @@
 import { createContext, type ReactNode, type Ref, useCallback, useContext, useState } from "react";
 import { useBrowserMenuGuard } from "./browser-menu-guard.ts";
 import { cn } from "./cn.ts";
-import type { Density } from "./density.ts";
+import type { Density, ItemSize } from "./density.ts";
 import { DragCursorContext, useDragCursorState } from "./drag-cursor.ts";
 import { HeldEnterContext, useHeldEnterWatch } from "./held-enter.ts";
 import { usePressMarks } from "./press-marks.ts";
@@ -15,6 +15,7 @@ export type ThemeChoice = "light" | "dark" | "system";
 interface UiRootContext {
   readonly input: InputDensity;
   readonly density: Density;
+  readonly itemSize: ItemSize;
   readonly theme: ThemeChoice;
   /** Where dialogs, sheets and menus are portalled, so they inherit the density and theme. */
   readonly container: HTMLElement | null;
@@ -23,6 +24,7 @@ interface UiRootContext {
 const Context = createContext<UiRootContext>({
   input: "fine",
   density: "compact",
+  itemSize: "small",
   theme: "system",
   container: null,
 });
@@ -32,6 +34,8 @@ export interface UiRootProps {
   readonly theme: ThemeChoice;
   /** Room the touch UI takes (coarse input only; fine input is always the compact desktop). */
   readonly density?: Density;
+  /** The size of items in the details lists (fine input only). */
+  readonly itemSize?: ItemSize;
   readonly className?: string;
   readonly children: ReactNode;
   /** The root element, for example to measure the available width (layout policy, brief 11.3). */
@@ -39,7 +43,7 @@ export interface UiRootProps {
 }
 
 /**
- * The root of the UI: sets `data-input`, `data-density` and `data-theme`, which switch the size and
+ * The root of the UI: sets `data-input`, `data-density`, `data-item-size` and `data-theme`, which switch the size and
  * colour tokens of `theme.css`, and hosts the portals of overlays so they get the same tokens.
  * Keeps the browser's own context menu away where fdash's right button works (`browser-menu-guard.ts`)
  * and marks the pressed control for its press veil (`press-marks.ts`), and tells a held Enter from new presses for the dialogs (`held-enter.ts`). Keeps a selection in
@@ -47,7 +51,8 @@ export interface UiRootProps {
  * (`useDragCursor`) it holds `data-drag-cursor`, which gives the whole app that cursor, controls
  * with their own cursor and overlays included.
  */
-export function UiRoot({ input, theme, density = "compact", className, children, ref }: UiRootProps) {
+export function UiRoot(props: UiRootProps) {
+  const { input, theme, density = "compact", itemSize = "small", className, children, ref } = props;
   const [container, setContainer] = useState<HTMLElement | null>(null);
   const setRef = useCallback(
     (element: HTMLDivElement | null) => {
@@ -69,6 +74,7 @@ export function UiRoot({ input, theme, density = "compact", className, children,
       data-testid="ui-root"
       data-input={input}
       data-density={density}
+      data-item-size={itemSize}
       {...(theme === "system" ? {} : { "data-theme": theme })}
       {...(dragCursor.shown === null ? {} : { "data-drag-cursor": dragCursor.shown })}
       className={cn(
@@ -82,7 +88,9 @@ export function UiRoot({ input, theme, density = "compact", className, children,
     >
       <DragCursorContext.Provider value={dragCursor.set}>
         <HeldEnterContext.Provider value={isHeldEnter}>
-          <Context.Provider value={{ input, density, theme, container }}>{children}</Context.Provider>
+          <Context.Provider value={{ input, density, itemSize, theme, container }}>
+            {children}
+          </Context.Provider>
         </HeldEnterContext.Provider>
       </DragCursorContext.Provider>
     </div>
@@ -97,6 +105,11 @@ export function useInputDensity(): InputDensity {
 /** The density of the nearest `UiRoot` ("compact" without one). */
 export function useDensity(): Density {
   return useContext(Context).density;
+}
+
+/** The size of items of the nearest `UiRoot` ("small" without one). */
+export function useItemSize(): ItemSize {
+  return useContext(Context).itemSize;
 }
 
 /** The theme of the nearest `UiRoot` ("system" without one). */

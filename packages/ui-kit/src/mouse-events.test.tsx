@@ -14,7 +14,7 @@ import { UiRoot } from "./ui-root.tsx";
 
 afterEach(cleanup);
 
-const ROW = FINE_METRICS.rowHeight;
+const ROW = FINE_METRICS.small.rowHeight;
 
 function renderList(events: ListPointerEvent[]) {
   const rows = ["a", "b", "c"].map((name) => ({
