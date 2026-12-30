@@ -42,6 +42,7 @@ export function testModuleHost(
       discard: () => Promise.resolve(),
     },
     pickFolder: parts.pickFolder ?? (() => Promise.resolve(null)),
+    editFile: parts.editFile ?? (() => undefined),
     isWritable: parts.isWritable ?? (() => true),
     upload: parts.upload ?? (() => Promise.resolve(true)),
   };

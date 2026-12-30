@@ -270,5 +270,9 @@ export async function enablePlugins(request: APIRequestContext): Promise<void> {
 }
 
 /** For the specs of editors, before they open the app. */
+/** Switches the built-in text editor off for one test, which enables it again as it does every plugin. */
+export const disableBuiltinEditor = (request: APIRequestContext): Promise<void> =>
+  switchPlugin(request, "text-editor", "disable");
+
 export const enableEditor = (request: APIRequestContext): Promise<void> =>
   switchPlugin(request, EDITOR_PLUGIN, "enable");

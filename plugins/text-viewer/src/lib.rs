@@ -1,6 +1,5 @@
 //! The text viewer: one screen, which shows a text file of any size.
 mod viewer;
-mod words;
 
 #[cfg(test)]
 mod tests;

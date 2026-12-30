@@ -1,4 +1,11 @@
-//! The text editor, so far its command "New text file": it asks for a name and makes an empty file of it.
+//! The text editor: the screen that edits a text, and "New text file", which asks for a name and makes an empty file of it.
+mod editor;
+
+#[cfg(test)]
+mod tests;
+
+use fdash_plugin_sdk::screen::run;
+use fdash_plugin_sdk::screens::{ScreenRequest, Screens};
 
 use fdash_plugin_sdk::commands::{Action, CommandRequest, Commands, FormRequest};
 use fdash_plugin_sdk::types::{
@@ -45,7 +52,7 @@ fn new_file(mut folder: VfsPath, name: String) -> Plan {
 }
 
 impl fdash_plugin_sdk::Plugin for Plugin {
-    const REQUIRES: &'static [&'static str] = &["commands", "forms"];
+    const REQUIRES: &'static [&'static str] = &["commands", "forms", "screens", "files.read"];
 }
 
 impl Commands for Plugin {
@@ -70,4 +77,10 @@ impl Commands for Plugin {
     }
 }
 
-fdash_plugin_sdk::export!(Plugin: commands);
+impl Screens for Plugin {
+    async fn run(call: CallInfo, request: ScreenRequest) -> Result<(), PluginError> {
+        run::<editor::TextEditor>(call, request).await
+    }
+}
+
+fdash_plugin_sdk::export!(Plugin: commands, screens);

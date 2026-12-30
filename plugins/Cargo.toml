@@ -29,6 +29,7 @@ crc32fast = { version = "1.5.0", default-features = false }
 fast_image_resize = { version = "6.2.0", default-features = false, features = ["std"] }
 fdash-plugin-parts = { path = "../tooling/rust-plugins/parts" }
 fdash-plugin-sdk = { path = "../packages/fdash-plugin-sdk" }
+fdash-text-parts = { path = "text-viewer/parts" }
 fdash-zip-format = { path = "archive-zip/format" }
 flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
 libwebp-sys = { version = "0.14.5", default-features = false }

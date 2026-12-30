@@ -157,6 +157,11 @@ switched off or removed without touching the rest (AGENTS.md "Features are modul
   `undoOutcome`: the total only when each step answers a whole step of the job) (`jobDetail`). That a job is called "Undo: ..." or
   "Redo: ..." is core (web-core `jobUndoKind`), as `JobDto.undoes` is, and so is Cancel on the row of an interrupted job,
   which makes it one that ended and can be undone.
+- Unsaved changes (`unsaved-changes`, ADR-0061): web-core `modules/unsaved-changes/` holds the list kept up to date by
+  the event `changedFile.changed` (`withChangedFile`, `listedChanges`) and the command `changes.unsaved`, in the app menu
+  only while there are some; apps/web `modules/unsaved-changes/` holds `UnsavedRuntime` (reads `GET /changed-files`,
+  again after a `resync`; Open runs `host.editFile`, Discard asks first) and the dialog. Keeping, saving and what a tab
+  says of its own changes are core.
 - Folder download (`folder-download`, ADR-0033): contracts `modules/folder-download/` declares
   the default format (`FOLDER_DOWNLOAD_DATA`, a `document` `{ defaultFormat }`, schema version 1);
   web-core `modules/folder-download/` holds `downloadFormats` (the enabled plugins' download roles,

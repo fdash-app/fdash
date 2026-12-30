@@ -54,7 +54,7 @@ test("Open with offers both viewers of a log in a sheet and opens the choice", a
   await app.single.longPressRow("app.log");
   await app.single.action(MORE);
   await app.menus.choose(MORE, "Open with…");
-  await app.viewers.expectChoices("app.log", ["Log viewer", "Text viewer", "Download"]);
+  await app.viewers.expectChoices("app.log", ["Log viewer", "Text viewer", "Text editor", "Download"]);
   await app.viewers.choose("app.log", "Text viewer");
   await app.viewers.expectOpen("app.log", "Text viewer");
   await expect(app.viewers.textOf("app.log")).toContainText("2026-12-21 ready");

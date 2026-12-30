@@ -1404,3 +1404,6 @@ Significant decisions get an ADR in `adr/` instead.
 - 2026-12-30: A save brings the digest of the text that the page shows, and the core writes nothing when what it keeps gives another one. Reason: a mistake in the numbers of steps once wrote a letter twice and reported it as saved.
 - 2026-12-30: A tab with something typed that fdash could not keep does not go to a window of its own. Reason: the other window gets only what the core has, and the question of a closing window comes too late for it.
 - 2026-12-30: A discard of what another view typed names the last step that was seen. Reason: the claim says who has the text, not that nothing was typed since.
+- 2026-12-30: "Unsaved changes" is a feature module (`unsaved-changes`). Reason: fdash is a working file manager without the list; the core keeps the changes, and each tab and file says of its own
+- 2026-12-30: F4 on a file whose content is of a type that no editor opens asks with the editors of its name. Reason: the question offered viewers only, and the editor says itself what it cannot read
+- 2026-12-30: The find and line rows of the text viewer and the text editor are one crate, `plugins/text-viewer/parts`. Reason: they are the same thing; the SDK has no use for them yet

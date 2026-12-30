@@ -1,0 +1,13 @@
+[package]
+name = "fdash-text-parts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+fdash-plugin-sdk.workspace = true
+serde.workspace = true
+
+[lints]
+workspace = true

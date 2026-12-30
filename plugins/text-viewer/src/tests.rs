@@ -4,7 +4,7 @@ use fdash_plugin_sdk::screen::testing::{Opened, Options, Room, file, open_screen
 use serde_json::{Value, json};
 
 use crate::viewer::TextViewer;
-use crate::words;
+use fdash_text_parts::words;
 
 const SHORTCUTS: [&str; 7] = [
     "find",

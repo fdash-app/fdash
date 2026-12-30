@@ -1,12 +1,12 @@
 //! Shows a text file of any size. fdash reads, draws and searches it; this says what stands around it.
 use fdash_plugin_sdk::screen::{
-    Area, Bar, Cx, FieldKind, Icon, Menu, OpenScreenFile, Result, Screen, Show, State, TextSearch,
-    TextView, Tone, Work, text_view,
+    Area, Cx, Icon, Menu, OpenScreenFile, Result, Screen, Show, State, TextSearch, TextView, Tone,
+    Work, text_view,
 };
 use fdash_plugin_sdk::{ReadAs, Text, encoding_name, encodings, open_text};
 use serde::{Deserialize, Serialize};
 
-use crate::words;
+use fdash_text_parts::{Outcome, Row, find_row, found, line_row, words};
 
 pub struct TextViewer {
     file: OpenScreenFile,
@@ -65,14 +65,6 @@ struct Saved {
     follow: State<bool>,
     #[serde(default)]
     encoding: State<ReadAs>,
-}
-
-/// The row that is open under the header.
-#[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-enum Row {
-    Find,
-    Line,
 }
 
 impl Screen for TextViewer {
@@ -189,113 +181,34 @@ impl TextViewer {
     }
 
     fn find_row(&self, ui: &mut Area<Self>) {
-        ui.panel("Find", |ui| {
-            ui.bar(|bar| {
-                bar.key("find")
-                    .text_field("Find")
-                    .bind(&self.saved.find)
-                    .kind(FieldKind::Search)
-                    .shortcut("find")
-                    .does(self.view.find_next())
-                    .repeats();
-                bar.menu(self.steps());
-                self.outcome(bar, self.found(), self.is_searching());
-            });
-            self.outcome_below(ui, self.found(), self.is_searching());
-        })
-        .on_close(Self::close_row);
-    }
-
-    fn steps(&self) -> Menu<'_, Self> {
-        Self::menu(|menu| {
-            menu.button("↑")
-                .does(self.view.find_previous())
-                .repeats()
-                .name("Previous")
-                .show(Show::Always)
-                .shortcut("previous");
-            menu.button("↓")
-                .does(self.view.find_next())
-                .repeats()
-                .name("Next")
-                .show(Show::Always);
-            menu.checkbox("Match case")
-                .bind(&self.saved.match_case)
-                .shortcut("matchCase");
-        })
-    }
-
-    /// What came of a row, in its bar where there is room.
-    fn outcome(&self, bar: &mut Bar<Self>, said: String, goes_on: bool) {
-        bar.by_room(
-            |bar| {
-                bar.text(said).announce();
-                if goes_on {
-                    bar.button("Stop").does(self.view.stop_search());
-                }
-            },
-            |_| {},
+        let view = &self.view;
+        let stop = || view.stop_search();
+        let outcome = Outcome {
+            said: found(view.search()),
+            goes_on: matches!(view.search(), Some(TextSearch::Searching { .. })),
+            stop: Some(&stop),
+            close: Self::close_row,
+        };
+        let (next, previous) = (|| view.find_next(), || view.find_previous());
+        find_row(
+            ui,
+            &self.saved.find,
+            &self.saved.match_case,
+            next,
+            previous,
+            outcome,
         );
-    }
-
-    /// Else on a line of its own, which is always there, so that the text does not jump.
-    fn outcome_below(&self, ui: &mut Area<Self>, said: String, goes_on: bool) {
-        ui.by_room(
-            |_| {},
-            |ui| {
-                ui.line(|line| {
-                    line.text(said).announce();
-                    if goes_on {
-                        line.button("Stop").does(self.view.stop_search());
-                    }
-                });
-            },
-        );
-    }
-
-    fn is_searching(&self) -> bool {
-        matches!(self.view.search(), Some(TextSearch::Searching { .. }))
-    }
-
-    fn found(&self) -> String {
-        match self.view.search() {
-            None => String::new(),
-            Some(TextSearch::Waiting) => "Press Enter to search".into(),
-            Some(TextSearch::Searching { percent }) => words::doing("Searching", percent),
-            Some(TextSearch::Found {
-                number: Some(number),
-                count: Some(count),
-                ..
-            }) => format!("{} of {}", words::count(number), words::count(count)),
-            Some(TextSearch::Found {
-                count: Some(count), ..
-            }) => format!("{} found", words::count(count)),
-            Some(TextSearch::Found {
-                is_uncounted: true, ..
-            }) => "Found, not counted".into(),
-            Some(TextSearch::Found { percent, .. }) => {
-                percent.map_or("Found".into(), |_| words::doing("Counting", percent))
-            }
-            Some(TextSearch::NotFound) => "Not found".into(),
-            Some(TextSearch::Stopped) => "Stopped".into(),
-            Some(TextSearch::Failed { reason }) => format!("Could not search: {reason}"),
-        }
     }
 
     fn line_row(&self, ui: &mut Area<Self>) {
-        ui.panel("Go to line", |ui| {
-            ui.bar(|bar| {
-                bar.key("line")
-                    .text_field("Go to line")
-                    .bind(&self.saved.line)
-                    .shortcut("line")
-                    .on_submit(Self::go);
-                bar.button("Go").on_press(Self::go);
-                self.outcome(bar, self.came(), self.view.counting().is_some());
-            });
-            self.outcome_below(ui, self.came(), self.view.counting().is_some());
-        })
-        .on_close(Self::close_row);
+        let stop = || self.view.stop_search();
+        let outcome = Outcome {
+            said: self.came(),
+            goes_on: self.view.counting().is_some(),
+            stop: Some(&stop),
+            close: Self::close_row,
+        };
+        line_row(ui, &self.saved.line, Self::go, outcome);
     }
 
     /// What came of going to a line.

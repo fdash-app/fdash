@@ -50,7 +50,7 @@ test("a file named as a text that no viewer opens asks, over the folder it is in
   await app.single.expectFolder("texts");
   const probe = await app.traffic.answerProbe("video");
   await app.single.tapRow("hello.txt");
-  await app.viewers.expectChoices("hello.txt", ["Download"]);
+  await app.viewers.expectChoices("hello.txt", ["Text editor", "Download"]);
   await probe.restore();
   await app.viewers.expectClosed("hello.txt");
 });

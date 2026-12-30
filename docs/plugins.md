@@ -1696,6 +1696,10 @@ same file types, extensions and MIME types (since plugin API 0.7.2). A page cann
 - In a viewer's tab the editor takes the viewer's place, at the place of the file that the user had in its text; you do nothing for it.
   There F3 shows the viewer, and F4 goes back to the list.
 - What the user edits in it is [`ui.textEdit`](#texts-to-edit). fdash keeps it and saves it; your screen says what stands around it.
+- When the content of a file is of a type that no editor opens (a picture named `.txt`), F4 opens nothing by itself: "Open with…"
+  then lists the editors of the name, and yours says what it finds.
+- fdash itself lists the files with unsaved changes ("Unsaved changes" in the app menu); Open there is F4 on the file.
+- The built-in [`text-editor`](../plugins/text-editor) is such a screen, in Rust.
 
 ### Held keys
 

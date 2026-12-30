@@ -8,6 +8,8 @@ import {
   type Platform,
   type Row,
   type TabState,
+  type ViewerControls,
+  viewedName,
 } from "@fdash-app/web-core";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -80,6 +82,7 @@ interface ShellServices {
   readonly plugins: ModuleHost["plugins"];
   readonly download: ModuleHost["download"];
   readonly pickFolder: ModuleHost["pickFolder"];
+  readonly editFile: ModuleHost["editFile"];
   readonly isWritable: ModuleHost["isWritable"];
   readonly upload: ModuleHost["upload"];
 }
@@ -167,6 +170,7 @@ export function useModules(
       download: (url) => services.current?.download(url),
       sharedFiles: platform.sharedFiles,
       pickFolder: (request) => services.current?.pickFolder(request) ?? Promise.resolve(null),
+      editFile: (path) => services.current?.editFile(path),
       isWritable: (path) => services.current?.isWritable(path) ?? false,
       upload: (dir, files) => services.current?.upload(dir, files) ?? Promise.resolve(false),
     };
@@ -270,6 +274,8 @@ export interface ModuleShell {
   /** The folder picker (`useFolderPicker`). */
   readonly picker: { readonly pick: ModuleHost["pickFolder"] };
   readonly isWritable: ModuleHost["isWritable"];
+  /** The viewers and editors (`useViewers`). */
+  readonly viewers: { readonly controls: Pick<ViewerControls, "view"> };
   /** The core's upload path (`useFileActions`). */
   readonly files: { readonly upload: ModuleHost["upload"] };
 }
@@ -277,7 +283,7 @@ export interface ModuleShell {
 /** Binds the shell's services to the modules and registers their commands while the shell runs. */
 export function useModuleShell(modules: Modules, shell: ModuleShell): void {
   const { rowsRef, focusList, run, registry, context, notify, plugins, download } = shell;
-  const { picker, isWritable, files } = shell;
+  const { picker, isWritable, files, viewers } = shell;
   modules.services.current = {
     run,
     focusList,
@@ -293,6 +299,7 @@ export function useModuleShell(modules: Modules, shell: ModuleShell): void {
     download,
     pickFolder: picker.pick,
     isWritable,
+    editFile: (path) => viewers.controls.view({ path, name: viewedName({ path }) }, "editors"),
     upload: files.upload,
   };
   useEffect(() => {

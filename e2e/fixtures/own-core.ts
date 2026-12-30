@@ -1,9 +1,11 @@
 import { join } from "node:path";
+import { expect } from "@playwright/test";
 import { type CoreInstance, launch } from "../../tooling/bench/src/core-target.ts";
 import { freePort } from "../../tooling/bench/src/free-port.ts";
 import { removePath } from "../../tooling/dev/src/remove-path.ts";
 import { repositoryServer } from "../../tooling/dev/src/repository-core.ts";
 import { buildEditorPlugin, buildScreensPlugin } from "../../tooling/sample-screens/build.mjs";
+import { startedWith, stillRunning } from "./desktop-processes.ts";
 import { RUN, WORK_ROOT } from "./run-folders.ts";
 
 const CONFIG = join(RUN, "own-core");
@@ -38,6 +40,15 @@ export class OwnCore {
     const extraEnv = { ...env, FDASH_WEB_DIR: "apps/web/dist", FDASH_LOG_LEVEL: "warn" };
     const { instance } = await launch({ ...spec, extraEnv }, CONFIG, [{ id: "work", dir: WORK_ROOT }]);
     this.#running = instance;
+  }
+
+  /** Ends the process that runs a plugin of this core, as a crash does. */
+  async killPlugin(id: string): Promise<void> {
+    const running = this.#running?.pid;
+    const hosts = running === undefined ? [] : startedWith(running, `--fdash-plugin=${id}`);
+    if (hosts.length === 0) throw new Error(`No process runs the plugin ${id}`);
+    for (const pid of hosts) process.kill(pid, "SIGKILL");
+    await expect.poll(() => stillRunning(hosts)).toEqual([]);
   }
 
   /** Ends it at once, as a loss of power does. */

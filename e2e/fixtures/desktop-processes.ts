@@ -57,6 +57,25 @@ export function programsStartedBy(pid: number): string[] {
   return [...new Set(programs)].filter((program) => !program.endsWith("\\conhost.exe"));
 }
 
+/** What `pid` was started with, empty when it has ended meanwhile. */
+function commandLineOf(pid: number): string {
+  if (process.platform !== "win32") {
+    try {
+      return readFileSync(`/proc/${pid}/cmdline`, "utf8");
+    } catch {
+      return "";
+    }
+  }
+  return powershell(`(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CommandLine`);
+}
+
+/** Those that `pid` has started, directly or not, with `argument` among their arguments. */
+export function startedWith(pid: number, argument: string): number[] {
+  return processTree(pid)
+    .slice(1)
+    .filter((each) => commandLineOf(each).includes(argument));
+}
+
 /** Which of `pids` still run. */
 export function stillRunning(pids: readonly number[]): number[] {
   const running = new Set(allProcesses().map(({ pid }) => pid));

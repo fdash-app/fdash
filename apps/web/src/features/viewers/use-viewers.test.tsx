@@ -186,6 +186,26 @@ describe("useViewers with editors", () => {
     );
   });
 
+  it("offers the editors of the name when the content is of a type that none of them opens", async () => {
+    const all = [typesPlugin, imageViewer, ...plugins];
+    const { hook, shown } = setup({}, all, async () => ({
+      ok: true,
+      value: { items: [{ contentType: "image" }] },
+    }));
+    // Named as a log, a picture inside: the question, not an editor by itself.
+    await waitFor(async () => {
+      await act(async () => hook.result.current.controls.view(PHOTO, "editors"));
+      expect(hook.result.current.question?.matches.viewers.map((each) => each.id)).toContain("images.view");
+    });
+    expect(hook.result.current.question?.editors.viewers.map((each) => each.id)).toEqual([
+      "alpha.edit",
+      "beta.edit",
+    ]);
+    expect(shown()).toBeUndefined();
+    // Edit stays offered after the content is known.
+    expect(hook.result.current.controls.count(PHOTO, "editors")).toBe(2);
+  });
+
   it("offers nothing of editing while the plugin with the editor is switched off", () => {
     const off = [...PLUGINS, { ...writer("alpha"), status: "disabled" as const }];
     const { hook } = setup({}, off);

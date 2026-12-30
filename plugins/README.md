@@ -9,13 +9,15 @@ external plugins (brief section 8.3). They may import `@fdash-app/plugin-sdk` on
 | `checksum`     | SHA-256 checksums of the selected files as a report (a command and a task)                   |
 | `renditions`   | Thumbnails and previews of JPEG, PNG and WebP images                                         |
 | `file-types`   | The default file types and their icons (declarative only, no code)                           |
-| `text-editor`  | "New text file": an empty file with the name you give it (ADR-0061)                          |
+| `text-editor`  | The editor of text files up to 256 KiB, a described screen, and "New text file" (ADR-0061)   |
 | `text-viewer`  | The viewer of text files of any size, a described screen (ADR-0060)                          |
 | `image-viewer` | The image viewer (a page)                                                                    |
 | `pdf-viewer`   | The PDF viewer with pdf.js (a page)                                                          |
 
 The others are built with Vite like every plugin (ADR-0035, `docs/plugins.md`): pages from `ui/` into `dist/ui/`; the
 image ships the folders, not packages.
+
+`text-viewer/parts` is a crate of its own: the find and line rows that `text-viewer` and `text-editor` share.
 
 `archive-zip`, `checksum`, `renditions`, `text-editor` and `text-viewer` are written in Rust (ADR-0042) with `packages/fdash-plugin-sdk` and built into the WebAssembly components
 `dist/server.wasm` by `tooling/rust-plugins/build-plugins.mjs`, which `pnpm build` calls. That needs Rust with the target

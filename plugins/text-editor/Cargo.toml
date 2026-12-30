@@ -10,7 +10,12 @@ crate-type = ["cdylib"]
 
 [dependencies]
 fdash-plugin-sdk.workspace = true
+fdash-text-parts.workspace = true
+serde.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+fdash-plugin-sdk = { workspace = true, features = ["testing"] }
 
 [lints]
 workspace = true

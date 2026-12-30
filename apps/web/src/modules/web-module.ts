@@ -79,6 +79,8 @@ export interface ModuleHost {
   readonly sharedFiles: SharedFilesSource;
   /** Opens the folder picker; the chosen folder, `null` when the user cancels. */
   readonly pickFolder: (request: FolderPickerRequest) => Promise<VfsPathDto | null>;
+  /** Opens a file in its editor (web-core `ViewerControls.view`), where its unsaved changes are. */
+  readonly editFile: (path: VfsPathDto) => void;
   /** Whether files may be written into a folder (its root is writable), by the roots known now. */
   readonly isWritable: (path: VfsPathDto) => boolean;
   /**

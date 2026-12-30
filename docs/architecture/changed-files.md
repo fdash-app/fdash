@@ -57,7 +57,8 @@ record, and the end of a save that is noted late counts as a use. `expire_unused
 that nobody ended, then looks at each old record once more under its lock before it goes. A record that is gone never comes back: the store refuses to update it.
 Known: the days are those of the system's clock. One that jumps ahead by more than `keepDays` lets go of what no client shows.
 
-The list of `GET /changed-files` says which of them an open client shows (`inUse`), so a page knows whether a claim it meets belongs to somebody who is there.
+The list of `GET /changed-files` says which of them an open client shows (`inUse`), so a page knows whether a claim it meets belongs to somebody who is there. The web app shows that list itself, in the
+module `unsaved-changes` ([Modules](modules.md)).
 
 **The page.** `ui.textEdit` of any plugin is drawn by fdash, and one `ChangedText` of web-core (`changed-texts/`) stands behind each. It is pure: the core, the time, the logic of the text (`rust/shared/text-edit-web`) and the area it writes to are ports.
 

@@ -1,0 +1,253 @@
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import {
+  deleteEdited,
+  expectKept,
+  expectNothingKept,
+  readEdited,
+  writeEdited,
+} from "./fixtures/edited-files.ts";
+import { OwnCore } from "./fixtures/own-core.ts";
+import { SMOKE_ROOT } from "./fixtures/run-folders.ts";
+import { expect, test } from "./fixtures/test.ts";
+import { FdashApp } from "./pages/fdash-app.ts";
+import { goWithoutQuestion } from "./pages/leaving.ts";
+import { TextEditorPage } from "./pages/text-editor.ts";
+
+/**
+ * The built-in text editor (ADR-0061), in both layouts: what a user types is saved, asked about, kept or said to be lost,
+ * whatever happens to the page, the file or the processes.
+ */
+const FILE = "notes.txt";
+const CHANGED = "Another program changed the file.";
+const ANDROID = "android-chromium";
+
+const isPhone = () => test.info().project.name === ANDROID;
+
+/** Opens a file in the editor: F4 with keys, "Open with…" of the viewer's tab with a finger. */
+async function openEditor(page: Page, folder: string, file: string, at = "/"): Promise<FdashApp> {
+  const app = new FdashApp(page);
+  if (isPhone()) {
+    await app.openSingle(at);
+    await app.single.goTo(folder);
+    await app.single.tapRow(file);
+    await app.single.longPressTab(file);
+    await app.menus.choose(`Tab ${file}`, "Open with…");
+    await app.viewers.choose(file, "Text editor");
+  } else {
+    await app.open(at);
+    await app.left.goTo(folder);
+    await app.left.expectFocused();
+    await app.left.cursorTo(file);
+    await app.left.list.press("F4");
+  }
+  return app;
+}
+
+async function edit(page: Page, content = "one\ntwo\n") {
+  writeEdited(FILE, content);
+  const app = await openEditor(page, "/work/lines", FILE);
+  const text = new TextEditorPage(page, FILE);
+  await text.expectEditable(content);
+  return { app, text };
+}
+
+async function closeTab(app: FdashApp, text: TextEditorPage, saved = false): Promise<void> {
+  if (isPhone()) await app.single.closeTabButton(FILE).tap();
+  else if (saved) await text.screen.closeTab();
+  else await text.closeTab();
+}
+
+const expectFile = (content: string) => expect.poll(() => readEdited(FILE)).toBe(content);
+
+test("what is typed is said to be changed, and Save writes it without the menu", async ({
+  page,
+  request,
+}) => {
+  const { text } = await edit(page);
+  await text.expectSaid("Saved");
+  await text.expectAbout("UTF-8 · LF");
+  await expect(text.save).toBeDisabled();
+  await text.type("X", 0);
+  await text.expectSaid("Changed");
+  await expectKept(request, "Xone\ntwo\n");
+  await text.save.click();
+  await expectFile("Xone\ntwo\n");
+  await text.expectSaid("Saved");
+  await expectNothingKept(request);
+  await text.type("Y");
+  await text.saveNow();
+  await expectFile("XYone\ntwo\n");
+  await text.goToLine(2);
+  await text.expectPlace("2", 1);
+});
+
+test("a tab with unsaved changes asks as it closes, and each answer does what it says", async ({
+  page,
+  request,
+}) => {
+  const { app, text } = await edit(page);
+  await text.type("A", 0);
+  await expectKept(request, "Aone\ntwo\n");
+  await closeTab(app, text);
+  await text.answerClosing("Keep for later");
+  await expect(text.screen.root).toBeHidden();
+
+  await openEditor(page, "/work/lines", FILE);
+  await text.expectNote(/^Here are unsaved changes from .+\./, "Continue", "Discard");
+  await text.answer("Continue");
+  await text.expectEditable("Aone\ntwo\n");
+  await closeTab(app, text);
+  await text.answerClosing("Save");
+  await expectFile("Aone\ntwo\n");
+  await expectNothingKept(request);
+
+  await openEditor(page, "/work/lines", FILE);
+  await text.expectEditable("Aone\ntwo\n");
+  await text.type("B", 0);
+  await closeTab(app, text);
+  await text.answerClosing("Discard");
+  await expect(text.screen.root).toBeHidden();
+  await expectNothingKept(request);
+  expect(readEdited(FILE)).toBe("Aone\ntwo\n");
+});
+
+test("a page that is loaded again goes on with what was typed", async ({ page, request }) => {
+  const { text } = await edit(page);
+  await text.type("w", 0);
+  await expectKept(request, "wone\ntwo\n");
+  await text.type("or");
+  await goWithoutQuestion(page, async () => {
+    await page.reload();
+  });
+  await text.expectEditable("worone\ntwo\n");
+  await text.expectSaid("Changed");
+  await text.saveNow();
+  await expectFile("worone\ntwo\n");
+});
+
+test("a server that is started again has the unsaved text, and saves it", async ({ page }) => {
+  writeEdited(FILE, "one\n");
+  const core = await OwnCore.start();
+  try {
+    await openEditor(page, "/work/lines", FILE, core.origin);
+    const text = new TextEditorPage(page, FILE);
+    await text.expectEditable("one\n");
+    await text.type("a", 0);
+    await text.rest();
+    await core.kill();
+    await core.startAgain();
+    await goWithoutQuestion(page, async () => {
+      await page.reload();
+    });
+    await text.expectEditable("aone\n");
+    await text.saveNow();
+    await expectFile("aone\n");
+  } finally {
+    await core.kill();
+  }
+});
+
+test("the plugin's process is killed while the user types and while a save runs", async ({ page }) => {
+  writeEdited(FILE, "one\n");
+  const core = await OwnCore.start();
+  try {
+    await openEditor(page, "/work/lines", FILE, core.origin);
+    const text = new TextEditorPage(page, FILE);
+    await text.expectEditable("one\n");
+    await text.type("a", 0);
+    await core.killPlugin("text-editor");
+    await text.type("b", 1);
+    await text.expectText("abone\n");
+    await text.expectEditable();
+    await text.expectSaid("Changed");
+    // fdash starts it again; going to a line needs it.
+    await text.expectPluginBack();
+    await text.goToLine(1);
+    await text.expectPlace("1", 1);
+    await text.saveNow();
+    await core.killPlugin("text-editor");
+    // Written or not, the text is there, and the next save writes it.
+    expect(["one\n", "abone\n"]).toContain(readEdited(FILE));
+    await expect
+      .poll(async () => {
+        await text.rest();
+        if (readEdited(FILE) !== "abone\n" && (await text.save.isEnabled())) await text.saveNow();
+        return readEdited(FILE);
+      })
+      .toBe("abone\n");
+    await text.expectText("abone\n");
+  } finally {
+    await core.kill();
+  }
+});
+
+test("another program's change is not overwritten: the user takes it", async ({ page, request }) => {
+  const { text } = await edit(page);
+  await text.type("X", 0);
+  await expectKept(request, "Xone\ntwo\n");
+  writeEdited(FILE, "theirs\n");
+  await text.saveNow();
+  await text.expectNote(CHANGED, "Load the new version", "Keep my text");
+  await text.answer("Load the new version");
+  await text.expectEditable("theirs\n");
+  await expectNothingKept(request);
+});
+
+test("another program's change is not overwritten: the user keeps their text", async ({ page, request }) => {
+  const { text } = await edit(page);
+  await text.type("X", 0);
+  await expectKept(request, "Xone\ntwo\n");
+  writeEdited(FILE, "theirs\n");
+  await text.saveNow();
+  await text.expectNote(CHANGED);
+  await text.answer("Keep my text");
+  expect(readEdited(FILE)).toBe("theirs\n");
+  await text.saveNow();
+  await expectFile("Xone\ntwo\n");
+});
+
+test("a file that is gone is written again by the save", async ({ page, request }) => {
+  const { text } = await edit(page);
+  await text.type("X", 0);
+  await expectKept(request, "Xone\ntwo\n");
+  deleteEdited(FILE);
+  await text.saveNow();
+  await expectFile("Xone\ntwo\n");
+});
+
+test("a file of a read-only root is not written, which is said, and the text is kept", async ({
+  page,
+  request,
+}) => {
+  const file = join(SMOKE_ROOT, "protected.txt");
+  writeFileSync(file, "fixed\n");
+  try {
+    await openEditor(page, "/archive", "protected.txt");
+    const text = new TextEditorPage(page, "protected.txt");
+    await text.expectEditable("fixed\n");
+    await text.type("X", 0);
+    await text.saveNow();
+    await text.expectNote(/^The file was not saved: /);
+    await text.expectText("Xfixed\n");
+    await expectKept(request, "Xfixed\n");
+    expect(readFileSync(file, "utf8")).toBe("fixed\n");
+  } finally {
+    rmSync(file);
+  }
+});
+
+test("a file of 256 KiB is edited, and one byte more is only read", async ({ page }) => {
+  const whole = `${"a".repeat(63)}\n`.repeat(4096);
+  const { app, text } = await edit(page, whole);
+  await text.type("X", 0);
+  await text.saveNow();
+  await expectFile(`X${whole}`);
+  await text.expectSaid("Saved");
+  await closeTab(app, text, true);
+  await openEditor(page, "/work/lines", FILE);
+  await text.expectNote("The file is larger than 256 KiB. It can only be read.");
+  await expect(text.read).toBeVisible();
+  await expect(text.save).toBeDisabled();
+});

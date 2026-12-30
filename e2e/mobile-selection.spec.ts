@@ -36,7 +36,7 @@ function selecting(count: number, size: string): string[] {
     "Copy to clipboard",
     "Cut to clipboard",
     "Rename",
-    "Properties",
+    "Edit",
     "More actions",
   ];
 }

@@ -15,6 +15,8 @@ approved plan is [`docs/brief.md`](docs/brief.md), the progress
 - **Two panels or one:** keyboard-driven dual panels with tabs on wide screens (function keys,
   type to filter, selection with Insert, Space and the mouse), one swipeable panel with a bottom
   bar on phones; the layout follows the window, not the device.
+- **Editing text:** F4 opens a text file of up to 256 KiB in the built-in text editor. What you type is kept until it is
+  saved, also when the page or the server ends, and the app menu lists the files with unsaved changes.
 - **New folder and new text file:** both under "New", the text file by the built-in `text-editor` plugin with
   whatever name you give it.
 - **Jobs in their own processes:** copy, move, delete, rename, upload and folder download run as
@@ -372,7 +374,8 @@ older image. From 1.0 on, every stored format is migrated at startup.
 ## Backups
 
 Everything fdash keeps is in `/config`: `fdash.toml`, `users/` (settings, tab sets, bookmarks),
-`fdash.db` (jobs, plugin key-value data), `plugins/` and `plugin-data/`. Plugin settings marked
+`fdash.db` (jobs, plugin key-value data, the unsaved changes of editors with a copy of the file as it was
+opened), `plugins/` and `plugin-data/`. Plugin settings marked
 secret are stored there in plain text (mode 0600), so protect the backup like a password store.
 
 Stop the container (`docker compose stop fdash`) and copy the folder, or, while it runs, copy the

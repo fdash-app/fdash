@@ -63,5 +63,5 @@ test("opens a file with a wrong extension in the viewer of what it is", async ({
   await app.left.cursorTo("photo.txt");
   await app.left.list.press("Shift+F10");
   await app.menus.choose(FILE_MENU, "Open with…");
-  await app.viewers.expectChoices("photo.txt", ["Image viewer", "Download"]);
+  await app.viewers.expectChoices("photo.txt", ["Image viewer", "Text editor", "Download"]);
 });

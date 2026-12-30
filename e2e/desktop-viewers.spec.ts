@@ -191,7 +191,7 @@ test("Open with lists every viewer of a file; Always use makes the choice the de
   await app.viewers.expectLogPage("app.log", "Log: app.log", "2026-12-21 started");
   // The open viewer switches to another one.
   await app.viewers.switchViewer("app.log");
-  await app.viewers.expectChoices("app.log", ["Log viewer", "Text viewer", "Download"]);
+  await app.viewers.expectChoices("app.log", ["Log viewer", "Text viewer", "Text editor", "Download"]);
   await app.viewers.choose("app.log", "Text viewer");
   await app.viewers.expectOpen("app.log", "Text viewer");
   await app.viewers.close("app.log");

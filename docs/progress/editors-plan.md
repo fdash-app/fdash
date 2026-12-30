@@ -22,7 +22,7 @@ of 0.15.0 and corrected on 2026-12-29. Steps 1 to 3 are built.
 | 3    | 7a  | **The crate `file-changes`**                                                                                              | S    | nothing        | nothing                                                              | yes           |
 | 4    | 7b  | **Changed files in the core** and the save                                                                                | L    | 2, 7a          | nothing                                                              | no            |
 | 5    | 8a  | **The editable text,** a text area, web app and both SDKs (done)                                                          | L    | 7b             | nothing                                                              | no            |
-| 6    | 9   | **The text editor** as a plugin in Rust. **Gate:** the owner's yes to the look, on a computer and on a phone              | M    | 3, 5, 8a       | F4 edits texts up to 256 KiB                                         | with a review |
+| 6    | 9   | **The text editor** as a plugin in Rust (done). **Gate:** the owner's yes to the look, on a computer and on a phone       | M    | 3, 5, 8a       | F4 edits texts up to 256 KiB                                         | with a review |
 | 7    | 9b  | **Replace**                                                                                                               | S    | 9              | replace, replace all                                                 | yes           |
 | any  | 6   | **Trial of typing** into an editable region on the owner's phones. **Gate** for 8b alone                                  | S    | nothing        | nothing                                                              | the page, yes |
 | 8    | 8b  | **The editable region:** up to 2 MiB and 20,000 lines, line numbers, all marks                                            | L    | **6**, 9       | larger texts, line numbers                                           | no            |
@@ -185,6 +185,14 @@ the first steps go to the core at once, not after a second; Shift+Tab leaves the
 - **Smaller model:** no.
 
 ## Step 9: the text editor
+
+**Built.** The row for find and the one for a line are shared with the text viewer (`plugins/text-viewer/parts`), "Unsaved changes"
+is the feature module `unsaved-changes`, and `goToLine` is called `line`, as in the text viewer. The owner's yes to the
+look is still open.
+
+**Measured** (2026-12-30, Chromium on the workstation, debug build of the core, medians; CPU slowed 4 times in brackets):
+a small file opened in 230 ms (384 ms) and was saved, Ctrl+S to "Saved", in 111 ms (280 ms); a file of 256 KiB opened in
+156 ms (831 ms), a typed letter showed its new column after 21 ms (85 ms), and it was saved in 83 ms (262 ms).
 
 **What:** `plugins/text-editor` (Rust) gets its screen, beside the command of step 3. It is modelled on `plugins/text-viewer`.
 

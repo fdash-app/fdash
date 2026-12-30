@@ -199,7 +199,17 @@ name = "fdash-text-editor"
 version = "0.0.0"
 dependencies = [
  "fdash-plugin-sdk",
+ "fdash-text-parts",
+ "serde",
  "serde_json",
+]
+
+[[package]]
+name = "fdash-text-parts"
+version = "0.0.0"
+dependencies = [
+ "fdash-plugin-sdk",
+ "serde",
 ]
 
 [[package]]
@@ -207,6 +217,7 @@ name = "fdash-text-viewer"
 version = "0.0.0"
 dependencies = [
  "fdash-plugin-sdk",
+ "fdash-text-parts",
  "serde",
  "serde_json",
 ]

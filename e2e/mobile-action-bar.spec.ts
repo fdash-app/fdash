@@ -27,7 +27,7 @@ test("moving Refresh to the end puts it into More, survives a reload, and Reset 
   // This screen shows eight icons and More: the marker follows the eighth item that shows.
   await app.actionBarSettings.expectMarkerAfter("While browsing", "Rename");
   await app.actionBarSettings.moveToEnd("While browsing", "Refresh");
-  await app.actionBarSettings.expectMarkerAfter("While browsing", "Delete");
+  await app.actionBarSettings.expectMarkerAfter("While browsing", "Edit");
   await app.actionBarSettings.save();
   await app.settings.close();
 
@@ -54,7 +54,7 @@ test("moving Refresh to the end puts it into More, survives a reload, and Reset 
 
   await app.reload();
   await app.single.expectActionShown("Refresh", false);
-  await app.single.expectActionShown("Delete", true);
+  await app.single.expectActionShown("Edit", true);
 
   await openActionBarPage(app);
   expect((await app.actionBarSettings.items("While browsing")).at(-1)).toBe("Refresh");
@@ -98,7 +98,7 @@ test("a finger drags an item by its handle to another place", async ({ page }) =
     "Cut to clipboard",
     "Delete",
     "Rename",
-    "Properties",
+    "Edit",
     "More actions",
   ]);
 });

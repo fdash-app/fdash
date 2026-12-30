@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { writeLinesFiles } from "./fixtures/facts-files.ts";
 import { expect, test } from "./fixtures/test.ts";
-import { enableEditor } from "./fixtures/work-root.ts";
+import { disableBuiltinEditor, enableEditor } from "./fixtures/work-root.ts";
 import { DetachedWindow } from "./pages/detached-window.ts";
 import { LinesInTab } from "./pages/editor-of-lines.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
@@ -21,7 +21,9 @@ async function openFolder(page: Page) {
 
 test("without an editor there is no Edit, in the function keys or the menu, and F4 does nothing", async ({
   page,
+  request,
 }) => {
+  await disableBuiltinEditor(request);
   const { app, file } = await openFolder(page);
   await expect(app.functionKey("View")).toBeVisible();
   await expect(app.functionKey("Edit")).toBeHidden();

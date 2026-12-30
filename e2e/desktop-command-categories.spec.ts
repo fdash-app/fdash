@@ -98,6 +98,7 @@ test("lists the core's commands, a separator and the Archive submenu, opened by 
   await app.menus.expectEntries(FILE_MENU, [
     "Open",
     "View",
+    "Edit",
     "Open with…",
     "Open in new tab",
     "Download",

@@ -1,6 +1,7 @@
 import { createPluginHarness } from "@fdash-app/plugin-sdk/testing";
 import { afterAll, describe, expect, it } from "vitest";
 import manifest from "../../../plugins/text-editor/manifest.json" with { type: "json" };
+import viewer from "../../../plugins/text-viewer/manifest.json" with { type: "json" };
 import { componentPlugin } from "./component-plugin.ts";
 import { endProcesses } from "./server-process.ts";
 
@@ -41,5 +42,13 @@ describe("text editor plugin", () => {
         shows: h.path("docs/a b"),
       },
     });
+  });
+  it("edits the files that the text viewer shows, no others", () => {
+    const files = ({ fileTypes, extensions, mimeTypes }: (typeof manifest.contributes.editors)[number]) => ({
+      fileTypes,
+      extensions,
+      mimeTypes,
+    });
+    expect(manifest.contributes.editors.map(files)).toEqual(viewer.contributes.viewers.map(files));
   });
 });

@@ -12,7 +12,8 @@ test("Properties shows the type by content and a tap opens the right viewer", as
   await app.single.goTo("/work/probe");
   await app.single.expectTypeIcons(["README", "app.ts"], ["blob"]);
   await app.single.longPressRow("photo.txt");
-  await app.single.action("Properties");
+  await app.single.action("More actions");
+  await app.menus.choose("More actions", "Properties");
   await properties.expectFacts({ Name: "photo.txt", Type: "Image (by its content)" });
   await properties.close();
   await app.single.done();

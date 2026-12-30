@@ -55,16 +55,17 @@ export interface ViewerQuestionDeps {
  */
 export function useViewerQuestion(deps: ViewerQuestionDeps) {
   const { t, plugins, input, matches, saveDefault, download, store, show } = deps;
-  const { matchesOf, probedMatches, contentTypes } = matches;
+  const { matchesOf, offered, probedMatches, contentTypes } = matches;
   const [question, ask] = useState<ViewerQuestion | null>(null);
 
   /** The question about a file, with what its content tells of both. */
   const askAbout = useCallback(
     async (file: ViewedFile, about: { readonly opener: string; readonly tabId?: string }) => {
       const [viewers, editors] = await Promise.all([probedMatches(file), probedMatches(file, "editors")]);
-      ask({ path: file.path, name: file.name, matches: viewers, editors, ...about });
+      const listed = offered(file.name, editors, "editors");
+      ask({ path: file.path, name: file.name, matches: viewers, editors: listed, ...about });
     },
-    [probedMatches],
+    [probedMatches, offered],
   );
 
   // Also with no viewer: the question then offers Download only (owner decision 2026-12-22).
@@ -91,7 +92,8 @@ export function useViewerQuestion(deps: ViewerQuestionDeps) {
 
   const tabViewers = useMemo(
     (): TabViewerControls => ({
-      count: (file, of) => matchesOf(file.name, contentTypes.best(file), of).viewers.length,
+      count: (file, of = "viewers") =>
+        offered(file.name, matchesOf(file.name, contentTypes.best(file), of), of).viewers.length,
       kindOf: (viewerId) => openerKindOf(plugins, viewerId),
       hasEditors: hasEditors(plugins),
       switchTo: (file, tabId, of) =>
@@ -101,7 +103,7 @@ export function useViewerQuestion(deps: ViewerQuestionDeps) {
         }),
       chooseViewer,
     }),
-    [matchesOf, probedMatches, contentTypes, plugins, chooseViewer, putInTab],
+    [matchesOf, offered, probedMatches, contentTypes, plugins, chooseViewer, putInTab],
   );
 
   /** Opens the file of the question in a viewer or an editor; `always` remembers it for the file's extension. */

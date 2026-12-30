@@ -34,7 +34,7 @@ State of 2026-12-28. A new session begins with [HANDOFF.md](HANDOFF.md).
 
 **First after the release, approved by the owner on 2026-12-28, is built and not released:** a window of its own has the menu of its tab; what the SDK and the contract forbid to plugins was gone through, and the semantic types are complete ([semantic-types-plan.md](semantic-types-plan.md)).
 
-**In work since 2026-12-29:** editors for texts and bytes, and the category "New" (owner: begin, do not wait for answers), [editors-plan.md](editors-plan.md), [ADR-0061](../adr/0061-editors-are-plugins-over-a-changed-file.md). Steps 1 to 3 (New, changes without the preview, New text file), F4 (5), the crate of steps (7a), changed files in the core (7b) and the editable text (8a) are built. Next is the text editor (9).
+**In work since 2026-12-29:** editors for texts and bytes, and the category "New" (owner: begin, do not wait for answers), [editors-plan.md](editors-plan.md), [ADR-0061](../adr/0061-editors-are-plugins-over-a-changed-file.md). Steps 1 to 3 (New, changes without the preview, New text file), F4 (5), the crate of steps (7a), changed files in the core (7b) the editable text (8a) and the text editor (9) are built. The owner has not yet seen the editor.
 The trial of typing on real phones needs the owner; only step 8b waits for it.
 
 **All else needs the owner's yes.** The order is a proposal.

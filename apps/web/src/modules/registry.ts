@@ -19,6 +19,7 @@ import { SHARE_TARGET_WEB_MODULE } from "./share-target/index.ts";
 import { TAB_SETS_WEB_MODULE } from "./tab-sets/index.ts";
 import { THUMBNAILS_WEB_MODULE } from "./thumbnails/index.ts";
 import { UNDO_WEB_MODULE } from "./undo/index.ts";
+import { UNSAVED_CHANGES_WEB_MODULE } from "./unsaved-changes/index.ts";
 import type { WebModule } from "./web-module.ts";
 
 const WEB_MODULES: Readonly<Record<string, WebModule>> = {
@@ -29,6 +30,7 @@ const WEB_MODULES: Readonly<Record<string, WebModule>> = {
   "clear-finished": CLEAR_FINISHED_WEB_MODULE,
   retry: RETRY_WEB_MODULE,
   undo: UNDO_WEB_MODULE,
+  "unsaved-changes": UNSAVED_CHANGES_WEB_MODULE,
   "command-categories": COMMAND_CATEGORIES_WEB_MODULE,
   "pull-to-refresh": PULL_TO_REFRESH_WEB_MODULE,
   "edge-swipe": EDGE_SWIPE_WEB_MODULE,

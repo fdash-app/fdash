@@ -33,6 +33,16 @@ export function useViewerMatches(plugins: readonly PluginDto[], input: InputMode
       }),
     [plugins, input, fileTypes, settings],
   );
+  /**
+   * What "Open with…" lists and Edit counts: as {@link matchesOf}, but editors by the name alone when the content tells
+   * of a type that none of them opens. Such a file is not opened in an editor by itself; the user may still choose one,
+   * which says what it finds.
+   */
+  const offered = useCallback(
+    (name: string, matches: ViewerMatches, of: OpenerKind): ViewerMatches =>
+      of === "editors" && matches.viewers.length === 0 ? matchesOf(name, undefined, of) : matches,
+    [matchesOf],
+  );
   /** The file's viewers by its content's type, asked of the probe when not known yet. */
   const probedMatches = useCallback(
     async (file: ViewedFile, of?: OpenerKind) =>
@@ -43,5 +53,5 @@ export function useViewerMatches(plugins: readonly PluginDto[], input: InputMode
       ),
     [matchesOf, contentTypes, fileTypes],
   );
-  return { matchesOf, probedMatches, contentTypes, fileTypes };
+  return { matchesOf, offered, probedMatches, contentTypes, fileTypes };
 }
