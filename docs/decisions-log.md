@@ -1414,3 +1414,4 @@ Significant decisions get an ADR in `adr/` instead.
 - 2026-12-30: A replacement that would make an edited text longer than 512 KiB changes nothing and the line over the text says so. Reason: the page takes no more, and replacing only a part would be a guess.
 - 2026-12-30: While the replace row is open, what was found or replaced stands on a line below the two rows. Reason: beside the buttons it was cut off.
 - 2026-12-30: A menu that fits its items takes them without room kept spare for the dots. Reason: the guess could stay for good and put a menu that fits on a line of its own, as the find row on a phone.
+- 2026-12-30: The text of `textEdit` draws no focus ring, only the blinking cursor, and read-only it looks as in the text viewer. Reason: decided by the owner; it is no field but practically the whole page, and the active tab shows which side is active.

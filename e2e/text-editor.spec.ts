@@ -219,6 +219,25 @@ test("a file that is gone is written again by the save", async ({ page, request 
   await expectFile("Xone\ntwo\n");
 });
 
+test("the text has no frame with the focus and stays where it is, while the fields keep theirs", async ({
+  page,
+}) => {
+  const { text } = await edit(page);
+  const bare = async () => {
+    await expect(text.area).toHaveCSS("outline-style", "none");
+    await expect(text.area).toHaveCSS("box-shadow", "none");
+    return text.area.boundingBox();
+  };
+  await text.openFind();
+  await text.expectFindFramed();
+  const without = await bare();
+  // By the keyboard, which is when a ring would show.
+  await page.keyboard.press("Tab");
+  await text.goTo(0);
+  await expect(text.area).toBeFocused();
+  expect(await bare()).toEqual(without);
+});
+
 test("a found place is marked while the focus is in the field, wherever it is and however the rows change", async ({
   page,
 }) => {

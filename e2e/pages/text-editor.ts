@@ -59,6 +59,11 @@ export class TextEditorPage extends EditedText {
     await expect(this.#find).toBeFocused();
   }
 
+  async expectFindFramed(): Promise<void> {
+    await expect(this.#find).toBeFocused();
+    await expect(this.#find).not.toHaveCSS("box-shadow", "none");
+  }
+
   async closeFind(): Promise<void> {
     await this.#find.press("Escape");
     await expect(this.#find).toBeHidden();

@@ -227,6 +227,8 @@ const OUTLINE_NONE_ALLOW_LIST: Readonly<Record<string, string>> = {
   "packages/ui-kit/src/record-table.tsx": "the grid shows focus as its cursor row or cell, as the file list",
   "packages/ui-kit/src/details-pane.tsx":
     "the details take focus only when they cover the list; their controls draw the ring",
+  "packages/ui-kit/src/text-edit-area.tsx":
+    "the text fills its tab as a viewer's does; the blinking cursor shows the focus",
   "packages/ui-kit/src/inline-name-editor.tsx":
     "the rename field is focused all the time it is shown; its accent border marks it, also in forced colours",
 };

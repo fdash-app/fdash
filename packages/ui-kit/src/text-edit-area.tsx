@@ -10,7 +10,6 @@ import {
   useState,
 } from "react";
 import { cn } from "./cn.ts";
-import { FOCUS_RING_INSET } from "./focus-ring.ts";
 import { TextEditControl, type TextEditInput, type TextEditSelection } from "./text-edit-control.ts";
 import { textEditKey } from "./text-edit-keys.ts";
 import { TextEditMark } from "./text-edit-mark.tsx";
@@ -126,12 +125,11 @@ export function TextEditArea(props: TextEditAreaProps) {
         onSelect={() => control !== null && onSelect?.(control.selection)}
         onKeyDown={pressed}
         className={cn(
-          "block size-full min-h-0 min-w-0 resize-none border-0 bg-list-bg text-fg",
+          "block size-full min-h-0 min-w-0 resize-none border-0 bg-list-bg text-fg outline-none",
           "overflow-y-auto overscroll-contain rounded-none",
           wrap ? "overflow-x-hidden" : "overflow-x-auto",
           EDIT_ROWS,
           editWrap(wrap),
-          FOCUS_RING_INSET,
         )}
       />
       {control !== null && found !== undefined && (

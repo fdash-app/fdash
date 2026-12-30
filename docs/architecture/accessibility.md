@@ -8,6 +8,8 @@ Target WCAG 2.2 AA (brief 11.10, `docs/progress/m6-accessibility.md`).
   controls inside a tight row and an outlined form for list rows: a ring in `--fd-focus-ring`
   (3:1 on every surface) plus a transparent outline that forced colours paint. `styling.test.ts`
   refuses `outline-none` elsewhere except in listed containers that draw their own focus.
+- **A text that fills its tab** has no ring, read or edited: the blinking cursor shows the focus in an edited one, and the
+  active tab shows which side is active. The fields beside it keep theirs.
 - **File list**: the cursor row is the list's focus indicator; drawn on fine input and, on any
   input, once a key was pressed in the focused listbox (`data-keyed`, `useKeyedFocus`). A selected row shows
   a check mark in place of its icon or thumbnail. An option's description reads its metadata
