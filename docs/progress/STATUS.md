@@ -44,7 +44,7 @@ The trial of typing on real phones needs the owner; only step 8b waits for it.
 3. Undo of copies and a call for plugins, steps 6 and 7 of [undo-jobs-plan.md](undo-jobs-plan.md).
 4. The native app, a prototype on branches of its own ([HANDOFF.md](HANDOFF.md#the-native-app)).
 5. A manager of connected folders and disks, with USB disks that come and go ([roots-manager-plan.md](roots-manager-plan.md)): wanted by the owner (2026-12-30), missing today.
-6. One clipboard with the system, and the menu of Windows beside ours, in the desktop app ([system-menu-plan.md](system-menu-plan.md)): a proposal the owner wanted kept (2026-12-30).
+6. One clipboard with the system, and the menu of Windows beside ours, in the desktop app ([system-menu-plan.md](system-menu-plan.md)): the clipboard was approved on 2026-12-31 and is built in small steps, their state stands in the plan; the menu is a proposal.
 7. Anything of [later.md](later.md).
 
 The state of the plugin outside this repository (step 9a of the plan) cannot be seen here.
