@@ -8,6 +8,9 @@
  *   work in it: Alt+J closes it and a key bound to a job command acts on the focused row;
  * - in a text field only Escape is taken, where a command has it, so `*`, `/` and every other character are typed
  *   there;
+ * - in a text that is edited (`edit`, one that fills its tab) Escape, function keys and chords with Alt alone are taken
+ *   too, the kind's among them, so that it can be saved, closed and left; all else is typing or the browser's: Tab,
+ *   chords with Ctrl, the menu keys, and Alt too where it writes letters and moves by words (Apple);
  * - on other controls (buttons, the path bar) plain keys such as Tab, Enter and Space keep their
  *   usual meaning; chords with Ctrl, Alt or Meta, function keys and Escape still work;
  * - in a file list the command of the chord or of the character runs, in the order of `bindingsOf` (`*` inverts the
@@ -62,6 +65,7 @@ export function keyPressAction(
     }
     return functionKey && bound !== undefined ? { kind: "block" } : IGNORE;
   }
+  if (event.focus === "edit" && !leavesText(event, chord, functionKey)) return IGNORE;
   const passes = (commandId: string) =>
     chord !== null && PASS_WHEN_DISABLED.has(chord) && !isEnabled(commandId);
   // Of the bindings of the press the first counts that the tab's kind or a command has, as in `pageKeys`.
@@ -75,6 +79,18 @@ export function keyPressAction(
   if (!inList && plain && !switches) return IGNORE;
   if (bound !== undefined) return passes(bound) ? IGNORE : { kind: "command", commandId: bound };
   return inList && isTypingKey(event) ? { kind: "type", text: event.key } : IGNORE;
+}
+
+/** Whether a press in a text that is edited is meant for the app. */
+function leavesText(
+  event: Pick<KeyEventLike, "ctrlKey" | "altKey" | "metaKey" | "altWrites">,
+  chord: string | null,
+  functionKey: boolean,
+): boolean {
+  if (chord === "Escape") return true;
+  // The keyboard's way to the menu of the text: paste, spelling.
+  if (functionKey) return chord !== "Shift+F10";
+  return event.altKey && !event.ctrlKey && !event.metaKey && !event.altWrites;
 }
 
 function firstOf(

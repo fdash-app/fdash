@@ -1,4 +1,4 @@
-import { KEY_PANEL_SELECTOR } from "@fdash-app/ui-kit";
+import { KEY_PANEL_SELECTOR, TEXT_EDIT_SELECTOR } from "@fdash-app/ui-kit";
 import type { KeyEventLike, Platform } from "@fdash-app/web-core";
 import { BrowserNavigationHistory } from "./browser-navigation-history.ts";
 import { isWalked, walkButtons } from "./button-walk.ts";
@@ -9,6 +9,8 @@ import { showTheme } from "./start-theme.ts";
 import { onWindowSignal } from "./window-signals.ts";
 
 const COARSE_POINTER = "(pointer: coarse)";
+/** Deprecated, and the one name that every browser has; an iPad says it is a Mac. */
+const APPLE = /^(?:Mac|iP)/;
 const IDLE_AFTER_MS = 500;
 
 /** Of the Network Information API, which not every browser has. */
@@ -169,6 +171,7 @@ function toKeyEvent(event: KeyboardEvent): KeyEventLike {
     altKey: event.altKey,
     shiftKey: event.shiftKey,
     metaKey: event.metaKey,
+    altWrites: APPLE.test(navigator.platform),
     isComposing: event.isComposing,
     defaultPrevented: event.defaultPrevented,
     focus: focusOf(event.target),
@@ -180,6 +183,7 @@ function focusOf(target: EventTarget | null): KeyEventLike["focus"] {
   if (!(target instanceof Element) || target === document.body) return "page";
   if (target.closest(KEY_PANEL_SELECTOR) !== null) return "panel";
   if (target.closest("dialog, [role=dialog], [role=alertdialog]") !== null) return "dialog";
+  if (target.matches(TEXT_EDIT_SELECTOR)) return "edit";
   if (
     target instanceof HTMLInputElement ||
     target instanceof HTMLTextAreaElement ||

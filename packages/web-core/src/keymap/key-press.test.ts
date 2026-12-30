@@ -9,7 +9,7 @@ const press = (
   code: string,
   key: string,
   focus: KeyEventLike["focus"] = "list",
-  mods: Partial<Pick<KeyEventLike, "ctrlKey" | "altKey" | "shiftKey" | "metaKey">> = {},
+  mods: Partial<Pick<KeyEventLike, "ctrlKey" | "altKey" | "shiftKey" | "metaKey" | "altWrites">> = {},
   keys = keymap,
   isEnabled: (commandId: string) => boolean = () => true,
   kindKeys?: ReadonlyMap<string, string>,
@@ -22,6 +22,7 @@ const press = (
       altKey: false,
       shiftKey: false,
       metaKey: false,
+      altWrites: false,
       isComposing: false,
       defaultPrevented: false,
       focus,
@@ -60,6 +61,54 @@ describe("what a key press does", () => {
     expect(press("NumpadDivide", "/", "text")).toEqual({ kind: "ignore" });
     expect(press("", "/", "text")).toEqual({ kind: "ignore" });
     expect(press("KeyA", "a", "text")).toEqual({ kind: "ignore" });
+  });
+
+  it("takes the ways out of a text that is edited and leaves it everything one types with", () => {
+    const run = (commandId: string) => ({ kind: "command", commandId });
+    const alt = { altKey: true };
+    expect(press("F5", "F5", "edit")).toEqual(run("entry.copy"));
+    expect(press("F10", "F10", "edit", alt)).toEqual(run("panel.focusButtons"));
+    expect(press("KeyW", "w", "edit", alt)).toEqual(run("tab.close"));
+    // A Czech keyboard.
+    expect(press("Digit1", "+", "edit", alt)).toEqual(run("tab.goto1"));
+    const kindKeys = new Map([
+      ["Escape", "viewer.close"],
+      ["Tab", "panel.focusOther"],
+      ["Enter", "entry.open"],
+    ]);
+    const inEditor = (code: string, key: string, mods = {}) =>
+      press(code, key, "edit", mods, keymap, () => true, kindKeys);
+    expect(inEditor("Escape", "Escape")).toEqual(run("viewer.close"));
+    for (const [code, key, mods] of [
+      ["Tab", "Tab", {}],
+      ["Tab", "Tab", { shiftKey: true }],
+      ["Enter", "Enter", {}],
+      ["Space", " ", {}],
+      ["Delete", "Delete", {}],
+      ["KeyM", "m", {}],
+      ["Slash", "/", {}],
+      ["NumpadMultiply", "*", {}],
+      ["Digit2", "ě", {}],
+      ["KeyA", "a", { ctrlKey: true }],
+      ["KeyZ", "z", { metaKey: true }],
+      ["ArrowLeft", "ArrowLeft", { ctrlKey: true }],
+      // AltGr: @ on a Czech keyboard.
+      ["KeyV", "@", { ctrlKey: true, altKey: true }],
+      ["F10", "F10", { shiftKey: true }],
+      ["ContextMenu", "ContextMenu", {}],
+      ["", "ě", {}],
+    ] as const) {
+      expect(inEditor(code, key, mods), `${code} ${key}`).toEqual({ kind: "ignore" });
+    }
+  });
+
+  it("leaves Alt to a text that is edited where it writes letters and moves by words", () => {
+    const option = { altKey: true, altWrites: true };
+    expect(press("KeyT", "†", "edit", option)).toEqual({ kind: "ignore" });
+    expect(press("KeyN", "Dead", "edit", option)).toEqual({ kind: "ignore" });
+    expect(press("ArrowLeft", "ArrowLeft", "edit", option)).toEqual({ kind: "ignore" });
+    expect(press("F10", "F10", "edit", option)).toEqual({ kind: "command", commandId: "panel.focusButtons" });
+    expect(press("KeyT", "†", "list", option)).toEqual({ kind: "command", commandId: "tab.new" });
   });
 
   it("makes other printable characters in a file list typed text (type to filter)", () => {
@@ -193,6 +242,7 @@ describe("what a key press does", () => {
       altKey: false,
       shiftKey: false,
       metaKey: false,
+      altWrites: false,
       isComposing: false,
       defaultPrevented: false,
       focus: "list" as const,

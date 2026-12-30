@@ -149,12 +149,14 @@ export interface KeyEventLike {
   readonly altKey: boolean;
   readonly shiftKey: boolean;
   readonly metaKey: boolean;
+  /** Alt writes letters and moves by words on this keyboard, as Option does on Apple's. */
+  readonly altWrites: boolean;
   readonly isComposing: boolean;
   readonly defaultPrevented: boolean;
   /**
    * Where focus is: plain keys are only taken in a file list or on the page itself; `panel` is a
-   * non-modal panel whose own commands' keys work in it (the jobs panel); `buttons` are those `walkButtons` walks.
+   * non-modal panel whose own commands' keys work in it (the jobs panel); `text` is a field and `edit` a text that fills its tab; `buttons` are those `walkButtons` walks.
    */
-  readonly focus: "list" | "text" | "dialog" | "panel" | "buttons" | "control" | "page";
+  readonly focus: "list" | "text" | "edit" | "dialog" | "panel" | "buttons" | "control" | "page";
   preventDefault(): void;
 }

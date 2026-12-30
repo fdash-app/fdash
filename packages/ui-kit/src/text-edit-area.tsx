@@ -15,6 +15,9 @@ import { TextEditControl, type TextEditInput, type TextEditSelection } from "./t
 import { textEditKey } from "./text-edit-keys.ts";
 import { EDIT_ROWS, editWrap } from "./text-edit-place.ts";
 
+/** The text area is found by the app's key listener: other keys count in it than in a field. */
+export const TEXT_EDIT_SELECTOR = "[data-text-edit]";
+
 /** What is done with a text that is edited. */
 export interface TextEditHandle {
   /** Shows another text with this selection, as after an undo. Only from within `whenComposed`. */
@@ -101,6 +104,7 @@ export function TextEditArea(props: TextEditAreaProps) {
     <>
       <textarea
         ref={place}
+        data-text-edit=""
         aria-label={label}
         aria-describedby={descriptionId}
         wrap={wrap ? "soft" : "off"}

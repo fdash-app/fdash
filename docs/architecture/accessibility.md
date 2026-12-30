@@ -30,6 +30,11 @@ Target WCAG 2.2 AA (brief 11.10, `docs/progress/m6-accessibility.md`).
   A menu or dialog opened from a button interrupts the walk, which goes on when it closes. Some desktops and tools may
   take Alt+F10 (GNOME, the NVIDIA overlay; from general knowledge, not tested); it can be changed in the shortcuts.
   A page's own toolbar is not part of the walk: the page has keys for it.
+- **A text that is edited** (ui-kit `TextEditArea`, the platform's focus kind `edit`): Escape, function keys and chords with Alt alone
+  reach the app, the rest is typing or the browser's, as are the keys of the text's menu (Shift+F10, ContextMenu). On Apple's
+  keyboards Alt (Option) writes letters and moves by words, so only Escape and function keys reach the app there
+  (`KeyEventLike.altWrites`). Tab writes a tab. Shift+Tab always leaves for the control before, and Alt+F10 for the buttons of the
+  panel. Whoever draws the area says so in its `description`, which screen readers read after its name, with the keys the user has.
 - **Sortable lists**: a click or tap on a handle opens `SortableMoveMenu`; dragging and keys stay.
 - **Viewers**: the frame host learns that focus entered the iframe (`focusEntered`), and a page's
   `giveBackFocus` moves focus to the last button of the viewer's header, or to its heading where it has none (`focusFrameHeader`). The frame is elsewhere in the document than its header, so
