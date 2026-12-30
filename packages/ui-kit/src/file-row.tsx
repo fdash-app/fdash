@@ -74,10 +74,20 @@ export function sameColumns(one: readonly ShownColumn[], other: readonly ShownCo
 /** The details grid of the header and the rows: `--list-columns` is set by the list. */
 export const DETAILS_COLUMNS = "grid grid-cols-(--list-columns) items-center";
 
-/** A row of the details list: its columns, with text as large as the size of items says. */
-const DETAILS_ROW = cn(DETAILS_COLUMNS, "px-2 text-item leading-(--fd-item-line-height)");
+/** The room a details row keeps at its sides, which the header of the columns keeps too. */
+export const ROW_PAD = "px-2";
 
+/** The room a cell keeps after its text. */
 const CELL = "min-w-0 truncate pr-2";
+
+/**
+ * A column's title over its cells: its text has the room of theirs (`CELL`), and its hover background reaches half of
+ * the gap between two columns to either side of that.
+ */
+export const COLUMN_TITLE = "min-w-0 -ml-1 mr-1 px-1";
+
+/** A row of the details list: its columns, with text as large as the size of items says. */
+const DETAILS_ROW = cn(DETAILS_COLUMNS, ROW_PAD, "text-item leading-(--fd-item-line-height)");
 
 export interface FileRowProps {
   readonly id: string;

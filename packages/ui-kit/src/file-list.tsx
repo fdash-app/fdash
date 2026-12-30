@@ -4,11 +4,13 @@ import { Button } from "./button.tsx";
 import { cn } from "./cn.ts";
 import { listMetrics } from "./density.ts";
 import {
+  COLUMN_TITLE,
   columnsTemplate,
   DETAILS_COLUMNS,
   type FileListRow,
   FileRow,
   FileRowEditor,
+  ROW_PAD,
   type RowClick,
   type ShownColumn,
   sameColumns,
@@ -21,6 +23,7 @@ import { type ListPlaceOptions, useListPlace } from "./list-place.ts";
 import { useRowSlots } from "./row-slots.ts";
 import { useRowWindow } from "./row-window.ts";
 import { useDensity, useInputDensity, useItemSize } from "./ui-root.tsx";
+import { useScrollbarWidth } from "./use-scrollbar-width.ts";
 import { useByWidth } from "./use-width.ts";
 
 export type { FileListRow, ShownColumn } from "./file-row.tsx";
@@ -150,6 +153,7 @@ export function FileList(props: FileListProps) {
   // The row a pointer went down on, until the press reaches the list itself (it bubbles there).
   const pressedRow = useRef<number | null>(null);
   const shown = useByWidth(viewport, props.columnsAt, sameColumns);
+  const scrollbarWidth = useScrollbarWidth(viewport);
   const rowWindow = useRowWindow({ viewport, rowHeight, count, cursorIndex });
   const { scroll, height, pageRows, first, last, rendered } = rowWindow;
   const { onPageSize } = props;
@@ -243,7 +247,7 @@ export function FileList(props: FileListProps) {
       // The browser's context menu never opens over a file list (owner decision 2026-12-20).
       {...NO_BROWSER_MENU}
     >
-      {twoLine ? <div /> : <ListHeader {...props} shown={shown} />}
+      {twoLine ? <div /> : <ListHeader {...props} shown={shown} scrollbarWidth={scrollbarWidth} />}
       {/* The listbox and, over it, an inline rename's field, which may not sit inside an option. */}
       <div
         className="relative grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]"
@@ -312,36 +316,51 @@ export function FileList(props: FileListProps) {
  * The sortable column header of the details list. It clips its buttons' finger-sized reach, so a tap above it is the
  * path row's and one below it the first row's.
  */
-function ListHeader(props: FileListProps & { readonly shown: readonly ShownColumn[] }) {
+function ListHeader(
+  props: FileListProps & { readonly shown: readonly ShownColumn[]; readonly scrollbarWidth: number },
+) {
   const columns = (Object.keys(props.columns) as FileListColumn[]).filter(
     (column) => column === "name" || props.shown.some(({ id }) => id === column),
   );
   const extras = props.extraColumns?.slice(0, props.shown.filter(({ id }) => id === "extra").length);
   return (
-    <div className={cn(DETAILS_COLUMNS, LINE, "overflow-y-clip border-b border-border bg-columns-bg")}>
-      {columns.map((column) => (
-        <Button
-          key={column}
-          variant="ghost"
-          tabIndex={-1}
-          aria-pressed={props.sort.key === column}
-          onClick={() => props.onSortClick(column)}
-          className={cn(
-            "min-w-0 justify-start rounded-none border-0 text-muted-fg hover:bg-columns-hover-bg",
-            props.sort.key === column && "text-columns-sort-fg",
-          )}
-        >
-          <span className="truncate">
-            {props.columns[column]}
-            {props.sort.key === column ? (props.sort.dir === "asc" ? " ▲" : " ▼") : ""}
+    // The list's scrollbar narrows its rows: the titles keep its width free.
+    <div
+      className={cn(LINE, "overflow-y-clip border-b border-border bg-columns-bg pr-(--list-scrollbar)")}
+      style={{ "--list-scrollbar": `${props.scrollbarWidth}px` }}
+    >
+      <div className={cn(DETAILS_COLUMNS, ROW_PAD, "h-full")}>
+        {columns.map((column) => {
+          const sorted = props.sort.key === column;
+          // A right aligned column ends with its title, where its cells end; the arrow stands before it.
+          const right = column === "size";
+          return (
+            <Button
+              key={column}
+              variant="ghost"
+              tabIndex={-1}
+              aria-pressed={sorted}
+              onClick={() => props.onSortClick(column)}
+              className={cn(
+                COLUMN_TITLE,
+                right ? "justify-end" : "justify-start",
+                "rounded-none border-0 text-muted-fg hover:bg-columns-hover-bg",
+                sorted && "text-columns-sort-fg",
+              )}
+            >
+              <span className={cn("flex min-w-0 gap-1", right && "flex-row-reverse")}>
+                <span className="truncate">{props.columns[column]}</span>
+                {sorted ? <span>{props.sort.dir === "asc" ? " ▲" : " ▼"}</span> : null}
+              </span>
+            </Button>
+          );
+        })}
+        {extras?.map((column) => (
+          <span key={column.id} className={cn(COLUMN_TITLE, "truncate text-muted-fg")}>
+            {column.label}
           </span>
-        </Button>
-      ))}
-      {extras?.map((column) => (
-        <span key={column.id} className="min-w-0 truncate px-2 text-muted-fg">
-          {column.label}
-        </span>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }

@@ -27,6 +27,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ### Fixed
 
+- The titles of the columns of a file list stand over what is in the columns, also in a list with a scrollbar; before they stood a little to the right.
 - A new file that a plugin writes is on the disk before its job ends, so a power cut right after it does not lose the file.
 - A plugin that crashed for the third time could be started once more while fdash was still switching it off.
 
