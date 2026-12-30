@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures/test.ts";
 import { patchSettings, resetWorkRoot, writeManyFiles } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
+import { InlineRenameEditor } from "./pages/inline-rename.ts";
 import { ItemRows } from "./pages/item-rows.ts";
 
 /** The setting "Size of items": the rows of the file lists with a mouse (owner decision 2026-12-30). */
@@ -18,6 +19,22 @@ test("the smallest size makes the rows lower and stays after a reload", async ({
   await rows.expectHeight("a.txt", 18);
   await app.reload();
   await rows.expectHeight("a.txt", 18);
+});
+
+test("the rename's field is as high as a row of the smallest size, its frame just outside", async ({
+  page,
+  request,
+}) => {
+  await patchSettings(request, { itemSize: "smallest" });
+  const app = new FdashApp(page);
+  const rows = new ItemRows(page);
+  const editor = new InlineRenameEditor(app.left);
+  await app.open("/?path=/work/src");
+  await rows.expectHeight("a.txt", 18);
+  await app.left.click("a.txt");
+  await app.press("F2");
+  await editor.expectOpen("a.txt");
+  await expect.poll(async () => (await editor.field("a.txt").boundingBox())?.height).toBe(20);
 });
 
 test("the cursor's row stays in view when the size changes", async ({ page, request }) => {

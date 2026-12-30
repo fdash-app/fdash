@@ -350,6 +350,8 @@
      * leaves its buttons less height, but never less width.
      */
     --fd-target-min: 24px;
+    /* The height of the inline rename's field in a row of the details list, which the size of items changes. */
+    --fd-item-field-height: var(--fd-target-min);
     /* How far right of the pointer the drag image sits; a finger covers more (owner 2026-12-21). */
     --fd-drag-offset-x: 0.75rem;
     --fd-control-gap: 0.25rem;
@@ -477,6 +479,8 @@
     --fd-item-row-height: 18px;
     --fd-item-text-size: calc(13rem / 14);
     --fd-item-line-height: 18px;
+    /* As high as the row inside, its frame a pixel outside: of the names above and below one pixel is covered. */
+    --fd-item-field-height: calc(var(--fd-item-row-height) + 2px);
   }
 
   /*

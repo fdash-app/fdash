@@ -61,6 +61,7 @@ Target WCAG 2.2 AA (brief 11.10, `docs/progress/m6-accessibility.md`).
   that ([OQ-20](../progress/open-questions.md), 2026-12-27).
   **Not met by choice:** with the setting "Size of items: Smallest" (owner decision 2026-12-30) the rows of the file
   lists are 18 px high with a mouse. It is the user's own choice, and the default (28 px) meets it; with a finger the
-  setting changes nothing.
+  setting changes nothing. The inline rename field there is as high as the row inside its frame, which covers one pixel
+  of the names above and below (20 px in all).
 - **Title and overlay**: `useDocumentTitle` sets "folder - fdash" through `Platform.showFolderInTitle` (the app part is the page's own title); the
   restart overlay is a modal dialog that holds the focus.

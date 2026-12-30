@@ -78,8 +78,9 @@ export function InlineNameEditor(props: InlineNameEditorProps) {
         spellCheck={false}
         autoComplete="off"
         className={cn(
-          // At least a 24 px target (WCAG 2.5.8), a little taller than the text in a compact row.
-          "min-h-(--fd-target-min) w-full min-w-0 rounded-sm border border-accent bg-surface px-1 py-0 text-fg outline-none",
+          // At least a 24 px target (WCAG 2.5.8), a little taller than the text in a compact row; a details row says
+          // otherwise (`--fd-name-field-height`).
+          "min-h-(--fd-name-field-height,var(--fd-target-min)) w-full min-w-0 rounded-sm border border-accent bg-surface px-1 py-0 text-fg outline-none",
           "font-[inherit] text-[length:inherit] leading-snug select-text read-only:opacity-80",
           "aria-invalid:border-danger",
         )}

@@ -191,7 +191,9 @@ export function FileRowEditor({
     <div
       className={cn(
         "invisible pointer-events-none absolute inset-x-0 top-(--row-top) z-10 h-(--row-height)",
-        twoLine ? "flex items-center pr-3" : DETAILS_ROW,
+        twoLine
+          ? "flex items-center pr-3"
+          : cn(DETAILS_ROW, "[--fd-name-field-height:var(--fd-item-field-height)]"),
       )}
       style={{ "--row-top": `${top}px` }}
     >
