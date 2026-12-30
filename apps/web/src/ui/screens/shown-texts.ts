@@ -1,5 +1,6 @@
 import type { ScreenTextViewAct } from "@fdash-app/contracts";
 import { type ChangedText, usefulActs } from "@fdash-app/web-core";
+import { isRead } from "../../features/screens/use-screen-text.ts";
 import type { OpenText } from "../../features/text-viewer/open-texts.ts";
 
 /** A text that is read, or one that is edited. */
@@ -43,8 +44,7 @@ export class ShownTexts {
     const text = this.#texts.get(view);
     if (text === undefined) return;
     if ("edited" in text) text.edited.act(act);
-    else if (act.do !== "save" && act.do !== "undo" && act.do !== "redo" && act.do !== "toUtf8")
-      text.read.session.tell({ tell: "act", act });
+    else if (isRead(act)) text.read.session.tell({ tell: "act", act });
   }
 
   /** The one text to read that the screen is about, if there is one: it takes the keys that a button leaves over. */

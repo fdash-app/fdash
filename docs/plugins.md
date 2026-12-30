@@ -1806,8 +1806,9 @@ export const draft = viewerScreen(({ file }) => {
 
 - **Your plugin never gets what is typed,** only facts: `edit.isChanged`, `isSaving`, `canUndo`, `canRedo`, `encoding`, `lineEnd`, `hasMixedLineEnds`, `line`, `column`, `size`, `search` and `problem`. The screen is drawn
   again when one of them changes. What is saved you can read as every file.
-- **What is done with it** (`save`, `saveDirectly`, `undo`, `redo`, `toUtf8` and those of a view: `findNext`, `findPrevious`, `stopSearch`, `goToEnd`) goes to a button as it is, without calling it. Then fdash does it at once, also while your plugin
+- **What is done with it** (`save`, `saveDirectly`, `undo`, `redo`, `toUtf8` and those of a view: `findNext`, `findPrevious`, `stopSearch`, `goToEnd`, and of an edited text alone `replace` and `replaceAll`) goes to a button as it is, without calling it. Then fdash does it at once, also while your plugin
   is busy or away. fdash disables such a button itself while it would do nothing, so write no `disabled` for that: what you know of the text is always a moment old. `goToLine(line)`, `goTo(byte)` and `select` are there as in `ui.textView`.
+- **Replace** needs what comes in the place of what is searched: give `search` a `replacement` beside `text` and `matchCase` (an empty one removes), and `edit.replace` and `edit.replaceAll` to two buttons. fdash does the replacing: it changes the marked match and goes to the next one, or changes all of them as one step of undo, and keeps it like anything typed. After `replaceAll`, `edit.replaced` says how many there were, until the text or the search changes. A replacement that would make the text longer than 512 KiB changes nothing, and fdash says so. A `ui.textView` has no replacing.
 - **`save` shows the preview** as every plan does. `saveDirectly` leaves it out, with `"permissions": { "changes": "direct" }` ([Changes without the preview](#changes-without-the-preview)). Your screen's `shortcuts` in the manifest name the keys: `{ "id": "save", "title": "Save", "keys": ["Ctrl+S"] }`. `undo` and `redo` are fdash's own names, with their keys.
 - **fdash speaks to the user itself,** in a line above the text: another tab or window edits the file ("Edit here"), the file changed meanwhile ("Load the new version", "Keep my text"), there are unsaved changes from another time ("Continue",
   "Discard"), the encoding lacks a letter ("Change to UTF-8"), the text was not saved and why, fdash cannot be reached. Say none of it again.
@@ -1816,7 +1817,7 @@ export const draft = viewerScreen(({ file }) => {
 - A text keeps its encoding and its line ends: only what was changed is written, and Enter writes the line end that the file has most of. `toUtf8` is for the user who wants it otherwise.
 - Tab writes a tab, Shift+Tab leaves the text. The keys of a text field are the browser's in it (Ctrl+C, Ctrl+A, the arrows); function keys, Escape and the shortcuts of your manifest stay fdash's and yours.
 - Only the text of a file can be edited, not one of your own.
-- In Rust it is `text_edit(&open_text(&file))` and `ui.text_edit("Notes", &self.edit)`, with `ui.button("Save").does(self.edit.save())` and `self.edit.is_changed()`.
+- In Rust it is `text_edit(&open_text(&file))` and `ui.text_edit("Notes", &self.edit)`, with `ui.button("Save").does(self.edit.save())` and `self.edit.is_changed()`. What replaces is `.replacement(&self.with)` on the element, with `self.edit.replace()`, `self.edit.replace_all()` and `self.edit.replaced()`.
 
 ### Limits
 

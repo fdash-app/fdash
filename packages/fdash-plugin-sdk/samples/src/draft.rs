@@ -13,6 +13,7 @@ pub struct Draft {
     is_locked: State<bool>,
     find: State<String>,
     match_case: State<bool>,
+    replacement: State<String>,
     is_searching: bool,
     there: String,
 }
@@ -28,6 +29,7 @@ impl Screen for Draft {
             is_locked: State::default(),
             find: State::default(),
             match_case: State::default(),
+            replacement: State::default(),
             is_searching: false,
             there: String::new(),
         })
@@ -63,6 +65,12 @@ impl Screen for Draft {
                     .does(edit.find_next());
                 bar.checkbox("Match case").bind(&self.match_case);
                 bar.button("Previous").does(edit.find_previous());
+                bar.key("replacement")
+                    .text_field("Replace with")
+                    .bind(&self.replacement)
+                    .does(edit.replace());
+                bar.button("Replace").does(edit.replace());
+                bar.button("Replace all").does(edit.replace_all());
             });
         }
         ui.key("draft")
@@ -71,7 +79,8 @@ impl Screen for Draft {
             .read_only(&self.is_locked)
             .encoding(&self.encoding)
             .search(self.is_searching.then_some(&self.find))
-            .match_case(&self.match_case);
+            .match_case(&self.match_case)
+            .replacement(&self.replacement);
         ui.line(|line| {
             line.text_place(edit);
             line.text(self.there.clone());
@@ -79,7 +88,10 @@ impl Screen for Draft {
             line.text(self.written());
             line.text(format!("{} bytes", or_dash(edit.size())));
             line.text(self.flags());
-            line.text(self.found());
+            line.text(match edit.replaced() {
+                Some(count) => format!("replaced {count}"),
+                None => self.found().to_owned(),
+            });
             line.text(edit.problem().unwrap_or_default());
         });
     }

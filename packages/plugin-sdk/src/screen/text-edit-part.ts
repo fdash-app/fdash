@@ -14,9 +14,27 @@ export interface TextEditOptions extends PartOptions, Pick<TextViewOptions, "lab
    * opens the file anew, once nothing is unsaved: `isChanged` says when to disable the choice.
    */
   readonly encoding?: Given<ScreenTextEncoding> | undefined;
-  /** What is looked for. When it changes the next match is selected. Without `search` the search is over. */
-  readonly search?: TextViewOptions["search"];
+  /**
+   * What is looked for. When it changes the next match is selected. Without `search` the search is over. `replacement`: what
+   * `edit.replace` and `edit.replaceAll` put in the place of a match; it may be empty, and without it they do nothing.
+   */
+  readonly search?:
+    | (NonNullable<TextViewOptions["search"]> & { readonly replacement?: Given<string> | undefined })
+    | undefined;
 }
+
+const searchWith = (search: TextEditOptions["search"]) => {
+  const found = searchOf(search);
+  const replacement = search?.replacement;
+  return (
+    found && {
+      ...found,
+      ...(replacement === undefined
+        ? {}
+        : { replacement: read(replacement, (value) => typeof value === "string") }),
+    }
+  );
+};
 
 /**
  * The text of a file to edit; it fills the room there is, as a table does. fdash says above it what the user has to know or decide: that
@@ -26,7 +44,7 @@ export function textEditPart(edit: TextEdit, options: TextEditOptions): Part<"te
   const { label, wrap, readOnly, encoding, search } = options;
   const { text } = innerView(edit);
   const chosen = encoding === undefined ? undefined : read(encoding, isEncoding);
-  const shown = { wrap: flag(isOn(wrap)), readOnly: flag(isOn(readOnly)), search: searchOf(search) };
+  const shown = { wrap: flag(isOn(wrap)), readOnly: flag(isOn(readOnly)), search: searchWith(search) };
   return {
     type: "textEdit",
     ...keyed(options),

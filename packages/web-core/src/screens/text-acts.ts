@@ -3,12 +3,14 @@ import type { ScreenDescription } from "./description.ts";
 
 type Editing = Extract<ScreenTextEditNews, { lineEnd: string }>;
 
-/** What does nothing while there is nothing to save, to undo or to write in another encoding. */
+/** What does nothing while there is nothing to save, to undo, to write in another encoding or to replace. */
 const HAS_USE: Partial<Record<ScreenKeyAct["do"], (facts: Editing) => boolean>> = {
   save: ({ isChanged }) => isChanged === true,
   undo: ({ canUndo }) => canUndo === true,
   redo: ({ canRedo }) => canRedo === true,
   toUtf8: ({ encoding }) => encoding !== "utf-8",
+  replace: ({ search }) => search !== undefined && search.state !== "notFound",
+  replaceAll: ({ search }) => search !== undefined && search.state !== "notFound",
 };
 
 /** What a button can do now with the text that a view edits; nothing until the text is there. */

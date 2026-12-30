@@ -405,6 +405,7 @@ export const EN = {
       discarded: "The changes were discarded in another place. The text here is not saved.",
       lacking: "{{encoding}} lacks these letters, so they cannot be saved: {{letters}}",
       tooLong: "The text is longer than {{most}}. It is neither kept nor saved until it is shorter.",
+      notReplaced: "Nothing was replaced: the text would be longer than {{most}}.",
       notKept: "What you type is only in this window: {{why}}",
       notKeptAway: "fdash cannot be reached. What you type is only in this window until it is.",
       notSaved: "The file was not saved: {{why}}",

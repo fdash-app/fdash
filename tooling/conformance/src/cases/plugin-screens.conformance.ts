@@ -127,7 +127,7 @@ describe.each(PLUGINS)("a described screen of a plugin in %s", { timeout: 60_000
   it("hears how an edited text is, and nothing of what is typed", async () => {
     const { events, session, said } = await opened();
     const place = { encoding: "utf-8", lineEnd: "crlf", line: 2, column: 5, size: 40 };
-    const facts = { state: "editing", ...place, isChanged: true, canUndo: true };
+    const facts = { state: "editing", ...place, isChanged: true, canUndo: true, replaced: 2 };
     const told = { n: 1, type: "textView", view: 1, edit: facts };
     const refused = { ...told, n: 2, edit: { state: "readOnly" }, problem: "The file is read-only" };
     expect((await say(session, told, refused)).status).toBe(204);

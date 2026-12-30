@@ -32,6 +32,11 @@ export const TextEditToldSchema = z.discriminatedUnion("tell", [
   z.object({ tell: z.literal("undo") }),
   z.object({ tell: z.literal("redo") }),
   z.object({ tell: z.literal("toUtf8") }),
+  /**
+   * Parts of the text are to be another one, all in one step that one undo takes back. `places`: for each the unit it begins at and the
+   * one it ends before, in order and without overlap. What stands between them keeps its bytes.
+   */
+  z.object({ tell: z.literal("replace"), places: z.array(count), with: z.string() }),
   /** The file on the disk has the text as it was after this step. */
   z.object({ tell: z.literal("saved"), number: count }),
   /** Asks for one step in the place of all since the file on the disk. */

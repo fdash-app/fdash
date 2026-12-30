@@ -115,6 +115,11 @@ impl TextEdit {
         TextSearch::told(&self.told("search")?)
     }
 
+    /// How many matches the last [`replace_all`](Self::replace_all) replaced, until the text or the search is another one.
+    pub fn replaced(&self) -> Option<u64> {
+        self.0.edit().get("replaced")?.as_u64()
+    }
+
     /// Why the text cannot be read or was not saved, in the words that fdash shows.
     pub fn problem(&self) -> Option<String> {
         self.0.problem()
@@ -151,6 +156,18 @@ impl TextEdit {
     /// Writes the text as UTF-8 from the next time it is saved, which can be undone.
     pub fn to_utf8(&self) -> KeyAct {
         self.0.key_act("toUtf8")
+    }
+
+    /// Puts the [`replacement`](super::ShownEdit::replacement) in the place of the selected match and goes to the next one; where no match
+    /// is selected it goes to the next one and changes nothing.
+    pub fn replace(&self) -> KeyAct {
+        self.0.key_act("replace")
+    }
+
+    /// Replaces every match, which one undo takes back; [`replaced`](Self::replaced) says how many it were. A text that would grow past
+    /// what fdash keeps stays as it is, and fdash says so.
+    pub fn replace_all(&self) -> KeyAct {
+        self.0.key_act("replaceAll")
     }
 
     /// Goes to the next match, from the end back to the first one.

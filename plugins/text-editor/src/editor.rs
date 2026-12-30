@@ -4,7 +4,7 @@ use fdash_plugin_sdk::screen::{
     Tone, Work, text_edit,
 };
 use fdash_plugin_sdk::{encoding_name, open_text};
-use fdash_text_parts::{Outcome, Row, find_row, found, line_row, words};
+use fdash_text_parts::{Outcome, Replacing, Row, find_row, found, line_row, words};
 use serde::{Deserialize, Serialize};
 
 pub struct TextEditor {
@@ -37,6 +37,9 @@ struct Saved {
     row: State<Option<Row>>,
     find: State<String>,
     match_case: State<bool>,
+    /// The field to replace with is shown below that of the search.
+    replace: State<bool>,
+    replacement: State<String>,
     line: State<String>,
 }
 
@@ -76,7 +79,8 @@ impl Screen for TextEditor {
             .text_edit(&self.name, &self.edit)
             .wrap(&self.look.wrap)
             .search((row == Some(Row::Find)).then_some(&self.saved.find))
-            .match_case(&self.saved.match_case);
+            .match_case(&self.saved.match_case)
+            .replacement(self.saved.replace.get().then_some(&self.saved.replacement));
         ui.line(|line| {
             line.text_place(&self.edit);
             line.text(self.about()).tone(Tone::Quiet);
@@ -110,6 +114,10 @@ impl TextEditor {
                 .show(Show::Always)
                 .open(row == Some(Row::Find))
                 .shortcut("find");
+            menu.button("Find and replace")
+                .on_press(Self::switch_replace)
+                .show(Show::Never)
+                .shortcut("replace");
             menu.checkbox("Wrap")
                 .bind(&self.look.wrap)
                 .show(Show::Never)
@@ -131,10 +139,23 @@ impl TextEditor {
         }
         self.last_line = None;
         self.saved.row.set(Some(row));
+        self.saved.replace.set(false);
         Self::focus(match row {
             Row::Find => "find",
             Row::Line => "line",
         })
+    }
+
+    /// Shows the field to replace with, or hides it; with the search, where that is closed.
+    fn switch_replace(&mut self) -> Work<Self> {
+        if self.saved.row.get() != Some(Row::Find) {
+            let focus = self.switch_row(Row::Find);
+            self.saved.replace.set(true);
+            return focus;
+        }
+        let is_shown = !self.saved.replace.get();
+        self.saved.replace.set(is_shown);
+        Self::focus(if is_shown { "replacement" } else { "find" })
     }
 
     fn close_row(&mut self) -> Work<Self> {
@@ -144,19 +165,31 @@ impl TextEditor {
 
     fn find_row(&self, ui: &mut Area<Self>) {
         let edit = &self.edit;
+        let replaced = |count| format!("Replaced {}.", words::count(count));
         let outcome = Outcome {
-            said: found(edit.search()),
+            said: edit
+                .replaced()
+                .map_or_else(|| found(edit.search()), replaced),
             goes_on: matches!(edit.search(), Some(TextSearch::Searching { .. })),
             stop: None,
             close: Self::close_row,
         };
         let (next, previous) = (|| edit.find_next(), || edit.find_previous());
+        let (one, all) = (|| edit.replace(), || edit.replace_all());
+        let replacing = Replacing {
+            is_open: self.saved.replace.get(),
+            switch: Self::switch_replace,
+            with: &self.saved.replacement,
+            one: &one,
+            all: &all,
+        };
         find_row(
             ui,
             &self.saved.find,
             &self.saved.match_case,
             next,
             previous,
+            Some(replacing),
             outcome,
         );
     }

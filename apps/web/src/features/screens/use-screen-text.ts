@@ -56,13 +56,23 @@ export function readOnly(element: TextElement): Element {
     source: { from: "file", path, ...(encoding === undefined ? {} : { encoding }) },
     ...(key === undefined ? {} : { key }),
     ...(wrap === undefined ? {} : { wrap }),
-    ...(search === undefined ? {} : { search }),
+    // Nothing is replaced in one that is only read.
+    ...(search === undefined
+      ? {}
+      : { search: { text: search.text, ...(search.matchCase === true ? { matchCase: true } : {}) } }),
   };
 }
 
-const EDITING: ReadonlySet<ScreenTextViewAct["do"]> = new Set(["save", "undo", "redo", "toUtf8"]);
+const EDITING: ReadonlySet<ScreenTextViewAct["do"]> = new Set([
+  "save",
+  "undo",
+  "redo",
+  "toUtf8",
+  "replace",
+  "replaceAll",
+]);
 /** Whether it is something that is done with a text that is only read, too. */
-const isRead = (act: ScreenTextViewAct): act is ScreenTextAct => !EDITING.has(act.do);
+export const isRead = (act: ScreenTextViewAct): act is ScreenTextAct => !EDITING.has(act.do);
 
 /** What the plugin says of the view, which does nothing where it says the same as before. */
 const toldOf = ({ search, follow }: Element): readonly TextToldDto[] => [

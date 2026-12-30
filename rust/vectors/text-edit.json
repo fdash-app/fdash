@@ -177,5 +177,13 @@
     "inputs": ["toUtf8", "undo"],
     "steps": [[1, 0, 1, "c5a1", "typed", 1], [2, 0, 2, "9a", "undo", 1]],
     "bytes": "9a"
+  },
+  {
+    "name": "parts are replaced in one step, and what stands between keeps its bytes",
+    "encoding": "utf-8",
+    "original": "780d0aff20780a",
+    "inputs": [{ "places": [0, 1, 4, 5], "with": "yz" }, "undo"],
+    "steps": [[1, 0, 6, "797a0d0aff20797a", "typed", 1], [2, 0, 8, "780d0aff2078", "undo", 1]],
+    "bytes": "780d0aff20780a"
   }
 ]

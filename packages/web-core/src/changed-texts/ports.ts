@@ -33,7 +33,8 @@ export interface EditLogic {
   tell(
     told:
       | { readonly tell: "undo" | "redo" | "toUtf8" | "oneStep" }
-      | { readonly tell: "saved"; readonly number: number },
+      | { readonly tell: "saved"; readonly number: number }
+      | { readonly tell: "replace"; readonly places: number[]; readonly with: string },
   ): TextEditedDto;
   text(): string;
   placeOf(unit: number): { readonly line: number; readonly column: number };

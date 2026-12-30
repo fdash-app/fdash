@@ -196,6 +196,7 @@ impl TextViewer {
             &self.saved.match_case,
             next,
             previous,
+            None,
             outcome,
         );
     }

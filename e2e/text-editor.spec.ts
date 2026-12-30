@@ -60,6 +60,7 @@ async function closeTab(app: FdashApp, text: TextEditorPage, saved = false): Pro
   else await text.closeTab();
 }
 
+const button = (text: TextEditorPage, name: string) => text.button(name);
 const expectFile = (content: string) => expect.poll(() => readEdited(FILE)).toBe(content);
 
 test("what is typed is said to be changed, and Save writes it without the menu", async ({
@@ -315,4 +316,90 @@ test("a file of 256 KiB is edited, and one byte more is only read", async ({ pag
   await text.expectNote("The file is larger than 256 KiB. It can only be read.");
   await expect(text.read).toBeVisible();
   await expect(text.save).toBeDisabled();
+});
+
+const openReplace = (text: TextEditorPage) => text.openReplace(isPhone() ? "switch" : "keys");
+
+test("the marked match is replaced, then all of them, which one undo takes back", async ({
+  page,
+  request,
+}) => {
+  const { text } = await edit(page, "one two one\none 😀\n");
+  await openReplace(text);
+  await text.find("one");
+  await text.replaceWith.fill("one and one");
+  // The first was gone to as it was typed, and Enter went on to the second.
+  await text.replace.click();
+  const once = "one two one and one\none 😀\n";
+  await text.expectText(once);
+  await text.expectSaid("Changed");
+  await text.expectMarkInSight("one");
+  await text.replaceAll.click();
+  await text.expectReplaced("4");
+  const all = once.replaceAll("one", "one and one");
+  await text.expectText(all);
+  await expectKept(request, all);
+  await button(text, "Undo").click();
+  await text.expectText(once);
+  await button(text, "Redo").click();
+  await text.saveNow();
+  await expectFile(all);
+  await text.find("😀");
+  await text.replaceWith.fill("");
+  await text.replaceWith.press("Enter");
+  await text.expectText(all.replace("😀", ""));
+});
+
+test("20,000 matches in the largest file are replaced, saved and taken back in one step", async ({
+  page,
+  request,
+}) => {
+  const line = "line x       \n";
+  const whole = line.repeat(18_000) + "x".repeat(2000);
+  const { text } = await edit(page, whole);
+  await openReplace(text);
+  await text.find("x");
+  await text.replaceWith.fill("yz");
+  const replaced = whole.replaceAll("x", "yz");
+  let started = Date.now();
+  await text.replaceAll.click();
+  await text.expectReplaced("20,000");
+  const replacing = Date.now() - started;
+  await expectKept(request, replaced);
+  started = Date.now();
+  await text.saveNow();
+  await expectFile(replaced);
+  const saving = Date.now() - started;
+  await text.expectSaid("Saved");
+  started = Date.now();
+  await button(text, "Undo").click();
+  await expect(button(text, "Redo")).toBeEnabled();
+  await text.expectText(whole);
+  const undoing = Date.now() - started;
+  test.info().annotations.push({
+    type: "time",
+    description: `replaced in ${replacing} ms, saved in ${saving} ms, undone in ${undoing} ms`,
+  });
+  await expect(button(text, "Undo")).toBeDisabled();
+});
+
+/** A phone keeps its tabs: the page opens with the one of the editor. */
+async function openBeside(other: Page): Promise<void> {
+  if (isPhone()) await other.goto("/");
+  else await openEditor(other, "/work/lines", FILE);
+}
+
+test("what another window edits cannot be replaced in this one", async ({ page, context }) => {
+  const { text } = await edit(page);
+  await text.type("X", 0);
+  await text.rest();
+  const other = await context.newPage();
+  await openBeside(other);
+  const there = new TextEditorPage(other, FILE);
+  await there.expectReadOnly();
+  await openReplace(there);
+  await there.find("one");
+  await there.replaceWith.fill("1");
+  await expect(there.replace).toBeDisabled();
+  await expect(there.replaceAll).toBeDisabled();
 });

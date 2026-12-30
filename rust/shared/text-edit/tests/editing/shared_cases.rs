@@ -62,6 +62,18 @@ fn answers_the_shared_cases() {
                 Some("undo") => steps.extend(edited.undo().unwrap().steps),
                 Some("redo") => steps.extend(edited.redo().unwrap().steps),
                 Some("toUtf8") => steps.extend(edited.change_to_utf8()),
+                _ if input.as_object().unwrap().get("places").is_some() => {
+                    let input = input.as_object().unwrap();
+                    let unit = |unit: &Json| {
+                        to_integer(unit.as_number()?).and_then(|unit| usize::try_from(unit).ok())
+                    };
+                    let places: Vec<_> = list(input.get("places").unwrap())
+                        .chunks(2)
+                        .map(|pair| unit(&pair[0]).unwrap()..unit(&pair[1]).unwrap())
+                        .collect();
+                    let with = string(input.get("with").unwrap()).unwrap();
+                    steps.extend(edited.replace(&places, &units(&with)));
+                }
                 _ => {
                     let input = input.as_object().unwrap();
                     let after = string(input.get("after").unwrap()).unwrap();

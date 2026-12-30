@@ -115,6 +115,12 @@ export class TextInHand {
     return caret;
   }
 
+  /** Puts another text in the place of parts of this one, in one step. */
+  replace(places: readonly number[], came: string): void {
+    this.#take(this.#logic.tell({ tell: "replace", places: [...places], with: came }));
+    this.#text = this.#logic.text();
+  }
+
   /** The core has the steps up to this one. */
   taken(number: number): void {
     const [first] = this.#unsent;

@@ -96,8 +96,19 @@ export const ScreenTextActSchema = z.discriminatedUnion("do", [
  */
 export const ScreenKeyActSchema = z.object({
   view: z.int().positive(),
-  /** The last four of a `textEdit` alone. */
-  do: z.enum(["findNext", "findPrevious", "stopSearch", "goToEnd", "save", "undo", "redo", "toUtf8"]),
+  /** Those from `save` on are of a `textEdit` alone. */
+  do: z.enum([
+    "findNext",
+    "findPrevious",
+    "stopSearch",
+    "goToEnd",
+    "save",
+    "undo",
+    "redo",
+    "toUtf8",
+    "replace",
+    "replaceAll",
+  ]),
   /** With `save`: without the preview, for a plugin with `permissions.changes: "direct"`. */
   directly: z.literal(true).optional(),
 });

@@ -2,4 +2,4 @@
 mod rows;
 pub mod words;
 
-pub use rows::{Outcome, Row, find_row, found, line_row};
+pub use rows::{Outcome, Replacing, Row, find_row, found, line_row};

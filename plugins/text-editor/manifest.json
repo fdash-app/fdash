@@ -44,6 +44,11 @@
             "keys": ["Alt+C"]
           },
           {
+            "id": "replace",
+            "title": "Replace",
+            "keys": ["Ctrl+H"]
+          },
+          {
             "id": "line",
             "title": "Go to line",
             "keys": ["Ctrl+G"]

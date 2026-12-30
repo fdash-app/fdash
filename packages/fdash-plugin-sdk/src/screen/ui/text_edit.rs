@@ -75,6 +75,13 @@ impl<S: 'static> ShownEdit<S> {
         self.tell_search()
     }
 
+    /// What [`replace`](crate::screen::TextEdit::replace) and `replace_all` put in the place of a match of the search; it may be empty.
+    /// With `None` they do nothing: `.replacement(self.is_replacing.then_some(&self.with))`.
+    pub fn replacement(mut self, text: impl Given<String>) -> Self {
+        self.search.replacement(text);
+        self.tell_search()
+    }
+
     fn tell_search(self) -> Self {
         self.spot.set("search", self.search.tell());
         self

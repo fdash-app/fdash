@@ -1,5 +1,7 @@
 //! The rows under the header that search a text and go to a line of it.
-use fdash_plugin_sdk::screen::{Area, Bar, FieldKind, KeyAct, Screen, State, TextSearch, Work};
+use fdash_plugin_sdk::screen::{
+    Area, Bar, FieldKind, KeyAct, Screen, Show, State, TextSearch, Work,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::words;
@@ -21,16 +23,30 @@ pub struct Outcome<'a, S> {
     pub close: fn(&mut S) -> Work<S>,
 }
 
-/// The row with the field `find`; its shortcuts are `find`, `previous` and `matchCase`.
+/// What the row that searches does where the matches can be replaced.
+pub struct Replacing<'a, S> {
+    /// The field to replace with and its buttons are there.
+    pub is_open: bool,
+    /// Its small switch.
+    pub switch: fn(&mut S) -> Work<S>,
+    pub with: &'a State<String>,
+    pub one: &'a dyn Fn() -> KeyAct,
+    pub all: &'a dyn Fn() -> KeyAct,
+}
+
+/// The row with the field `find`; its shortcuts are `find`, `previous` and `matchCase`. With `replacing` there is a switch that
+/// shows the field `replacement` below.
 pub fn find_row<S: Screen>(
     ui: &mut Area<S>,
     text: &State<String>,
     match_case: &State<bool>,
     next: impl Fn() -> KeyAct,
     previous: impl Fn() -> KeyAct,
+    replacing: Option<Replacing<'_, S>>,
     outcome: Outcome<'_, S>,
 ) {
     let close = outcome.close;
+    let open = replacing.as_ref().filter(|replacing| replacing.is_open);
     ui.panel("Find", |ui| {
         ui.bar(|bar| {
             bar.key("find")
@@ -41,24 +57,47 @@ pub fn find_row<S: Screen>(
                 .does(next())
                 .repeats();
             bar.menu(S::menu(|menu| {
+                if let Some(replacing) = &replacing {
+                    menu.button("⇄")
+                        .on_press(replacing.switch)
+                        .open(replacing.is_open)
+                        .name("Show replace")
+                        .show(Show::Always);
+                }
                 menu.button("↑")
                     .does(previous())
                     .repeats()
                     .name("Previous")
-                    .show(fdash_plugin_sdk::screen::Show::Always)
+                    .show(Show::Always)
                     .shortcut("previous");
                 menu.button("↓")
                     .does(next())
                     .repeats()
                     .name("Next")
-                    .show(fdash_plugin_sdk::screen::Show::Always);
+                    .show(Show::Always);
                 menu.checkbox("Match case")
                     .bind(match_case)
                     .shortcut("matchCase");
             }));
-            said_in(bar, &outcome);
+            if open.is_none() {
+                said_in(bar, &outcome);
+            }
         });
-        said_below(ui, &outcome);
+        if let Some(replacing) = open {
+            ui.bar(|bar| {
+                bar.key("replacement")
+                    .text_field("Replace with")
+                    .bind(replacing.with)
+                    .does((replacing.one)())
+                    .repeats();
+                bar.button("Replace").does((replacing.one)()).repeats();
+                bar.button("Replace all").does((replacing.all)());
+            });
+            // Neither row has room for what came of it beside its buttons.
+            said_line(ui, &outcome);
+        } else {
+            said_below(ui, &outcome);
+        }
     })
     .on_close(close);
 }
@@ -101,17 +140,16 @@ fn said_in<S: Screen>(bar: &mut Bar<S>, outcome: &Outcome<'_, S>) {
 
 /// Else on a line of its own, which is always there, so that the text does not jump.
 fn said_below<S: Screen>(ui: &mut Area<S>, outcome: &Outcome<'_, S>) {
-    ui.by_room(
-        |_| {},
-        |ui| {
-            ui.line(|line| {
-                line.text(outcome.said.clone()).announce();
-                if let Some(stop) = outcome.stop.filter(|_| outcome.goes_on) {
-                    line.button("Stop").does(stop());
-                }
-            });
-        },
-    );
+    ui.by_room(|_| {}, |ui| said_line(ui, outcome));
+}
+
+fn said_line<S: Screen>(ui: &mut Area<S>, outcome: &Outcome<'_, S>) {
+    ui.line(|line| {
+        line.text(outcome.said.clone()).announce();
+        if let Some(stop) = outcome.stop.filter(|_| outcome.goes_on) {
+            line.button("Stop").does(stop());
+        }
+    });
 }
 
 /// What came of a search, in words.

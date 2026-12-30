@@ -36,6 +36,8 @@ export interface TextEdit extends AnyTextView {
   readonly column: number | undefined;
   /** In bytes, as it would be saved. */
   readonly size: number | undefined;
+  /** How many matches the last `replaceAll` replaced, until the text or the search is another one. */
+  readonly replaced: number | undefined;
   /** Why the text cannot be read or was not saved, in the words that fdash shows. */
   readonly problem: string | undefined;
   /**
@@ -49,6 +51,13 @@ export interface TextEdit extends AnyTextView {
   readonly redo: () => void;
   /** Writes the text as UTF-8 from the next time it is saved, which can be undone. */
   readonly toUtf8: () => void;
+  /**
+   * Puts the `replacement` of the search in the place of the selected match and goes to the next one; where no match is selected it goes
+   * to the next one and changes nothing.
+   */
+  readonly replace: () => void;
+  /** Replaces every match, which one undo takes back; `replaced` says how many it were. A text that would grow past what fdash keeps stays as it is, and fdash says so. */
+  readonly replaceAll: () => void;
 }
 
 /** The text of a file to edit, for `ui.textEdit`. Make it once, beside the states: `const edit = textEdit(openText(file))`. */
@@ -102,6 +111,9 @@ export function textEdit(text: Text): TextEdit {
     get search() {
       return facts().search ?? news?.search;
     },
+    get replaced() {
+      return facts().replaced;
+    },
     get problem() {
       return problem;
     },
@@ -111,6 +123,8 @@ export function textEdit(text: Text): TextEdit {
     undo: acts.plain({ do: "undo" }),
     redo: acts.plain({ do: "redo" }),
     toUtf8: acts.plain({ do: "toUtf8" }),
+    replace: acts.plain({ do: "replace" }),
+    replaceAll: acts.plain({ do: "replaceAll" }),
   };
   return acts.makes(made, shown, (heard) => {
     edit = heard.edit ?? edit;

@@ -2,6 +2,10 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { EditedText } from "./edited-text.ts";
 import { ScreenHeader } from "./screen-header.ts";
 
+/** For a finger: a control and the gap around it make the hit area of the tokens for coarse input. */
+const CONTROL = 36;
+const HIT = 44;
+
 /** A text file in the built-in editor, as the user edits it (ADR-0061). */
 export class TextEditorPage extends EditedText {
   readonly #page: Page;
@@ -65,6 +69,62 @@ export class TextEditorPage extends EditedText {
     if (text !== undefined) await this.#find.fill(text);
     await this.#find.press("Enter");
     await expect(this.#find).toBeFocused();
+  }
+
+  /** The small switch of the row "Find" that shows what replaces. */
+  get replaceSwitch(): Locator {
+    return this.screen.root.getByRole("button", { name: "Show replace", exact: true });
+  }
+
+  get replaceWith(): Locator {
+    return this.screen.root.getByRole("textbox", { name: "Replace with", exact: true });
+  }
+
+  get replace(): Locator {
+    return this.screen.root.getByRole("button", { name: "Replace", exact: true });
+  }
+
+  get replaceAll(): Locator {
+    return this.screen.root.getByRole("button", { name: "Replace all", exact: true });
+  }
+
+  /** Opens the search with the field to replace with: by the keys, or with a finger by the switch. */
+  async openReplace(by: "keys" | "switch"): Promise<void> {
+    if (by === "keys") {
+      await this.press("Control+H");
+      await expect(this.#find).toBeFocused();
+    } else {
+      await this.openFind();
+      await this.replaceSwitch.click();
+    }
+    await expect(this.replaceWith).toBeVisible();
+  }
+
+  /** What the editor says after "Replace all". */
+  async expectReplaced(count: string): Promise<void> {
+    await expect(
+      this.screen.root.getByRole("status", { name: `Replaced ${count}.`, exact: true }),
+    ).toBeVisible();
+  }
+
+  /** The fields and buttons of both rows are large enough for a finger and within the screen, and the text has room below them. */
+  async expectReplaceFits(): Promise<void> {
+    const [screen, area] = [await this.screen.root.boundingBox(), await this.area.boundingBox()];
+    const parts = [this.#find, this.replaceSwitch, this.replaceWith, this.replace, this.replaceAll];
+    for (const part of parts) {
+      const box = await part.boundingBox();
+      if (screen === null || area === null || box === null) throw new Error("A part is not shown");
+      expect(box.height, part.toString()).toBeGreaterThanOrEqual(CONTROL);
+      expect(box.x).toBeGreaterThanOrEqual(screen.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(screen.x + screen.width);
+      expect(box.y + box.height).toBeLessThanOrEqual(area.y);
+    }
+    const [first, second] = [await this.#find.boundingBox(), await this.replaceWith.boundingBox()];
+    // The switch is in the row of the search, also in the narrowest screen.
+    expect((await this.replaceSwitch.boundingBox())?.y).toBe(first?.y);
+    expect((second?.y ?? 0) - (first?.y ?? 0)).toBeGreaterThanOrEqual(HIT);
+    expect(area?.height).toBeGreaterThan(HIT);
+    expect((area?.y ?? 0) + (area?.height ?? 0)).toBeLessThanOrEqual(this.#page.viewportSize()?.height ?? 0);
   }
 
   /** The found text is marked, and its start is in the part of the text that is in sight. */

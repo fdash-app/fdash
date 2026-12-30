@@ -221,7 +221,8 @@ function useNoticeWords(): (notice: TextNotice) => string {
         return t("textEdit.notice.lacking", { encoding, letters: notice.letters.join(" ") });
       }
       case "tooLong":
-        return t("textEdit.notice.tooLong", { most: formats.size(CHANGED_TEXT_MAX_BYTES) });
+      case "notReplaced":
+        return t(`textEdit.notice.${notice.is}`, { most: formats.size(CHANGED_TEXT_MAX_BYTES) });
       case "notKept":
         return notice.why === undefined
           ? t("textEdit.notice.notKeptAway")

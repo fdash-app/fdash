@@ -28,6 +28,8 @@ export type TextNotice =
   | { readonly is: "lacking"; readonly letters: readonly string[]; readonly encoding: TextEncodingDto }
   /** The text is longer than what fdash keeps. */
   | { readonly is: "tooLong" }
+  /** A replacement would have made the text longer than one can be that is kept. */
+  | { readonly is: "notReplaced" }
   /** What is typed is only in this page: fdash is not reached, or refuses it (`why`). */
   | { readonly is: "notKept"; readonly why?: string | undefined }
   | { readonly is: "notSaved"; readonly reason: NotSavedReasonDto; readonly why?: string | undefined }
@@ -49,6 +51,7 @@ const ACTS: Readonly<Record<TextNotice["is"], readonly NoticeAct[]>> = {
   discarded: ["load", "keep"],
   lacking: ["toUtf8"],
   tooLong: [],
+  notReplaced: [],
   notKept: ["retry"],
   notSaved: ["save"],
   ofBytes: ["retry"],

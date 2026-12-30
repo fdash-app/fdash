@@ -615,12 +615,45 @@
               }
             },
             {
+              "type": "textField",
+              "id": "2.:replacement",
+              "label": "Replace with",
+              "value": "",
+              "act": {
+                "view": 1,
+                "do": "replace"
+              },
+              "keyed": true,
+              "key": "replacement"
+            },
+            {
+              "type": "button",
+              "id": "2.4",
+              "label": "Replace",
+              "act": {
+                "view": 1,
+                "do": "replace"
+              }
+            },
+            {
+              "type": "button",
+              "id": "2.5",
+              "label": "Replace all",
+              "act": {
+                "view": 1,
+                "do": "replaceAll"
+              }
+            },
+            {
               "type": "bar",
               "id": "2",
               "children": [
                 "2.:find",
                 "2.1",
-                "2.2"
+                "2.2",
+                "2.:replacement",
+                "2.4",
+                "2.5"
               ]
             },
             {
@@ -636,7 +669,8 @@
               },
               "wrap": true,
               "search": {
-                "text": ""
+                "text": "",
+                "replacement": ""
               },
               "key": "draft"
             },
@@ -728,7 +762,8 @@
               },
               "wrap": true,
               "search": {
-                "text": "two"
+                "text": "two",
+                "replacement": ""
               },
               "key": "draft"
             }
@@ -777,6 +812,132 @@
       ]
     },
     {
+      "what": "what comes in its place is of the search, too",
+      "messages": [
+        {
+          "type": "change",
+          "id": "2.:replacement",
+          "value": "2"
+        }
+      ],
+      "updates": [
+        {
+          "version": 12,
+          "answers": 10,
+          "elements": [
+            {
+              "type": "textField",
+              "id": "2.:replacement",
+              "label": "Replace with",
+              "value": "2",
+              "act": {
+                "view": 1,
+                "do": "replace"
+              },
+              "keyed": true,
+              "key": "replacement"
+            },
+            {
+              "type": "textEdit",
+              "id": ":draft",
+              "label": "Draft",
+              "view": 1,
+              "path": {
+                "rootId": "media",
+                "segments": [
+                  "a.txt"
+                ]
+              },
+              "wrap": true,
+              "search": {
+                "text": "two",
+                "replacement": "2"
+              },
+              "key": "draft"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "what": "all were replaced, which fdash did without the plugin",
+      "messages": [
+        {
+          "type": "textView",
+          "view": 1,
+          "edit": {
+            "state": "editing",
+            "encoding": "windows-1250",
+            "lineEnd": "crlf",
+            "line": 1,
+            "column": 1,
+            "size": 14,
+            "search": {
+              "state": "notFound"
+            },
+            "isChanged": true,
+            "canUndo": true,
+            "replaced": 1
+          }
+        }
+      ],
+      "updates": [
+        {
+          "version": 13,
+          "answers": 11,
+          "elements": [
+            {
+              "type": "select",
+              "id": "1.4",
+              "label": "Encoding",
+              "value": "automatic",
+              "options": [
+                {
+                  "key": "automatic",
+                  "label": "Automatic"
+                },
+                {
+                  "key": "utf-8",
+                  "label": "UTF-8"
+                },
+                {
+                  "key": "windows-1250",
+                  "label": "Windows-1250"
+                },
+                {
+                  "key": "iso-8859-2",
+                  "label": "ISO-8859-2"
+                },
+                {
+                  "key": "windows-1252",
+                  "label": "Windows-1252"
+                },
+                {
+                  "key": "utf-16le",
+                  "label": "UTF-16 LE"
+                },
+                {
+                  "key": "utf-16be",
+                  "label": "UTF-16 BE"
+                }
+              ],
+              "disabled": true
+            },
+            {
+              "type": "text",
+              "id": "4.5",
+              "text": "changed, undo"
+            },
+            {
+              "type": "text",
+              "id": "4.6",
+              "text": "replaced 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "what": "the search closes",
       "messages": [
         {
@@ -786,8 +947,8 @@
       ],
       "updates": [
         {
-          "version": 12,
-          "answers": 10,
+          "version": 14,
+          "answers": 12,
           "elements": [
             {
               "type": "button",
@@ -824,6 +985,9 @@
             "2.:find",
             "2.1",
             "2.2",
+            "2.:replacement",
+            "2.4",
+            "2.5",
             "2"
           ],
           "calls": [
@@ -847,12 +1011,12 @@
       ],
       "updates": [
         {
-          "version": 13,
-          "answers": 11
+          "version": 15,
+          "answers": 13
         },
         {
-          "version": 14,
-          "answers": 11,
+          "version": 16,
+          "answers": 13,
           "elements": [
             {
               "type": "button",
@@ -877,8 +1041,8 @@
       ],
       "updates": [
         {
-          "version": 15,
-          "answers": 13,
+          "version": 17,
+          "answers": 15,
           "elements": [
             {
               "type": "button",
@@ -932,12 +1096,12 @@
       ],
       "updates": [
         {
-          "version": 16,
-          "answers": 15
+          "version": 18,
+          "answers": 17
         },
         {
-          "version": 17,
-          "answers": 15,
+          "version": 19,
+          "answers": 17,
           "elements": [
             {
               "type": "button",
@@ -964,14 +1128,43 @@
       ],
       "updates": [
         {
-          "version": 18,
-          "answers": 16,
+          "version": 20,
+          "answers": 18
+        }
+      ]
+    },
+    {
+      "what": "the screen wants it only read, and it is read as a view",
+      "messages": [
+        {
+          "type": "change",
+          "id": "1.6",
+          "value": true
+        },
+        {
+          "type": "textView",
+          "view": 1,
+          "edit": {
+            "state": "readOnly"
+          },
+          "news": {
+            "place": 0,
+            "size": 14,
+            "encoding": "iso-8859-2",
+            "isSmall": true
+          }
+        }
+      ],
+      "updates": [
+        {
+          "version": 21,
+          "answers": 20,
           "elements": [
             {
               "type": "select",
               "id": "1.4",
               "label": "Encoding",
-              "value": "iso-8859-2",
+              "value": "automatic",
               "options": [
                 {
                   "key": "automatic",
@@ -1004,52 +1197,6 @@
               ]
             },
             {
-              "type": "textEdit",
-              "id": ":draft",
-              "label": "Draft",
-              "view": 1,
-              "path": {
-                "rootId": "media",
-                "segments": [
-                  "a.txt"
-                ]
-              },
-              "wrap": true,
-              "encoding": "iso-8859-2",
-              "key": "draft"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "what": "the screen wants it only read, and it is read as a view",
-      "messages": [
-        {
-          "type": "change",
-          "id": "1.6",
-          "value": true
-        },
-        {
-          "type": "textView",
-          "view": 1,
-          "edit": {
-            "state": "readOnly"
-          },
-          "news": {
-            "place": 0,
-            "size": 14,
-            "encoding": "iso-8859-2",
-            "isSmall": true
-          }
-        }
-      ],
-      "updates": [
-        {
-          "version": 19,
-          "answers": 18,
-          "elements": [
-            {
               "type": "checkbox",
               "id": "1.6",
               "label": "Only read",
@@ -1068,7 +1215,6 @@
               },
               "wrap": true,
               "readOnly": true,
-              "encoding": "iso-8859-2",
               "key": "draft"
             },
             {
@@ -1080,6 +1226,11 @@
               "type": "text",
               "id": "4.3",
               "text": "iso-8859-2 -"
+            },
+            {
+              "type": "text",
+              "id": "4.5",
+              "text": ""
             },
             {
               "type": "text",
@@ -1103,8 +1254,8 @@
       ],
       "updates": [
         {
-          "version": 20,
-          "answers": 19,
+          "version": 22,
+          "answers": 21,
           "elements": [
             {
               "type": "text",
@@ -1133,8 +1284,8 @@
       ],
       "updates": [
         {
-          "version": 21,
-          "answers": 20,
+          "version": 23,
+          "answers": 22,
           "elements": [
             {
               "type": "text",
@@ -1159,8 +1310,8 @@
       ],
       "updates": [
         {
-          "version": 22,
-          "answers": 21,
+          "version": 24,
+          "answers": 23,
           "whole": true,
           "elements": [
             {
@@ -1228,7 +1379,7 @@
               "type": "select",
               "id": "1.4",
               "label": "Encoding",
-              "value": "iso-8859-2",
+              "value": "automatic",
               "options": [
                 {
                   "key": "automatic",
@@ -1326,7 +1477,6 @@
               },
               "wrap": true,
               "readOnly": true,
-              "encoding": "iso-8859-2",
               "key": "draft"
             },
             {

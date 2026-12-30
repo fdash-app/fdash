@@ -9,6 +9,7 @@ export const draft = viewerScreen(({ file, focus }) => {
   const isLocked = state(false);
   const find = state("");
   const matchCase = state(false);
+  const replacement = state("");
   let isSearching = false;
   let there = "";
 
@@ -38,6 +39,9 @@ export const draft = viewerScreen(({ file, focus }) => {
         ui.textField("Find", { key: "find", onSubmit: edit.findNext }).bind(find),
         ui.checkbox("Match case").bind(matchCase),
         ui.button("Previous", edit.findPrevious),
+        ui.textField("Replace with", { key: "replacement", onSubmit: edit.replace }).bind(replacement),
+        ui.button("Replace", edit.replace),
+        ui.button("Replace all", edit.replaceAll),
       ]),
     ui.textEdit(edit, {
       label: "Draft",
@@ -45,7 +49,7 @@ export const draft = viewerScreen(({ file, focus }) => {
       wrap,
       readOnly: isLocked,
       encoding,
-      search: isSearching ? { text: find, matchCase } : undefined,
+      search: isSearching ? { text: find, matchCase, replacement } : undefined,
     }),
     ui.line([
       ui.textPlace(edit),
@@ -63,7 +67,7 @@ export const draft = viewerScreen(({ file, focus }) => {
           .filter(Boolean)
           .join(", "),
       ),
-      ui.text(edit.search?.state ?? ""),
+      ui.text(edit.replaced === undefined ? (edit.search?.state ?? "") : `replaced ${edit.replaced}`),
       ui.text(edit.problem ?? ""),
     ]),
   ];

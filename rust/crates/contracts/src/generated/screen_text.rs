@@ -35,9 +35,11 @@ ScreenKeyActDo = SCREEN_KEY_ACT_DO_SCHEMA {
     Undo = "undo",
     Redo = "redo",
     ToUtf8 = "toUtf8",
+    Replace = "replace",
+    ReplaceAll = "replaceAll",
 });
 
-pub static SCREEN_KEY_ACT_DO_SCHEMA: Schema = Schema::Values(&[Literal::Text("findNext"), Literal::Text("findPrevious"), Literal::Text("stopSearch"), Literal::Text("goToEnd"), Literal::Text("save"), Literal::Text("undo"), Literal::Text("redo"), Literal::Text("toUtf8")]);
+pub static SCREEN_KEY_ACT_DO_SCHEMA: Schema = Schema::Values(&[Literal::Text("findNext"), Literal::Text("findPrevious"), Literal::Text("stopSearch"), Literal::Text("goToEnd"), Literal::Text("save"), Literal::Text("undo"), Literal::Text("redo"), Literal::Text("toUtf8"), Literal::Text("replace"), Literal::Text("replaceAll")]);
 
 /// `ScreenTextActSchema`.
 #[derive(Debug, Clone, PartialEq)]

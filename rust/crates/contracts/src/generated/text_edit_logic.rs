@@ -13,12 +13,13 @@ pub enum TextEditToldDto {
     Undo,
     Redo,
     ToUtf8,
+    Replace(TextEditToldReplace),
     Saved(TextEditToldSaved),
     OneStep,
     KeepOver,
 }
 
-wire_tagged!(TextEditToldDto = TEXT_EDIT_TOLD_SCHEMA, "tell", [Undo: TextEditToldUndo, [Literal::Text("undo")]; Redo: TextEditToldRedo, [Literal::Text("redo")]; ToUtf8: TextEditToldToUtf8, [Literal::Text("toUtf8")]; OneStep: TextEditToldOneStep, [Literal::Text("oneStep")]; KeepOver: TextEditToldKeepOver, [Literal::Text("keepOver")]], [Open: [Literal::Text("open")], Typed: [Literal::Text("typed")], Saved: [Literal::Text("saved")]]);
+wire_tagged!(TextEditToldDto = TEXT_EDIT_TOLD_SCHEMA, "tell", [Undo: TextEditToldUndo, [Literal::Text("undo")]; Redo: TextEditToldRedo, [Literal::Text("redo")]; ToUtf8: TextEditToldToUtf8, [Literal::Text("toUtf8")]; OneStep: TextEditToldOneStep, [Literal::Text("oneStep")]; KeepOver: TextEditToldKeepOver, [Literal::Text("keepOver")]], [Open: [Literal::Text("open")], Typed: [Literal::Text("typed")], Replace: [Literal::Text("replace")], Saved: [Literal::Text("saved")]]);
 
 pub static TEXT_EDIT_TOLD_SCHEMA: Schema = Schema::Tagged { tag: "tell", options: &[
     TaggedOption { values: &[Literal::Text("open")], schema: &TEXT_EDIT_TOLD_OPEN_SCHEMA },
@@ -26,6 +27,7 @@ pub static TEXT_EDIT_TOLD_SCHEMA: Schema = Schema::Tagged { tag: "tell", options
     TaggedOption { values: &[Literal::Text("undo")], schema: &TEXT_EDIT_TOLD_UNDO_SCHEMA },
     TaggedOption { values: &[Literal::Text("redo")], schema: &TEXT_EDIT_TOLD_REDO_SCHEMA },
     TaggedOption { values: &[Literal::Text("toUtf8")], schema: &TEXT_EDIT_TOLD_TO_UTF8_SCHEMA },
+    TaggedOption { values: &[Literal::Text("replace")], schema: &TEXT_EDIT_TOLD_REPLACE_SCHEMA },
     TaggedOption { values: &[Literal::Text("saved")], schema: &TEXT_EDIT_TOLD_SAVED_SCHEMA },
     TaggedOption { values: &[Literal::Text("oneStep")], schema: &TEXT_EDIT_TOLD_ONE_STEP_SCHEMA },
     TaggedOption { values: &[Literal::Text("keepOver")], schema: &TEXT_EDIT_TOLD_KEEP_OVER_SCHEMA },
@@ -96,6 +98,23 @@ wire_empty!(TextEditToldToUtf8 = TEXT_EDIT_TOLD_TO_UTF8_SCHEMA, ["tell" = Litera
 
 pub static TEXT_EDIT_TOLD_TO_UTF8_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "tell", required: true, schema: &Schema::Values(&[Literal::Text("toUtf8")]) },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextEditToldReplace {
+    pub places: Vec<u64>,
+    pub with: WireText,
+}
+
+wire_object!(TextEditToldReplace = TEXT_EDIT_TOLD_REPLACE_SCHEMA, ["tell" = Literal::Text("replace")], {
+    required places "places",
+    required with "with",
+});
+
+pub static TEXT_EDIT_TOLD_REPLACE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "tell", required: true, schema: &Schema::Values(&[Literal::Text("replace")]) },
+    Field { name: "places", required: true, schema: &Schema::List { item: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] }, checks: &[] } },
+    Field { name: "with", required: true, schema: &Schema::Text { format: None, checks: &[] } },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

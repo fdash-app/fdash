@@ -4,7 +4,15 @@ use serde_json::{Value, json};
 
 use crate::editor::TextEditor;
 
-const SHORTCUTS: [&str; 6] = ["save", "find", "previous", "matchCase", "line", "wrap"];
+const SHORTCUTS: [&str; 7] = [
+    "save",
+    "find",
+    "previous",
+    "matchCase",
+    "replace",
+    "line",
+    "wrap",
+];
 
 fn options() -> Options {
     let path = file("media", ["note.txt"]).path;
@@ -45,6 +53,7 @@ fn the_header_has_the_name_and_what_saves_and_takes_back() {
         ("Redo", "always"),
         ("Find", "always"),
         ("Go to line", "never"),
+        ("Find and replace", "never"),
         ("Change to UTF-8", "never"),
     ] {
         assert_eq!(screen.element("button", label)["show"], show, "{label}");
@@ -106,6 +115,52 @@ fn a_text_is_searched_only_while_the_row_is_open() {
         screen.dismiss("Find");
         assert_eq!(edit(&screen).get("search"), None);
     }
+}
+
+#[test]
+fn matches_are_replaced_from_a_second_row_that_a_switch_opens() {
+    for room in [Room::Wide, Room::Narrow] {
+        let mut screen = opened(options().room(room));
+        screen.press("Find");
+        screen.enter("Find", "o");
+        assert_eq!(screen.element("button", "⇄")["name"], "Show replace");
+        assert_eq!(edit(&screen)["search"], json!({ "text": "o" }));
+        screen.press("⇄");
+        assert_eq!(
+            edit(&screen)["search"],
+            json!({ "text": "o", "replacement": "" })
+        );
+        screen.enter("Replace with", "0");
+        assert_eq!(edit(&screen)["search"]["replacement"], "0");
+        screen.press("Replace");
+        screen.submit("Replace with");
+        screen.press("Replace all");
+        let done: Vec<_> = acts(&screen).iter().map(|act| act["do"].clone()).collect();
+        assert_eq!(done, ["replace", "replace", "replaceAll"]);
+        screen.see_edit("note.txt", json!({ "replaced": 1200 }));
+        says(&screen, "Replaced 1,200.");
+        screen.press("⇄");
+        assert_eq!(edit(&screen)["search"], json!({ "text": "o" }));
+    }
+}
+
+#[test]
+fn its_keys_open_the_search_with_the_second_row_and_the_keys_of_the_search_without() {
+    let mut screen = opened(options());
+    screen.shortcut("replace");
+    assert_eq!(
+        edit(&screen)["search"],
+        json!({ "text": "", "replacement": "" })
+    );
+    screen.enter("Find", "o");
+    screen.enter("Replace with", "0");
+    screen.shortcut("replace");
+    assert_eq!(edit(&screen)["search"], json!({ "text": "o" }));
+    screen.shortcut("replace");
+    assert_eq!(edit(&screen)["search"]["replacement"], "0");
+    screen.dismiss("Find");
+    screen.shortcut("find");
+    assert_eq!(edit(&screen)["search"], json!({ "text": "o" }));
 }
 
 #[test]

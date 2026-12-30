@@ -1,6 +1,7 @@
 //! A text that is edited: its letters, its bytes and the steps between them.
 
 mod on_disk;
+mod replace;
 
 use fdash_file_changes::{Changes, Step, StepError, StepKind, sha256};
 use fdash_text_model::{Charset, TextEncoding};

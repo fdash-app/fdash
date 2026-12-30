@@ -105,6 +105,21 @@ impl Letters {
             .map_or(self.units.len(), |(unit, ..)| unit)
     }
 
+    /// Takes over the letters of `from` in these units.
+    #[expect(
+        clippy::naive_bytecount,
+        reason = "only where letters are lacking; a crate for it would go to every browser"
+    )]
+    pub(crate) fn extend(&mut self, from: &Self, units: Range<usize>) {
+        let lengths = from.lengths.get(units.clone()).unwrap_or_default();
+        if from.has_lacking() {
+            self.lacking += lengths.iter().filter(|length| **length == LACKING).count();
+        }
+        self.lengths.extend_from_slice(lengths);
+        self.units
+            .extend_from_slice(from.units.get(units).unwrap_or_default());
+    }
+
     pub(crate) fn append(&mut self, more: &Self) {
         let end = self.units.len();
         self.splice(end..end, more);

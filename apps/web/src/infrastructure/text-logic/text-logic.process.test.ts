@@ -360,6 +360,8 @@ describe("the logic of the editable text as the web app calls it", () => {
     const file = Buffer.from(original, "hex");
     logic.open(fileToEdit(file, encoding));
     const answers = inputs.map((input) => {
+      if (typeof input === "object" && "places" in input)
+        return logic.tell({ tell: "replace", places: input.places, with: input.with });
       if (typeof input === "object") {
         const answer = logic.typed(
           input.after,
@@ -377,6 +379,25 @@ describe("the logic of the editable text as the web app calls it", () => {
       made.map(({ number, at, went, came, kind, group }) => [number, at, went, hex(came), kind, group]),
     ).toEqual(steps);
     expect(kept(file, answers).toString("hex")).toBe(bytes);
+  });
+
+  it("replaces 20,000 places of the largest file that is edited in one step", () => {
+    const file = Buffer.from("twelve: x..\r\n".repeat(20_000).slice(0, 256 * 1024));
+    const logic = startEdit();
+    logic.open(fileToEdit(file));
+    const places = [...logic.text().matchAll(/x/g)].flatMap(({ index }) => [index, index + 1]);
+    const started = performance.now();
+    const replaced = logic.tell({ tell: "replace", places, with: "yz" });
+    const took = performance.now() - started;
+    const count = places.length / 2;
+    expect(count).toBeGreaterThan(18_000);
+    expect(replaced).toMatchObject({ size: file.length + count, lastNumber: 1 });
+    expect(replaced.steps).toHaveLength(1);
+    // Base64 of one step takes a third more, and the core counts its bytes.
+    expect(replaced.steps[0]?.came.length).toBeLessThan(500_000);
+    expect(logic.tell({ tell: "undo" }).steps).toHaveLength(1);
+    expect(logic.text()).toBe(file.toString().replaceAll("\r\n", "\n"));
+    expect(took).toBeLessThan(2_000);
   });
 
   it("goes on from what was kept, over a save and over a file of another program", () => {

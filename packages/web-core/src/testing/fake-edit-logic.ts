@@ -165,6 +165,15 @@ export class FakeEditLogic implements EditLogic {
         to.push(now);
         return this.#edited(this.#go(state.text, state.encoding, told.tell), state.text.length);
       }
+      case "replace": {
+        // From the last place on, so that those before keep their units.
+        let text = now.text;
+        for (let at = told.places.length - 2; at >= 0; at -= 2)
+          text = text.slice(0, told.places[at]) + told.with + text.slice(told.places[at + 1]);
+        this.#undo.push(now);
+        this.#undone = [];
+        return this.#edited(this.#go(text, now.encoding, "typed"), 0);
+      }
       case "toUtf8":
         this.#undo.push(now);
         return this.#edited(this.#go(now.text, "utf-8", "typed"), 0);

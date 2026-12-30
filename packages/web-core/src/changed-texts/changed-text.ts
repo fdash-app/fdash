@@ -2,11 +2,12 @@
  * One text that is edited (ADR-0061): what the user does with it, and how it is. A letter waits for nothing here; what has to reach the
  * core is `KeptChanges`' work.
  */
-import type {
-  ChangedFileEventDto,
-  ScreenTextEditNews,
-  ScreenTextLine,
-  ScreenTextViewAct,
+import {
+  CHANGED_TEXT_MAX_BYTES,
+  type ChangedFileEventDto,
+  type ScreenTextEditNews,
+  type ScreenTextLine,
+  type ScreenTextViewAct,
 } from "@fdash-app/contracts";
 import { type SearchedText, TextSearch } from "./find-in-text.ts";
 import { KeptChanges } from "./kept-changes.ts";
@@ -34,6 +35,8 @@ export class ChangedText {
   /** What waits for the letters that are being composed. */
   #changing: (() => void)[] = [];
   #selection: TextSelection = { from: 0, to: 0 };
+  /** What the last replacement of all did, until the text or the search is another one. */
+  #replaced: number | "tooLong" | undefined;
   #isFirst = true;
   #view: ChangedTextView;
 
@@ -129,6 +132,7 @@ export class ChangedText {
       return;
     }
     this.#selection = { from: input.caret, to: input.caret };
+    this.#replaced = undefined;
     try {
       this.#hand.typed(input.text, input.caret, input.composition);
     } catch (error) {
@@ -150,6 +154,7 @@ export class ChangedText {
     const isFirst = this.#isFirst;
     this.#isFirst = false;
     if (!this.#search.set(search)) return;
+    this.#replaced = undefined;
     if (!isFirst && search !== undefined && search.text !== "") this.#find({ do: "findNext" });
     else this.#changed();
   }
@@ -166,6 +171,10 @@ export class ChangedText {
       case "redo":
       case "toUtf8":
         this.turn(act.do);
+        break;
+      case "replace":
+      case "replaceAll":
+        this.#replace(act.do);
         break;
       case "findNext":
       case "findPrevious":
@@ -196,6 +205,7 @@ export class ChangedText {
   turn(what: "undo" | "redo" | "toUtf8"): void {
     void this.#byItself(() => {
       if (this.#kept.state !== "editing") return undefined;
+      this.#replaced = undefined;
       const caret = this.#hand.turn(what);
       this.#kept.typed();
       return caret === undefined ? undefined : { from: caret, to: caret };
@@ -254,7 +264,39 @@ export class ChangedText {
     this.#changed();
   }
 
+  /** As `typed`, a change that the user made, of which the cursor shows where. */
+  #replace(which: "replace" | "replaceAll"): void {
+    void this.#byItself(() => {
+      if (this.#kept.state !== "editing") return undefined;
+      this.#replaced = undefined;
+      const found = this.#search.replacement(this.text, which, this.#selection);
+      // No match is selected yet: the next one is, and nothing changes before the user saw it.
+      if (found === undefined)
+        return which === "replace"
+          ? this.#search.find(this.text, { do: "findNext" }, this.#selection)
+          : undefined;
+      // More could be neither kept nor saved, and a little goes a long way with many matches.
+      if (found.length > CHANGED_TEXT_MAX_BYTES && found.length > this.text.length) {
+        this.#replaced = "tooLong";
+        return undefined;
+      }
+      if (which === "replaceAll") this.#replaced = found.count;
+      const caret = { from: found.caret, to: found.caret };
+      if (found.places.length > 0) {
+        try {
+          this.#hand.replace(found.places, found.with);
+        } catch (error) {
+          this.#kept.broke(error);
+          return undefined;
+        }
+        this.#kept.typed();
+      }
+      return which === "replace" ? (this.#search.find(this.text, { do: "findNext" }, caret) ?? caret) : caret;
+    });
+  }
+
   #find(act: Parameters<TextSearch["find"]>[1]): void {
+    this.#replaced = undefined;
     const found = this.#search.find(this.text, act, this.#selection);
     if (found === undefined) this.#changed();
     else this.#goTo(found.from, found.to);
@@ -291,7 +333,9 @@ export class ChangedText {
   }
 
   #viewNow(): ChangedTextView {
-    const { state, notice } = this.#kept;
+    const { state } = this.#kept;
+    const notReplaced = this.#replaced === "tooLong" ? ({ is: "notReplaced" } as const) : undefined;
+    const notice = this.#kept.notice ?? notReplaced;
     const news = this.#news();
     const search = news !== undefined && "search" in news ? news.search : undefined;
     const found = search?.state === "found" && search.number !== undefined ? this.#selection : undefined;
@@ -317,6 +361,7 @@ export class ChangedText {
       ...this.#deps.logic.placeOf(this.#selection.to),
       size,
       ...(search === undefined ? {} : { search }),
+      ...(state === "editing" && typeof this.#replaced === "number" ? { replaced: this.#replaced } : {}),
     };
   }
 }

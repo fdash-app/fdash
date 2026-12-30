@@ -25,7 +25,12 @@ export const screenTextEditElement = z.object({
   readOnly: z.literal(true).optional(),
   /** What is looked for. When it changes the next match is selected. Without `search` the search is over. */
   search: z
-    .object({ text: z.string().max(SCREEN_LIMITS.text), matchCase: z.literal(true).optional() })
+    .object({
+      text: z.string().max(SCREEN_LIMITS.text),
+      matchCase: z.literal(true).optional(),
+      /** What `replace` and `replaceAll` put in the place of a match; without it they do nothing. It may be empty. */
+      replacement: z.string().max(SCREEN_LIMITS.text).optional(),
+    })
     .optional(),
 });
 
@@ -41,6 +46,13 @@ export const ScreenTextViewActSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("redo") }),
   /** Writes the whole text as UTF-8, which has every letter. It can be undone. */
   z.object({ do: z.literal("toUtf8") }),
+  /**
+   * Puts the `replacement` of the search in the place of the selected match and goes to the next one; where no match is selected it goes
+   * to the next one and changes nothing.
+   */
+  z.object({ do: z.literal("replace") }),
+  /** Replaces every match, which one undo takes back. News says how many it were (`replaced`). */
+  z.object({ do: z.literal("replaceAll") }),
 ]);
 
 const flag = z.literal(true).optional();
@@ -61,6 +73,8 @@ const facts = {
   /** In bytes, as it would be saved. */
   size: z.int().nonnegative(),
   search: ScreenTextSearchSchema.optional(),
+  /** How many matches the last `replaceAll` replaced, until the text or the search changes. */
+  replaced: z.int().nonnegative().optional(),
 };
 
 /** How a text to edit is now. */

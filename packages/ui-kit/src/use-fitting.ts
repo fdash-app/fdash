@@ -45,8 +45,11 @@ function roomOf(menu: HTMLElement): number {
 /** Without a `ControlBar` around it the menu knows only its own width. */
 const barOf = (menu: HTMLElement) => menu.closest<HTMLElement>(`[${CONTROL_BAR}]`) ?? menu;
 
-/** The width of the dots until they were seen. */
-const MORE = 44;
+/**
+ * The width of the dots until they were seen: less than they have. A guess that is too wide can stand for good, as dots that are
+ * not drawn are not measured, and a menu that fits beside the rest then stays on a line of its own.
+ */
+const MORE = 0;
 
 /**
  * Measures the items that show (`data-bar-item`) and decides anew when the bar around it, something in that or its items

@@ -36,6 +36,7 @@ pub struct ScreenTextEditNewsEditing {
     pub column: u64,
     pub size: u64,
     pub search: Option<screen_text::ScreenTextSearch>,
+    pub replaced: Option<u64>,
 }
 
 wire_object!(ScreenTextEditNewsEditing = SCREEN_TEXT_EDIT_NEWS_EDITING_SCHEMA, ["state" = Literal::Text("editing")], {
@@ -50,6 +51,7 @@ wire_object!(ScreenTextEditNewsEditing = SCREEN_TEXT_EDIT_NEWS_EDITING_SCHEMA, [
     required column "column",
     required size "size",
     optional search "search",
+    optional replaced "replaced",
 });
 
 pub static SCREEN_TEXT_EDIT_NEWS_EDITING_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -65,6 +67,7 @@ pub static SCREEN_TEXT_EDIT_NEWS_EDITING_SCHEMA: Schema = Schema::Object { other
     Field { name: "column", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
     Field { name: "size", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "search", required: false, schema: &screen_text::SCREEN_TEXT_SEARCH_SCHEMA },
+    Field { name: "replaced", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
 ] };
 
 wire_values!(
@@ -89,6 +92,7 @@ pub struct ScreenTextEditNewsElsewhere {
     pub column: u64,
     pub size: u64,
     pub search: Option<screen_text::ScreenTextSearch>,
+    pub replaced: Option<u64>,
 }
 
 wire_object!(ScreenTextEditNewsElsewhere = SCREEN_TEXT_EDIT_NEWS_ELSEWHERE_SCHEMA, ["state" = Literal::Text("elsewhere")], {
@@ -103,6 +107,7 @@ wire_object!(ScreenTextEditNewsElsewhere = SCREEN_TEXT_EDIT_NEWS_ELSEWHERE_SCHEM
     required column "column",
     required size "size",
     optional search "search",
+    optional replaced "replaced",
 });
 
 pub static SCREEN_TEXT_EDIT_NEWS_ELSEWHERE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -118,6 +123,7 @@ pub static SCREEN_TEXT_EDIT_NEWS_ELSEWHERE_SCHEMA: Schema = Schema::Object { oth
     Field { name: "column", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
     Field { name: "size", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "search", required: false, schema: &screen_text::SCREEN_TEXT_SEARCH_SCHEMA },
+    Field { name: "replaced", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
 ] };
 
 wire_values!(
@@ -162,9 +168,11 @@ pub enum ScreenTextViewAct {
     Undo,
     Redo,
     ToUtf8,
+    Replace,
+    ReplaceAll,
 }
 
-wire_tagged!(ScreenTextViewAct = SCREEN_TEXT_VIEW_ACT_SCHEMA, "do", [FindNext: ScreenTextViewActFindNext, [Literal::Text("findNext")]; FindPrevious: ScreenTextViewActFindPrevious, [Literal::Text("findPrevious")]; StopSearch: ScreenTextViewActStopSearch, [Literal::Text("stopSearch")]; GoToEnd: ScreenTextViewActGoToEnd, [Literal::Text("goToEnd")]; Undo: ScreenTextViewActUndo, [Literal::Text("undo")]; Redo: ScreenTextViewActRedo, [Literal::Text("redo")]; ToUtf8: ScreenTextViewActToUtf8, [Literal::Text("toUtf8")]], [FindMatch: [Literal::Text("findMatch")], GoTo: [Literal::Text("goTo")], GoToLine: [Literal::Text("goToLine")], Select: [Literal::Text("select")], Save: [Literal::Text("save")]]);
+wire_tagged!(ScreenTextViewAct = SCREEN_TEXT_VIEW_ACT_SCHEMA, "do", [FindNext: ScreenTextViewActFindNext, [Literal::Text("findNext")]; FindPrevious: ScreenTextViewActFindPrevious, [Literal::Text("findPrevious")]; StopSearch: ScreenTextViewActStopSearch, [Literal::Text("stopSearch")]; GoToEnd: ScreenTextViewActGoToEnd, [Literal::Text("goToEnd")]; Undo: ScreenTextViewActUndo, [Literal::Text("undo")]; Redo: ScreenTextViewActRedo, [Literal::Text("redo")]; ToUtf8: ScreenTextViewActToUtf8, [Literal::Text("toUtf8")]; Replace: ScreenTextViewActReplace, [Literal::Text("replace")]; ReplaceAll: ScreenTextViewActReplaceAll, [Literal::Text("replaceAll")]], [FindMatch: [Literal::Text("findMatch")], GoTo: [Literal::Text("goTo")], GoToLine: [Literal::Text("goToLine")], Select: [Literal::Text("select")], Save: [Literal::Text("save")]]);
 
 pub static SCREEN_TEXT_VIEW_ACT_SCHEMA: Schema = Schema::Tagged { tag: "do", options: &[
     TaggedOption { values: &[Literal::Text("findNext")], schema: &SCREEN_TEXT_VIEW_ACT_FIND_NEXT_SCHEMA },
@@ -179,6 +187,8 @@ pub static SCREEN_TEXT_VIEW_ACT_SCHEMA: Schema = Schema::Tagged { tag: "do", opt
     TaggedOption { values: &[Literal::Text("undo")], schema: &SCREEN_TEXT_VIEW_ACT_UNDO_SCHEMA },
     TaggedOption { values: &[Literal::Text("redo")], schema: &SCREEN_TEXT_VIEW_ACT_REDO_SCHEMA },
     TaggedOption { values: &[Literal::Text("toUtf8")], schema: &SCREEN_TEXT_VIEW_ACT_TO_UTF8_SCHEMA },
+    TaggedOption { values: &[Literal::Text("replace")], schema: &SCREEN_TEXT_VIEW_ACT_REPLACE_SCHEMA },
+    TaggedOption { values: &[Literal::Text("replaceAll")], schema: &SCREEN_TEXT_VIEW_ACT_REPLACE_ALL_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -314,6 +324,24 @@ pub static SCREEN_TEXT_VIEW_ACT_TO_UTF8_SCHEMA: Schema = Schema::Object { others
     Field { name: "do", required: true, schema: &Schema::Values(&[Literal::Text("toUtf8")]) },
 ] };
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScreenTextViewActReplace {}
+
+wire_empty!(ScreenTextViewActReplace = SCREEN_TEXT_VIEW_ACT_REPLACE_SCHEMA, ["do" = Literal::Text("replace")]);
+
+pub static SCREEN_TEXT_VIEW_ACT_REPLACE_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "do", required: true, schema: &Schema::Values(&[Literal::Text("replace")]) },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScreenTextViewActReplaceAll {}
+
+wire_empty!(ScreenTextViewActReplaceAll = SCREEN_TEXT_VIEW_ACT_REPLACE_ALL_SCHEMA, ["do" = Literal::Text("replaceAll")]);
+
+pub static SCREEN_TEXT_VIEW_ACT_REPLACE_ALL_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "do", required: true, schema: &Schema::Values(&[Literal::Text("replaceAll")]) },
+] };
+
 /// `screenTextEditElement`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenTextEditElement {
@@ -357,14 +385,17 @@ pub static SCREEN_TEXT_EDIT_ELEMENT: Schema = Schema::Object { others: OtherFiel
 pub struct ScreenTextEditElementSearch {
     pub text: WireText,
     pub match_case: bool,
+    pub replacement: Option<WireText>,
 }
 
 wire_object!(ScreenTextEditElementSearch = SCREEN_TEXT_EDIT_ELEMENT_SEARCH_SCHEMA, [], {
     required text "text",
     flag match_case "matchCase" (Literal::Bool(true)),
+    optional replacement "replacement",
 });
 
 pub static SCREEN_TEXT_EDIT_ELEMENT_SEARCH_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "text", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 20_000, message: None })] } },
     Field { name: "matchCase", required: false, schema: &Schema::Values(&[Literal::Bool(true)]) },
+    Field { name: "replacement", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 20_000, message: None })] } },
 ] };

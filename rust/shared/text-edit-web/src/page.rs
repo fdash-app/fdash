@@ -1,8 +1,8 @@
 //! The messages of the page, and how the text is after each.
 
 use fdash_contracts::{
-    ChangedStepDto, ChangedStepKind, TextEditToldDto, TextEditToldOpen, TextEditedDto,
-    TextEditedShown, TextLineEndDto,
+    ChangedStepDto, ChangedStepKind, TextEditToldDto, TextEditToldOpen, TextEditToldReplace,
+    TextEditedDto, TextEditedShown, TextLineEndDto,
 };
 use fdash_file_changes::{Step, StepKind};
 use fdash_text_edit::{EditStep, EditedText, LineEnd, Turned, Typed};
@@ -61,6 +61,7 @@ fn act(text: &mut EditedText, told: &TextEditToldDto) -> Option<Done> {
         TextEditToldDto::Undo => Done::turned(text.undo()),
         TextEditToldDto::Redo => Done::turned(text.redo()),
         TextEditToldDto::ToUtf8 => Done::step(text.change_to_utf8()),
+        TextEditToldDto::Replace(told) => replace(text, told)?,
         TextEditToldDto::Saved(told) => {
             text.saved(told.number).ok()?;
             Done::default()
@@ -68,6 +69,17 @@ fn act(text: &mut EditedText, told: &TextEditToldDto) -> Option<Done> {
         TextEditToldDto::OneStep => Done::step(Some(text.as_one_step())),
         TextEditToldDto::KeepOver => Done::step(text.keep_over(FILE.take())),
     })
+}
+
+fn replace(text: &mut EditedText, told: &TextEditToldReplace) -> Option<Done> {
+    let unit = |unit: &u64| usize::try_from(*unit).ok();
+    let (pairs, []) = told.places.as_chunks::<2>() else {
+        return None;
+    };
+    let places = pairs.iter().map(|[from, to]| Some(unit(from)?..unit(to)?));
+    let places: Vec<_> = places.collect::<Option<_>>()?;
+    let with: Vec<u16> = told.with.units().collect();
+    Some(Done::step(text.replace(&places, &with)))
 }
 
 fn open(open: &TextEditToldOpen) -> Option<EditedText> {

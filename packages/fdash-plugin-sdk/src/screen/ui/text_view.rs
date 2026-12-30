@@ -91,6 +91,13 @@ impl Search {
         }
     }
 
+    pub fn replacement(&mut self, text: impl Given<String>) {
+        match text.read() {
+            Some(text) => drop(self.0.insert("replacement".to_owned(), text.into())),
+            None => drop(self.0.remove("replacement")),
+        }
+    }
+
     /// Nothing without a text.
     pub fn tell(&self) -> Value {
         match self.0.contains_key("text") {

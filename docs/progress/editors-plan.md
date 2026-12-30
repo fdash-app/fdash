@@ -23,7 +23,7 @@ of 0.15.0 and corrected on 2026-12-29. Steps 1 to 3 are built.
 | 4    | 7b  | **Changed files in the core** and the save                                                                                | L    | 2, 7a          | nothing                                                                                                                 | no            |
 | 5    | 8a  | **The editable text,** a text area, web app and both SDKs (done)                                                          | L    | 7b             | nothing                                                                                                                 | no            |
 | 6    | 9   | **The text editor** as a plugin in Rust (done). **Gate:** the owner's yes to the look, on a computer and on a phone       | M    | 3, 5, 8a       | F4 edits texts up to 256 KiB                                                                                            | with a review |
-| 7    | 9b  | **Replace**                                                                                                               | S    | 9              | replace, replace all                                                                                                    | yes           |
+| 7    | 9b  | **Replace** (done)                                                                                                        | S    | 9              | replace, replace all                                                                                                    | yes           |
 | any  | 6   | **Trial of typing** into an editable region on the owner's phones. **Gate** for 8b alone                                  | S    | nothing        | nothing                                                                                                                 | the page, yes |
 | 8    | 8b  | **The editable region:** up to 2 MiB and 20,000 lines, line numbers, all marks                                            | L    | **6**, 9       | larger texts, line numbers                                                                                              | no            |
 | 8    | 4   | **Kept content,** `permissions.content`, pieces in `writeFile`, Save as. **Gate:** memory                                 | L    | nothing        | a line at the install; Save as                                                                                          | no            |
@@ -207,7 +207,7 @@ a small file opened in 230 ms (384 ms) and was saved, Ctrl+S to "Saved", in 111 
 - **Must not happen:** the plugin reads the text to save it; words in the plugin that fdash says already.
 - **Smaller model:** the plugin and its tests yes, the lines and the list with a review.
 
-**9b, replace:** a second field beside find, Replace and Replace all as acts of the page; Replace all is one group of undo and one message. Tests: a replacement that contains what is searched, an encoding that lacks a letter, 20,000 places saved within 1,000 pieces. Smaller model: yes.
+**9b, replace (built):** a second field beside find, opened by a switch in that row or with Ctrl+H. Replace and Replace all are acts of `ui.textEdit` (`replace`, `replaceAll`, with `search.replacement`), and either is one step of the text, so one undo. "Replaced N." stands below the rows. A result above 512 KiB is refused and said. Tests: a replacement that contains what is searched, an encoding that lacks a letter, 20,000 places in one step.
 
 ## Step 8b: the editable region
 

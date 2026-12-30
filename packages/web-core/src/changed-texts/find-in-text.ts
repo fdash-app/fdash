@@ -5,6 +5,19 @@ import type { TextSelection } from "./ports.ts";
 export interface SearchedText {
   readonly text: string;
   readonly matchCase?: true | undefined;
+  /** What a replacement puts in the place of a match; without it there is none. */
+  readonly replacement?: string | undefined;
+}
+
+/** What is to be replaced: the parts of the text, what comes in each, and where the cursor is after that. */
+export interface Replacement {
+  /** For each part the unit it begins at and the one it ends before. */
+  readonly places: readonly number[];
+  readonly with: string;
+  readonly caret: number;
+  readonly count: number;
+  /** How many units the text has then. */
+  readonly length: number;
 }
 
 /** All matches, from the first on; they do not overlap. Case is ignored as in a text that is read. */
@@ -27,8 +40,8 @@ export class TextSearch {
   /** Takes what is looked for; answers whether that is something else than before. */
   set(search: SearchedText | undefined): boolean {
     const before = this.#search;
-    if (before?.text === search?.text && before?.matchCase === search?.matchCase) return false;
     this.#search = search;
+    if (before?.text === search?.text && before?.matchCase === search?.matchCase) return false;
     this.#in = undefined;
     this.#hasGone = false;
     return true;
@@ -47,6 +60,38 @@ export class TextSearch {
     const isOne = matches.some((match) => match.from === from && match.to === to);
     const after = isOne ? to : from;
     return matches.find((match) => match.from >= after) ?? matches[0];
+  }
+
+  /**
+   * The selected match, or all of them, with the replacement. `undefined`: there is no replacement, nothing is looked for, or the one
+   * match is not selected.
+   */
+  replacement(
+    text: string,
+    which: "replace" | "replaceAll",
+    selection: TextSelection,
+  ): Replacement | undefined {
+    const { replacement } = this.#search ?? {};
+    if (replacement === undefined || this.#search?.text === "") return undefined;
+    // The text has line feeds alone, and no half of a letter.
+    const came = replacement.toWellFormed().replaceAll(/\r\n?/g, "\n");
+    const isSelected = ({ from, to }: TextSelection) => from === selection.from && to === selection.to;
+    const all = this.#all(text);
+    const matches = which === "replaceAll" ? all : all.filter(isSelected);
+    if (which === "replace" && matches.length === 0) return undefined;
+    let caret = which === "replace" ? (matches[0]?.from ?? 0) + came.length : selection.to;
+    let length = text.length;
+    let shift = 0;
+    for (const { from, to } of matches) {
+      const grows = came.length - (to - from);
+      length += grows;
+      // The cursor stays where it was among the letters; inside a match it goes behind what came.
+      if (which === "replaceAll" && to <= selection.to) shift += grows;
+      else if (which === "replaceAll" && from < selection.to) shift += from + came.length - selection.to;
+    }
+    if (which === "replaceAll") caret += shift;
+    const places = matches.flatMap(({ from, to }) => [from, to]);
+    return { places, with: came, caret, count: matches.length, length };
   }
 
   /** How it goes, for the plugin; `undefined` while nothing is looked for. */
