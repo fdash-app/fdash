@@ -1,4 +1,5 @@
-import type { FormSchema, FormValueDto, FormValuesDto } from "@fdash-app/contracts";
+import type { FormSchema, FormValueDto, FormValuesDto, PathSegmentDto } from "@fdash-app/contracts";
+import { checkNewName } from "../names/index.ts";
 
 /**
  * Plugin forms and plugin settings in the browser (brief 8.6, 8.8): the fields a form schema
@@ -41,7 +42,7 @@ export interface FormFieldModel {
 export type FormDraft = Readonly<Record<string, string | boolean | readonly string[]>>;
 
 /** Why the app refuses to send a field yet: the core gives the same answer, later. */
-export type FormProblemCode = "required" | "number" | "integer";
+export type FormProblemCode = "required" | "number" | "integer" | "invalidName" | "exists";
 
 /** Values to send (`null` clears a setting) and the fields that cannot be sent yet. */
 export interface FormAnswer {
@@ -97,6 +98,25 @@ export function formFields(
     }
   }
   return fields;
+}
+
+/**
+ * What is wrong with the names of new entries typed so far in the fields `named`, as New folder would have it, or an
+ * entry of `siblings` (those of the folder the new entry goes into) has the name already. An empty field has none.
+ */
+export function entryNameProblems(
+  named: readonly string[],
+  draft: FormDraft,
+  siblings: readonly PathSegmentDto[],
+): Readonly<Record<string, FormProblemCode>> {
+  const problems: Record<string, FormProblemCode> = {};
+  for (const id of named) {
+    const text = draft[id];
+    if (typeof text !== "string" || text === "") continue;
+    const check = checkNewName(text, siblings);
+    if (check.kind !== "name") problems[id] = check.kind === "exists" ? "exists" : "invalidName";
+  }
+  return problems;
 }
 
 /** Whether a field id is the "remove the stored secret" toggle, and of which field. */

@@ -2493,6 +2493,9 @@
           "requiresConfirmation": {
             "type": "boolean"
           },
+          "shows": {
+            "$ref": "#/types/VfsPath"
+          },
           "expiresAt": {
             "$ref": "#/types/Timestamp"
           }
@@ -4793,6 +4796,22 @@
                   },
                   "values": {
                     "$ref": "#/types/FormValues"
+                  },
+                  "newEntries": {
+                    "type": "object",
+                    "properties": {
+                      "folder": {
+                        "$ref": "#/types/VfsPath"
+                      },
+                      "fields": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": ["folder", "fields"]
                   }
                 },
                 "required": ["id", "title", "schema", "values"]

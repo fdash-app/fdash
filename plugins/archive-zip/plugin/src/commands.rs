@@ -121,6 +121,7 @@ fn unpack_plan(
             .map(|(path, name)| operation("unpack", vec![path], into(&name)))
             .collect(),
         direct: None,
+        shows: None,
     })
 }
 
@@ -248,5 +249,6 @@ fn pack(request: CommandRequest) -> Action {
         conflict_policy: ConflictPolicy::Ask,
         operations: vec![operation("pack", items, child(&cwd, name))],
         direct: None,
+        shows: None,
     })
 }

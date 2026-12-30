@@ -2,14 +2,24 @@
 
 use std::sync::Arc;
 
-use fdash_domain::{DomainError, DomainErrorCode, FormCheck, FormSchema, FormValues, UserIdentity};
+use fdash_domain::{
+    DomainError, DomainErrorCode, FormCheck, FormSchema, FormValues, UserIdentity, VfsPath,
+};
 use fdash_json::{Json, JsonObject, WireText};
 
 use super::{InvokePluginCommand, PluginCommandOutcome, UseCaseDeps};
 use crate::plugins::{
     NewForm, PendingForms, PluginCaller, PluginCommandContext, PluginFormRequest, PluginView,
+    check_entry_names, entry_name_fields,
 };
 use crate::ports::AccessAction;
+
+/// The fields of a form that name a new entry, and the folder it goes into: the one the command ran in.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NewEntries {
+    pub folder: VfsPath,
+    pub fields: Vec<WireText>,
+}
 
 /// A plugin form as the client shows it: no submit command, no plugin context.
 #[derive(Debug, Clone, PartialEq)]
@@ -18,6 +28,7 @@ pub struct PluginFormView {
     pub title: WireText,
     pub schema: FormSchema,
     pub values: FormValues,
+    pub new_entries: Option<NewEntries>,
 }
 
 /// Keeps the form a plugin command opened (brief 8.6) for its answer. The form's command must be one the
@@ -62,6 +73,17 @@ pub(super) fn open_plugin_form(
             let message = format!("Plugin '{plugin_id}' opened a form with invalid values");
             DomainError::new(DomainErrorCode::PluginError, message).with_details(details)
         })?;
+    let fields = entry_name_fields(&schema);
+    let new_entries = if fields.is_empty() {
+        None
+    } else {
+        let folder = invoked_at.cwd.clone().ok_or_else(|| {
+            let message = "A new entry needs a folder to go into";
+            DomainError::new(DomainErrorCode::Unsupported, message)
+                .with_details([("pluginId", plugin_id.into())])
+        })?;
+        Some(NewEntries { folder, fields })
+    };
     let opened = forms.open(NewForm {
         owner_id: identity.id.clone(),
         plugin_id: plugin_id.to_owned(),
@@ -82,6 +104,7 @@ pub(super) fn open_plugin_form(
         title,
         schema,
         values,
+        new_entries,
     })
 }
 
@@ -128,6 +151,9 @@ impl SubmitPluginForm {
         let waiting = waiting.ok_or_else(closed)?;
         let form = &waiting.form;
         let values = form.schema.check(values, FormCheck::Complete)?;
+        if let Some(folder) = &form.invoked_at.cwd {
+            check_entry_names(&self.deps.resolver, folder, &form.schema, &values).await?;
+        }
         // Of two answers at once only the first runs the command.
         if !self.forms.close(form_id) {
             return Err(closed());

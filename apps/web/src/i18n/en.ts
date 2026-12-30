@@ -585,6 +585,8 @@ export const EN = {
       required: "Required",
       number: "Enter a number",
       integer: "Enter a whole number",
+      invalidName: "This cannot be a name: it is empty, . or .., or holds a /.",
+      exists: "An entry with this name exists",
     },
   },
   pluginSettings: {

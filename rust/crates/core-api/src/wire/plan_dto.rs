@@ -40,6 +40,7 @@ pub fn plan_to_dto(plan: &Plan, expires_at: Option<u64>) -> dto::PlanDto {
         operations: plan.operations.iter().map(operation_to_dto).collect(),
         conflict_policy: conflict_policy_to_dto(plan.conflict_policy),
         requires_confirmation: plan.requires_confirmation(),
+        shows: plan.shows.as_ref().map(to_path_dto),
         expires_at,
     }
 }
@@ -71,6 +72,7 @@ pub fn plan_from_dto(
         },
         conflict_policy: conflict_policy_from_dto(plan.conflict_policy),
         undo: None,
+        shows: plan.shows.as_ref().map(from_path_dto).transpose()?,
     })
 }
 
@@ -243,6 +245,7 @@ mod tests {
             ],
             conflict_policy: ConflictPolicy::Skip,
             undo: None,
+            shows: None,
         }
     }
 

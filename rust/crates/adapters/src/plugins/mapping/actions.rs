@@ -4,9 +4,9 @@ use fdash_application::plugins::{
     MessageLevel, PluginAction, PluginFormRequest, PluginPlanTemplate,
 };
 use fdash_contracts::plugin_runtime as runtime;
-use fdash_contracts::{Contract as _, FormSchema};
+use fdash_contracts::{CommandFormSchema, Contract as _, FormSchema, Issue};
 use fdash_core_api::wire::plain_text;
-use fdash_domain::{DomainError, TemplateOperation};
+use fdash_domain::{DomainError, FormFieldKind, TemplateOperation};
 use fdash_json::Json;
 
 use super::errors::{invalid_answer, plugin_error};
@@ -49,12 +49,66 @@ pub fn from_runtime_action(
     read.map_err(|error| invalid_answer(&error, plugin_id))
 }
 
+/// The schema of a command's form: that of settings, where a text field may also be the name of a new entry.
+fn command_form(json: &Json) -> Result<fdash_domain::FormSchema, Vec<Issue>> {
+    CommandFormSchema::parse(json.clone())?;
+    let mut entry_names = Vec::new();
+    let plain = mapped(json, "properties", |properties| {
+        let Json::Object(properties) = properties else {
+            return properties.clone();
+        };
+        let fields = properties.iter().map(|(name, field)| {
+            let Json::Object(field) = field else {
+                return (name.clone(), field.clone());
+            };
+            if field.get("format").is_some() {
+                entry_names.push(name.clone());
+            }
+            let kept = field
+                .iter()
+                .filter(|(key, _)| key.as_str() != Some("format"));
+            let kept = kept.map(|(key, value)| (key.clone(), value.clone()));
+            (name.clone(), Json::Object(kept.collect()))
+        });
+        Json::Object(fields.collect())
+    });
+    let schema = from_form_schema(FormSchema::parse(plain)?);
+    let properties = schema.properties.iter().map(|(name, field)| {
+        let mut field = field.clone();
+        if let FormFieldKind::Text(text) = &mut field.kind {
+            text.entry_name = entry_names.contains(name);
+        }
+        (name.clone(), field)
+    });
+    let properties = properties.collect();
+    Ok(fdash_domain::FormSchema {
+        properties,
+        ..schema
+    })
+}
+
+/// `object` with the value of `member` replaced by what `change` makes of it.
+fn mapped(object: &Json, member: &str, mut change: impl FnMut(&Json) -> Json) -> Json {
+    let Json::Object(object) = object else {
+        return object.clone();
+    };
+    let members = object.iter().map(|(key, value)| {
+        let value = if key.as_str() == Some(member) {
+            change(value)
+        } else {
+            value.clone()
+        };
+        (key.clone(), value)
+    });
+    Json::Object(members.collect())
+}
+
 /// A form request: its schema must be the form subset fdash renders (brief 8.6).
 fn from_runtime_form(
     form: runtime::FormRequest,
     plugin_id: &str,
 ) -> Result<PluginAction, DomainError> {
-    let schema = FormSchema::parse(form.schema).map_err(|issues| {
+    let schema = command_form(&form.schema).map_err(|issues| {
         let message = format!("Plugin '{plugin_id}' opened a form with an invalid schema");
         let issues = issues.into_iter().take(5);
         let issues = issues.map(|issue| Json::from(format!("{}: {}", issue.path, issue.message)));
@@ -66,7 +120,7 @@ fn from_runtime_form(
     let submit_command = plain_text(&form.submit_command);
     Ok(PluginAction::OpenForm(PluginFormRequest {
         title: form.title,
-        schema: from_form_schema(schema),
+        schema,
         initial_values: form.initial_values,
         submit_command: submit_command.map_err(|error| invalid_answer(&error, plugin_id))?,
         context: form.context,

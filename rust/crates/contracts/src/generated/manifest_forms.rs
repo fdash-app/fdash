@@ -4,6 +4,175 @@
 use crate::schema::{Bound, Field, LengthCheck, Literal, NumberCheck, OtherFields, Pattern, Schema, TaggedOption, TextCheck};
 use fdash_json::{Record, WireText};
 
+/// `CommandFormSchemaSchema`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CommandFormSchema {
+    pub title: Option<WireText>,
+    pub properties: Record<CommandFormSchemaPropertiesValue>,
+    pub required: Option<Vec<String>>,
+}
+
+wire_object!(CommandFormSchema = COMMAND_FORM_SCHEMA_SCHEMA, ["type" = Literal::Text("object")], {
+    optional title "title",
+    required properties "properties",
+    optional required "required",
+});
+
+pub static COMMAND_FORM_SCHEMA_SCHEMA: Schema = Schema::Object { others: OtherFields::Refused, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("object")]) },
+    Field { name: "title", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
+    Field { name: "properties", required: true, schema: &Schema::Record { key: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] }, value: &COMMAND_FORM_SCHEMA_PROPERTIES_VALUE_SCHEMA } },
+    Field { name: "required", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Pattern { pattern: &PATTERN_1, message: None }] }, checks: &[] } },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum CommandFormSchemaPropertiesValue {
+    String(CommandFormSchemaPropertiesValueString),
+    NumberOrInteger(CommandFormSchemaPropertiesValueNumberOrInteger),
+    Boolean(CommandFormSchemaPropertiesValueBoolean),
+    Array(CommandFormSchemaPropertiesValueArray),
+}
+
+wire_tagged!(CommandFormSchemaPropertiesValue = COMMAND_FORM_SCHEMA_PROPERTIES_VALUE_SCHEMA, "type", [], [String: [Literal::Text("string")], NumberOrInteger: [Literal::Text("number"), Literal::Text("integer")], Boolean: [Literal::Text("boolean")], Array: [Literal::Text("array")]]);
+
+pub static COMMAND_FORM_SCHEMA_PROPERTIES_VALUE_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
+    TaggedOption { values: &[Literal::Text("string")], schema: &COMMAND_FORM_SCHEMA_PROPERTIES_VALUE_STRING_SCHEMA },
+    TaggedOption { values: &[Literal::Text("number"), Literal::Text("integer")], schema: &COMMAND_FORM_SCHEMA_PROPERTIES_VALUE_NUMBER_OR_INTEGER_SCHEMA },
+    TaggedOption { values: &[Literal::Text("boolean")], schema: &COMMAND_FORM_SCHEMA_PROPERTIES_VALUE_BOOLEAN_SCHEMA },
+    TaggedOption { values: &[Literal::Text("array")], schema: &COMMAND_FORM_SCHEMA_PROPERTIES_VALUE_ARRAY_SCHEMA },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct CommandFormSchemaPropertiesValueString {
+    pub title: Option<WireText>,
+    pub description: Option<WireText>,
+    pub default: Option<WireText>,
+    pub r#enum: Option<Vec<WireText>>,
+    pub enum_titles: Option<Vec<WireText>>,
+    pub min_length: Option<u64>,
+    pub max_length: Option<u64>,
+    pub secret: Option<bool>,
+    pub format: bool,
+}
+
+wire_object!(CommandFormSchemaPropertiesValueString = COMMAND_FORM_SCHEMA_PROPERTIES_VALUE_STRING_SCHEMA, ["type" = Literal::Text("string")], {
+    optional title "title",
+    optional description "description",
+    optional default "default",
+    optional r#enum "enum",
+    optional enum_titles "enumTitles",
+    optional min_length "minLength",
+    optional max_length "maxLength",
+    optional secret "secret",
+    flag format "format" (Literal::Text("entryName")),
+});
+
+pub static COMMAND_FORM_SCHEMA_PROPERTIES_VALUE_STRING_SCHEMA: Schema = Schema::Object { others: OtherFields::Refused, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("string")]) },
+    Field { name: "title", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
+    Field { name: "description", required: false, schema: &Schema::Text { format: None, checks: &[] } },
+    Field { name: "default", required: false, schema: &Schema::Text { format: None, checks: &[] } },
+    Field { name: "enum", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[] }, checks: &[LengthCheck { bound: Bound::Min, limit: 1, message: None }] } },
+    Field { name: "enumTitles", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] }, checks: &[] } },
+    Field { name: "minLength", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "maxLength", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: false }] } },
+    Field { name: "secret", required: false, schema: &Schema::Bool },
+    Field { name: "format", required: false, schema: &Schema::Values(&[Literal::Text("entryName")]) },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct CommandFormSchemaPropertiesValueNumberOrInteger {
+    pub r#type: CommandFormSchemaPropertiesValueNumberOrIntegerType,
+    pub title: Option<WireText>,
+    pub description: Option<WireText>,
+    pub default: Option<f64>,
+    pub minimum: Option<f64>,
+    pub maximum: Option<f64>,
+}
+
+wire_object!(CommandFormSchemaPropertiesValueNumberOrInteger = COMMAND_FORM_SCHEMA_PROPERTIES_VALUE_NUMBER_OR_INTEGER_SCHEMA, [], {
+    required r#type "type",
+    optional title "title",
+    optional description "description",
+    optional default "default",
+    optional minimum "minimum",
+    optional maximum "maximum",
+});
+
+pub static COMMAND_FORM_SCHEMA_PROPERTIES_VALUE_NUMBER_OR_INTEGER_SCHEMA: Schema = Schema::Object { others: OtherFields::Refused, fields: &[
+    Field { name: "type", required: true, schema: &COMMAND_FORM_SCHEMA_PROPERTIES_VALUE_NUMBER_OR_INTEGER_TYPE_SCHEMA },
+    Field { name: "title", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
+    Field { name: "description", required: false, schema: &Schema::Text { format: None, checks: &[] } },
+    Field { name: "default", required: false, schema: &Schema::Number { whole: false, checks: &[] } },
+    Field { name: "minimum", required: false, schema: &Schema::Number { whole: false, checks: &[] } },
+    Field { name: "maximum", required: false, schema: &Schema::Number { whole: false, checks: &[] } },
+] };
+
+wire_values!(
+CommandFormSchemaPropertiesValueNumberOrIntegerType = COMMAND_FORM_SCHEMA_PROPERTIES_VALUE_NUMBER_OR_INTEGER_TYPE_SCHEMA {
+    Number = "number",
+    Integer = "integer",
+});
+
+pub static COMMAND_FORM_SCHEMA_PROPERTIES_VALUE_NUMBER_OR_INTEGER_TYPE_SCHEMA: Schema = Schema::Values(&[Literal::Text("number"), Literal::Text("integer")]);
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct CommandFormSchemaPropertiesValueBoolean {
+    pub title: Option<WireText>,
+    pub description: Option<WireText>,
+    pub default: Option<bool>,
+}
+
+wire_object!(CommandFormSchemaPropertiesValueBoolean = COMMAND_FORM_SCHEMA_PROPERTIES_VALUE_BOOLEAN_SCHEMA, ["type" = Literal::Text("boolean")], {
+    optional title "title",
+    optional description "description",
+    optional default "default",
+});
+
+pub static COMMAND_FORM_SCHEMA_PROPERTIES_VALUE_BOOLEAN_SCHEMA: Schema = Schema::Object { others: OtherFields::Refused, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("boolean")]) },
+    Field { name: "title", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
+    Field { name: "description", required: false, schema: &Schema::Text { format: None, checks: &[] } },
+    Field { name: "default", required: false, schema: &Schema::Bool },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct CommandFormSchemaPropertiesValueArray {
+    pub title: Option<WireText>,
+    pub description: Option<WireText>,
+    pub items: CommandFormSchemaPropertiesValueArrayItems,
+    pub default: Option<Vec<WireText>>,
+}
+
+wire_object!(CommandFormSchemaPropertiesValueArray = COMMAND_FORM_SCHEMA_PROPERTIES_VALUE_ARRAY_SCHEMA, ["type" = Literal::Text("array")], {
+    optional title "title",
+    optional description "description",
+    required items "items",
+    optional default "default",
+});
+
+pub static COMMAND_FORM_SCHEMA_PROPERTIES_VALUE_ARRAY_SCHEMA: Schema = Schema::Object { others: OtherFields::Refused, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("array")]) },
+    Field { name: "title", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
+    Field { name: "description", required: false, schema: &Schema::Text { format: None, checks: &[] } },
+    Field { name: "items", required: true, schema: &COMMAND_FORM_SCHEMA_PROPERTIES_VALUE_ARRAY_ITEMS_SCHEMA },
+    Field { name: "default", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[] }, checks: &[] } },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct CommandFormSchemaPropertiesValueArrayItems {
+    pub r#enum: Option<Vec<WireText>>,
+}
+
+wire_object!(CommandFormSchemaPropertiesValueArrayItems = COMMAND_FORM_SCHEMA_PROPERTIES_VALUE_ARRAY_ITEMS_SCHEMA, ["type" = Literal::Text("string")], {
+    optional r#enum "enum",
+});
+
+pub static COMMAND_FORM_SCHEMA_PROPERTIES_VALUE_ARRAY_ITEMS_SCHEMA: Schema = Schema::Object { others: OtherFields::Refused, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("string")]) },
+    Field { name: "enum", required: false, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[] }, checks: &[LengthCheck { bound: Bound::Min, limit: 1, message: None }] } },
+] };
+
 /// `FormSchemaSchema`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FormSchema {

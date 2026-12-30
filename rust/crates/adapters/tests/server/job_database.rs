@@ -72,6 +72,7 @@ pub(crate) fn owned_job(id: &str, owner: &str, now: i64) -> Job {
         ],
         conflict_policy: ConflictPolicy::Rename,
         undo: None,
+        shows: None,
     };
     create_plan_job(new_job(id, owner, now), Arc::new(plan), None)
 }

@@ -12,6 +12,7 @@ members = [
   "archive-zip/testing",
   "checksum",
   "renditions",
+  "text-editor",
   "text-viewer",
 ]
 

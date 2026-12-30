@@ -171,6 +171,7 @@ fn make_folder(path: &str) -> PluginAction {
         operations: vec![Operation::Mkdir { path: p(path) }],
         conflict_policy: ConflictPolicy::Skip,
         is_direct: false,
+        shows: None,
     })
 }
 
@@ -211,6 +212,7 @@ fn change_files(paths: &[&str]) -> PluginAction {
         operations: paths.iter().map(|path| retag(path)).collect(),
         conflict_policy: ConflictPolicy::Skip,
         is_direct: false,
+        shows: None,
     })
 }
 

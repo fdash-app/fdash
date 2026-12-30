@@ -24,10 +24,13 @@ export function PluginFormDialog({ shown, ...handlers }: PluginFormDialogProps) 
       title={shown.form.title}
       onClose={form.cancel}
       unasked={shown.unasked}
+      onSubmit={() => {
+        if (!form.sending && !form.refused) void form.submit();
+      }}
       actions={
         <>
           <Button onClick={form.cancel}>{t("pluginForms.cancel")}</Button>
-          <Button variant="primary" disabled={form.sending} onClick={() => void form.submit()}>
+          <Button type="submit" variant="primary" disabled={form.sending || form.refused}>
             {t("pluginForms.ok")}
           </Button>
         </>

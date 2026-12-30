@@ -160,4 +160,9 @@ export interface Plan {
    * deletes, that overwrites without a question or that changes a file with several hard links.
    */
   direct?: boolean | undefined;
+  /**
+   * The entry to put the cursor on once the job ran, also when it left an entry that is there as it is. Nothing
+   * happens where the folder of the entry is not the one the user was in.
+   */
+  shows?: VfsPath | undefined;
 }

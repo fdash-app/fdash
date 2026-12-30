@@ -1,6 +1,6 @@
 import type { FormSchema } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
-import { clearedSecretOf, formAnswer, formDraft, formFields } from "./plugin-form.ts";
+import { clearedSecretOf, entryNameProblems, formAnswer, formDraft, formFields } from "./plugin-form.ts";
 
 const schema: FormSchema = {
   type: "object",
@@ -70,5 +70,19 @@ describe("formDraft and formAnswer", () => {
     expect(formAnswer(schema, { ...initial, "apiKey:clear": true }, "settings", initial).values).toEqual({
       apiKey: null,
     });
+  });
+});
+
+describe("the name of a new entry", () => {
+  const problems = (text: string) => entryNameProblems(["name"], { name: text }, ["taken", ".hidden"]);
+
+  it("is refused while the form is open when it is taken or is no name", () => {
+    expect(problems("taken")).toEqual({ name: "exists" });
+    expect(problems(".hidden")).toEqual({ name: "exists" });
+    for (const text of ["..", "a/b", " "]) expect(problems(text), text).toEqual({ name: "invalidName" });
+  });
+
+  it("may be anything else, without an extension too, and nothing is said of an empty field", () => {
+    for (const text of ["notes", "Taken", "žluťoučký 😀", ""]) expect(problems(text), text).toEqual({});
   });
 });

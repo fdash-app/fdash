@@ -18,6 +18,7 @@ fn with_status(status: JobStatus) -> Job {
         operations: Vec::new(),
         conflict_policy: ConflictPolicy::Ask,
         undo: None,
+        shows: None,
     };
     Job {
         status,

@@ -1,0 +1,10 @@
+{
+  "name": "@fdash-app/plugin-text-editor",
+  "license": "AGPL-3.0-or-later",
+  "private": true,
+  "description": "Built-in plugin: a new, empty text file.",
+  "type": "module",
+  "scripts": {
+    "build": "node ../../tooling/rust-plugins/build-plugins.mjs text-editor"
+  }
+}

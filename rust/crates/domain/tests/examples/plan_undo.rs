@@ -141,6 +141,7 @@ fn plan_of(operations: Vec<Operation>, undo: Option<PlanUndo>) -> Plan {
         operations,
         conflict_policy: ConflictPolicy::Skip,
         undo,
+        shows: None,
     }
 }
 

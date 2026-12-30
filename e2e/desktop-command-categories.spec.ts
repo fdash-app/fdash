@@ -106,7 +106,7 @@ test("lists the core's commands, a separator and the Archive submenu, opened by 
     "Paste",
     "Rename",
     "Delete",
-    "New folder",
+    "New",
     "Properties",
     "---",
     ARCHIVE,
@@ -159,29 +159,32 @@ test("lists a plugin command of a category as 'Category › Title' with its reco
   await expect(app.shortcuts.row("Checksums › SHA-256 checksums")).toBeVisible();
 });
 
-test("New folder and a plugin's command share the submenu New, F7 still makes a folder", async ({ page }) => {
+test("New folder and plugins' commands share the submenu New, F7 still makes a folder", async ({ page }) => {
   writeFileSync(join(WORK_ROOT, "kept.txt"), "kept");
   const app = new FdashApp(page);
   await app.open();
   await app.left.goTo("/work");
-  const menuOnRow = async () => {
+  const openNew = async () => {
     await app.mouse.holdRight(app.left.row("kept.txt"), app.menus.named(FILE_MENU));
     await app.menus.expectOpen(FILE_MENU);
+    await app.menus.expectNoItem(FILE_MENU, "New folder");
+    await app.menus.openSubmenu(FILE_MENU, "New", "hover");
   };
 
-  // The plugin's command applies only with hidden files shown and a descending sort: alone, New folder is as ever.
-  await menuOnRow();
-  await app.menus.expectItem(FILE_MENU, "New folder");
-  await app.menus.expectNoItem(FILE_MENU, "New");
+  // fdash's own command and the built-in text-editor's.
+  await openNew();
+  await app.menus.expectItems("New", ["Folder", "Text file"]);
+  await app.menus.expectPluginBadge("New", "Folder", false);
+  await app.menus.expectPluginBadge("New", "Text file", true);
+  await app.menus.close("New");
   await app.menus.close(FILE_MENU);
 
+  // The test plugin's command applies only with hidden files shown and a descending sort.
   await app.press("Alt+h");
   await app.left.sortBy("Name");
   await app.left.expectSortedBy("Name", "desc");
-  await menuOnRow();
-  await app.menus.expectNoItem(FILE_MENU, "New folder");
-  await app.menus.openSubmenu(FILE_MENU, "New", "hover");
-  await app.menus.expectItems("New", ["Folder", "Note"]);
+  await openNew();
+  await app.menus.expectItems("New", ["Folder", "Note", "Text file"]);
   await app.menus.expectPluginBadge("New", "Note", true);
   await app.menus.choose("New", "Folder");
   await app.fileDialog.expectOpen("New folder");

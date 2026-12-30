@@ -101,6 +101,7 @@ fn label_a_plugins_plan_with_its_title_a_plan_of_mixed_operations_with_its_title
             operations,
             conflict_policy: ConflictPolicy::Ask,
             undo: None,
+            shows: None,
         })
     };
     let zip = PlanOrigin::Plugin {

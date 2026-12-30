@@ -138,6 +138,7 @@ pub(crate) fn mkdir(path: &str) -> PluginTaskOutput {
             operations: vec![Operation::Mkdir { path: p(path) }],
             conflict_policy: ConflictPolicy::Skip,
             is_direct: false,
+            shows: None,
         }),
         report: None,
     }
@@ -265,6 +266,7 @@ fn plan_job(operation: Operation) -> Job {
         operations: vec![operation],
         conflict_policy: ConflictPolicy::Ask,
         undo: None,
+        shows: None,
     };
     create_plan_job(new_job(), Arc::new(plan), None)
 }

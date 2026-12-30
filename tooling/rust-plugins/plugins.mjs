@@ -14,6 +14,7 @@ export const PLUGINS = {
   checksum: { folder: "checksum", crate: "fdash-checksum" },
   renditions: { folder: "renditions", crate: "fdash-renditions", c: true },
   "archive-zip": { folder: "archive-zip/plugin", crate: "fdash-archive-zip" },
+  "text-editor": { folder: "text-editor", crate: "fdash-text-editor" },
   "text-viewer": { folder: "text-viewer", crate: "fdash-text-viewer", tests: true },
 };
 /** Not plugins but the parts of one, plain modules that only its tests call (tests/parts-module.ts). */

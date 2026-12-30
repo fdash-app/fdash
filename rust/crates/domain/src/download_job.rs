@@ -143,6 +143,7 @@ pub fn download_plan(id: PlanId, run: &DownloadRun) -> Plan {
             declared_outputs: Vec::new(),
         })],
         conflict_policy: ConflictPolicy::Overwrite,
+        shows: None,
         undo: None,
     }
 }

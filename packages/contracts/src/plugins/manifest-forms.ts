@@ -68,3 +68,24 @@ export const FormSchemaSchema = z.strictObject({
 });
 
 export type FormSchema = z.output<typeof FormSchemaSchema>;
+
+const CommandStringFieldSchema = StringFieldSchema.extend({
+  /**
+   * The name of a new entry in the folder the command ran in (plugin API 0.7.2). fdash checks it as the name of a new
+   * folder and refuses one that exists there.
+   */
+  format: z.literal("entryName").optional(),
+});
+
+/** The schema of a form that a command opens: settings have no folder, so only here a field can name a new entry. */
+export const CommandFormSchemaSchema = FormSchemaSchema.extend({
+  properties: z.record(
+    FieldNameSchema,
+    z.discriminatedUnion("type", [
+      CommandStringFieldSchema,
+      NumberFieldSchema,
+      BooleanFieldSchema,
+      StringListFieldSchema,
+    ]),
+  ),
+});

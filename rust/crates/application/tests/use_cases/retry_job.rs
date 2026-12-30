@@ -52,6 +52,7 @@ fn failed(operations: Vec<Operation>, conflict_policy: ConflictPolicy) -> Failed
         operations,
         conflict_policy,
         undo: None,
+        shows: None,
     };
     let new = NewJob {
         id: job_id("job-1"),

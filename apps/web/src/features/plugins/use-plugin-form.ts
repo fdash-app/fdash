@@ -1,8 +1,17 @@
 import type { FormValuesDto, PluginCommandResultDto } from "@fdash-app/contracts";
-import { type CoreClientError, type FormDraft, formAnswer, formDraft, formFields } from "@fdash-app/web-core";
+import {
+  type CoreClientError,
+  entryNameProblems,
+  type FormDraft,
+  formAnswer,
+  formDraft,
+  formFields,
+} from "@fdash-app/web-core";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useCallback, useMemo, useState } from "react";
 import { useCoreClient } from "../core-client-context.tsx";
+import { folderListingQuery } from "../panel/listing-queries.ts";
 import { problemTexts, refusedFields } from "./form-items.ts";
 
 /** A form a plugin command opened, with the plugin it belongs to. */
@@ -31,11 +40,19 @@ export function usePluginForm(shown: OpenPluginForm, t: TFunction, handlers: Plu
   const [draft, setDraft] = useState<FormDraft>(() => formDraft(form.schema, form.values));
   const [problems, setProblems] = useState<Readonly<Record<string, string>>>({});
   const [sending, setSending] = useState(false);
+  // What the folder of a new entry holds, hidden entries too, to say at once that a name is taken.
+  const queryClient = useQueryClient();
+  const listing = useQuery(folderListingQuery(client, queryClient, form.newEntries?.folder ?? null));
+  const names = useMemo(() => listing.data?.rows.map((row) => row.name) ?? [], [listing.data]);
+  const taken = useMemo(
+    () => entryNameProblems(form.newEntries?.fields ?? [], draft, names),
+    [form.newEntries, draft, names],
+  );
 
   const submit = useCallback(async () => {
     const answer = formAnswer(form.schema, draft, "form");
     setProblems(problemTexts(t, answer.problems));
-    if (Object.keys(answer.problems).length > 0) return;
+    if (Object.keys(answer.problems).length > 0 || Object.keys(taken).length > 0) return;
     const values: Record<string, FormValuesDto[string]> = {};
     for (const [key, value] of Object.entries(answer.values)) if (value !== null) values[key] = value;
     setSending(true);
@@ -49,7 +66,7 @@ export function usePluginForm(shown: OpenPluginForm, t: TFunction, handlers: Plu
     if (refused !== undefined) return setProblems(refused);
     handlers.onFailed(result.error);
     handlers.onClose();
-  }, [client, pluginId, form, draft, t, handlers]);
+  }, [client, pluginId, form, draft, t, handlers, taken]);
 
   const cancel = useCallback(() => {
     void client.cancelPluginForm({ params: { id: pluginId, formId: form.id } });
@@ -59,7 +76,9 @@ export function usePluginForm(shown: OpenPluginForm, t: TFunction, handlers: Plu
   return {
     fields: useMemo(() => formFields(form.schema), [form.schema]),
     draft,
-    problems,
+    problems: useMemo(() => ({ ...problems, ...problemTexts(t, taken) }), [problems, t, taken]),
+    /** A name of a new entry that cannot be used: there is nothing to send. */
+    refused: Object.keys(taken).length > 0,
     sending,
     change: useCallback((id: string, value: FormDraft[string]) => {
       setDraft((current) => ({ ...current, [id]: value }));

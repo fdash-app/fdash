@@ -199,6 +199,8 @@ pub struct PluginPlanDraft {
     pub conflict_policy: ConflictPolicy,
     /// The plugin asks to run it without the preview (ADR-0061, 4). Only `take_plan` decides whether it does.
     pub is_direct: bool,
+    /// Where the client puts its cursor once the job succeeded.
+    pub shows: Option<VfsPath>,
 }
 
 /// A job a plugin's command creates to wait for Start (ADR-0027): its operations' outputs are names

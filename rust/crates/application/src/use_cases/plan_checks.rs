@@ -287,6 +287,7 @@ mod tests {
             operations: operations.into(),
             conflict_policy: ConflictPolicy::Ask,
             undo: None,
+            shows: None,
         }
     }
 

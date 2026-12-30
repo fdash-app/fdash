@@ -41,7 +41,7 @@
     "release:prepare-sdk": "node tooling/release/src/cli.ts prepare-sdk",
     "release:notes": "node tooling/release/src/cli.ts notes",
     "build:processes": "tsc -b apps/plugin-host apps/desktop packages/plugin-sdk tooling/dev",
-    "build:e2e": "pnpm --filter @fdash-app/web --filter @fdash-app/plugin-checksum --filter @fdash-app/plugin-archive-zip --filter @fdash-app/plugin-text-viewer --filter @fdash-app/plugin-image-viewer --filter @fdash-app/plugin-pdf-viewer --filter @fdash-app/plugin-renditions build && tsc -b apps/plugin-host",
+    "build:e2e": "pnpm --filter @fdash-app/web --filter @fdash-app/plugin-checksum --filter @fdash-app/plugin-archive-zip --filter @fdash-app/plugin-text-editor --filter @fdash-app/plugin-text-viewer --filter @fdash-app/plugin-image-viewer --filter @fdash-app/plugin-pdf-viewer --filter @fdash-app/plugin-renditions build && tsc -b apps/plugin-host",
     "test:e2e": "playwright test",
     "test:e2e:parallel": "node tooling/check/run-e2e-parallel.mjs",
     "test:e2e:desktop": "playwright test --config playwright.electron.config.ts",

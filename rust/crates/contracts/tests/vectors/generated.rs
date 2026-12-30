@@ -22,6 +22,7 @@ pub(crate) const SCHEMAS: &[(&str, &Schema, Normalize)] = &[
     ("ChoiceQuestionSchema", &CHOICE_QUESTION_SCHEMA, rewrite::<ChoiceQuestion>),
     ("ClearFinishedJobsResponseSchema", &CLEAR_FINISHED_JOBS_RESPONSE_SCHEMA, rewrite::<ClearFinishedJobsResponse>),
     ("ClosePluginScreenQuery", &CLOSE_PLUGIN_SCREEN_QUERY, rewrite::<ClosePluginScreenQuery>),
+    ("CommandFormSchemaSchema", &COMMAND_FORM_SCHEMA_SCHEMA, rewrite::<CommandFormSchema>),
     ("CompileAnswerSchema", &COMPILE_ANSWER_SCHEMA, rewrite::<CompileAnswer>),
     ("CompileRequestSchema", &COMPILE_REQUEST_SCHEMA, rewrite::<CompileRequest>),
     ("CompiledPluginSchema", &COMPILED_PLUGIN_SCHEMA, rewrite::<CompiledPlugin>),

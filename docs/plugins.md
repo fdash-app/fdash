@@ -263,6 +263,12 @@ may have `enumTitles`, the text shown for each value in the same order, so the s
 stable name (`medium`) while the form says "Medium". Nothing else
 (nested objects, `$ref`, conditions) is accepted, so fdash can render and validate every form.
 
+In the form that a command opens with `actions.openForm`, a `string` may also have `"format": "entryName"`: the
+name of a new entry in the folder the command was run in (since plugin API 0.7.2). fdash checks it as New folder
+does, says while the user types that a name is taken or cannot be used, and does not run your command with such a
+one. Settings have no `format`. The folder can change before your plan runs, so give the plan a conflict policy
+that harms nothing, such as `skip`.
+
 ### Settings
 
 A plugin with `contributes.settings` gets a "Settings…" button on the plugins page. fdash draws
@@ -605,7 +611,7 @@ UTF-8, or in UTF-16 with a byte order mark or when you name it, and refuse any o
 
 ## Plans and plan operations
 
-A plan is `{ title, operations, conflictPolicy }`; `conflictPolicy` is `ask`, `overwrite`, `skip`,
+A plan is `{ title, operations, conflictPolicy, shows? }`; `conflictPolicy` is `ask`, `overwrite`, `skip`,
 `rename` or `overwriteIfNewer`. Operations:
 
 | Operation         | `val`                                             |
@@ -620,6 +626,21 @@ A plan is `{ title, operations, conflictPolicy }`; `conflictPolicy` is `ask`, `o
 
 A command returns a plan with `actions.submitPlan(plan)`, a task as `{ plan }`. fdash validates
 every operation (roots, permissions, targets), shows the preview (each operation can be deselected) and runs it as a job.
+
+`shows` is the path of the entry the user wants to see, such as the file you make: when the job is done, the cursor
+of the panel that asked goes there (since plugin API 0.7.2). It goes there too when the step was skipped because the
+entry was there already. Under `rename` it is the path you named, not the new name.
+
+```ts
+actions
+  .submitPlan({
+    title: `Create file "${name}"`,
+    operations: [{ tag: "writeFile", val: { path, content: { tag: "text", val: "" } } }],
+    conflictPolicy: "skip",
+    shows: path,
+  })
+  .directly();
+```
 
 ### Changes without the preview
 

@@ -16,7 +16,7 @@ const MANIFEST = {
         shortTitle: "Note",
         placements: ["contextMenu"],
         category: "new",
-        // Only in a view no other spec asks for, so that "New folder" stays as it is elsewhere.
+        // Only in a view no other spec asks for, so that the submenu "New" has its two items elsewhere.
         when: "showHidden && sortDescending",
       },
     ],

@@ -4,8 +4,9 @@ use fdash_application::plugins::MessageLevel;
 use fdash_application::use_cases::PluginCommandOutcome;
 use fdash_contracts::{
     PluginCommandResultDraft, PluginCommandResultDto, PluginCommandResultForm,
-    PluginCommandResultFormForm, PluginCommandResultMessage, PluginCommandResultMessageLevel,
-    PluginCommandResultOpenPath, PluginCommandResultPlan, PluginCommandResultTask,
+    PluginCommandResultFormForm, PluginCommandResultFormFormNewEntries, PluginCommandResultMessage,
+    PluginCommandResultMessageLevel, PluginCommandResultOpenPath, PluginCommandResultPlan,
+    PluginCommandResultTask,
 };
 
 use super::form_dto::{form_schema_to_dto, form_values_to_dto};
@@ -49,6 +50,12 @@ pub(crate) fn command_result_to_dto(outcome: PluginCommandOutcome) -> PluginComm
                 title: form.title,
                 schema: form_schema_to_dto(&form.schema),
                 values: form_values_to_dto(&form.values),
+                new_entries: form
+                    .new_entries
+                    .map(|new| PluginCommandResultFormFormNewEntries {
+                        folder: to_path_dto(&new.folder),
+                        fields: new.fields,
+                    }),
             },
         }),
     }

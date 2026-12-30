@@ -154,12 +154,22 @@ export function rememberJob(queryClient: QueryClient, job: JobDto): JobDto {
   return job;
 }
 
+const startedListeners = new WeakMap<QueryClient, Set<(job: JobDto) => void>>();
+
+/** Tells `listener` of every job that {@link rememberStarted} gets; returns how to stop. */
+export function onStartedHere(queryClient: QueryClient, listener: (job: JobDto) => void): () => void {
+  const listeners = startedListeners.get(queryClient) ?? new Set();
+  startedListeners.set(queryClient, listeners.add(listener));
+  return () => void listeners.delete(listener);
+}
+
 /**
  * {@link rememberJob} for a job a reply says was started: `announce` says so, unless the job is known
  * to have ended already. A short job may end before its reply is read; its end is announced then,
  * and "Started" must not replace that.
  */
 export function rememberStarted(queryClient: QueryClient, job: JobDto, announce: () => void): void {
+  for (const listener of startedListeners.get(queryClient) ?? []) listener(job);
   if (!isFinished(rememberJob(queryClient, job))) announce();
 }
 

@@ -47,6 +47,7 @@ fn copy_from(id: &str, from: &str) -> Job {
         operations: vec![Operation::Copy { from, to }],
         conflict_policy: ConflictPolicy::Ask,
         undo: None,
+        shows: None,
     };
     create_plan_job(new_job(id), Arc::new(plan), None)
 }

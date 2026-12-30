@@ -266,6 +266,9 @@ interface types {
     /// take it back. The preview is shown all the same, without an error, when it is not allowed, and for a plan that
     /// deletes, that overwrites without a question or that changes a file with several hard links.
     direct: option<bool>,
+    /// The entry to put the cursor on once the job ran, also when it left an entry that is there as it is. Nothing
+    /// happens where the folder of the entry is not the one the user was in.
+    shows: option<vfs-path>,
   }
 
   enum column-kind {

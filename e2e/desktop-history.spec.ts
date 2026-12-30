@@ -91,7 +91,7 @@ test("one Back closes one dialog after an address that showed nothing", async ({
   // As a link to write an e-mail: the page is about to go, and stays.
   await app.history.stayAndPress("/?path=/media");
   await app.press("Shift+F10");
-  await app.menus.choose("File actions", "New folder");
+  await app.menus.chooseIn("File actions", "New", "Folder");
   await app.fileDialog.expectOpen("New folder");
   await app.history.back();
   await app.fileDialog.expectClosed("New folder");

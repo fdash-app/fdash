@@ -243,6 +243,7 @@ fn undo_plan(test: &Setup, undone: impl FnOnce(Job) -> Job) -> StoredPlan {
         }],
         conflict_policy: ConflictPolicy::Skip,
         undo,
+        shows: None,
     };
     let new = NewJob {
         id: job_id("job-0"),

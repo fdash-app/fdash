@@ -16,6 +16,7 @@ use super::plugin_core::{PluginCore, builtin, code};
 fn schema() -> FormSchema {
     let api_key = TextField {
         secret: true,
+        entry_name: false,
         ..TextField::default()
     };
     let folder = TextField {

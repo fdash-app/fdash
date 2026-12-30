@@ -17,13 +17,15 @@ A plugin built with an earlier version 0.7 of this crate runs on without a chang
 
 ### Added
 
+- **A field for the name of a new entry** in the form of a command: a text field with `"format": "entryName"`. fdash checks the name in the command's folder as New folder does, says at once when it is taken and does not send such a form.
+- **`shows` at a plan**: an optional path. When the job of the plan is done, the cursor of the panel that asked goes to that entry, also when the step was skipped because the entry was there.
 - **Changes without the preview**, when the owner allows it: `"permissions": { "changes": "direct" }` in the manifest and `submit_plan(plan).directly()` for each plan, from commands, tasks and screens. A plan that deletes files or replaces them unasked is always previewed. See "Changes without the preview" in the [guide](https://github.com/fdash-app/fdash/blob/main/docs/plugins.md).
 - A command of your manifest can have a `shortTitle`, shown inside the submenu of its category ("New" and then "Text file"); everywhere else the whole `title` shows.
 - The category `new` is one of fdash's own, for commands that make something new. "New folder" is in it.
 
 ### Changed
 
-- `Plan` has the field `direct`. Where you write one out, add `direct: None`.
+- `Plan` has the fields `direct` and `shows`. Where you write one out, add `direct: None, shows: None`.
 
 ## 0.7.1 - 2026-12-29
 

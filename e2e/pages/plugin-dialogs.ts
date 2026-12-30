@@ -34,6 +34,17 @@ export class PluginDialogs {
     await expect(field).toHaveAccessibleDescription(problem);
   }
 
+  /** OK cannot be pressed while the form says why. */
+  async expectFormBlocked(title: string): Promise<void> {
+    await expect(this.form(title).getByRole("button", { name: "OK", exact: true })).toBeDisabled();
+  }
+
+  /** Enter in a field submits the form. */
+  async submitByEnter(title: string, label: string): Promise<void> {
+    await this.form(title).getByLabel(label, { exact: true }).press("Enter");
+    await expect(this.form(title)).toBeHidden();
+  }
+
   async confirmForm(title: string): Promise<void> {
     await this.form(title).getByRole("button", { name: "OK", exact: true }).click();
   }

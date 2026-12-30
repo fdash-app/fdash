@@ -449,6 +449,8 @@ export const PluginCommandResultSchema = z.discriminatedUnion("type", [
       title: z.string().max(200),
       schema: FormSchemaSchema,
       values: FormValuesSchema,
+      /** The fields that name a new entry, and the folder it goes into (API 7.1). */
+      newEntries: z.object({ folder: VfsPathSchema, fields: z.array(z.string()).min(1) }).optional(),
     }),
   }),
 ]);

@@ -192,6 +192,7 @@ pub(crate) fn plugin_plan(id: PlanId, plugin_id: String, draft: PluginPlanDraft)
         operations: draft.operations,
         conflict_policy: draft.conflict_policy,
         undo: None,
+        shows: draft.shows,
     }
 }
 

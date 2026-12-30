@@ -86,6 +86,7 @@ impl tasks::Guest for Plugin {
             operations: vec![Operation::Mkdir(MkdirOp { path })],
             conflict_policy: ConflictPolicy::Skip,
             direct: None,
+            shows: None,
         };
         Ok(TaskResult { plan: Some(plan), report: None })
     }

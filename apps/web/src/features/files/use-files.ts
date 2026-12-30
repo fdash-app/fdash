@@ -3,10 +3,12 @@ import type { PanelView } from "../panel/use-panel-view.ts";
 import type { WorkspaceStore } from "../workspace/workspace-store.ts";
 import { type FileActionEvents, useFileActions } from "./use-file-actions.ts";
 import { useInlineRename } from "./use-inline-rename.ts";
+import { useShowAfterJob } from "./use-show-after-job.ts";
 
 /**
  * The file commands' dialogs (`useFileActions`) and the rename edited in its row on fine input
- * (`useInlineRename`, whose editor the shell frame gives every tab list).
+ * (`useInlineRename`, whose editor the shell frame gives every tab list). The cursor then goes to what a job made
+ * (`useShowAfterJob`).
  */
 export function useFiles(
   platform: Platform,
@@ -17,5 +19,6 @@ export function useFiles(
 ) {
   const files = useFileActions(platform, events, otherDialogOpen);
   const inlineEditor = useInlineRename({ store, files, views });
+  useShowAfterJob(store, views);
   return { files, inlineEditor };
 }

@@ -154,6 +154,7 @@ impl World {
             operations,
             conflict_policy,
             undo: None,
+            shows: None,
         };
         let id = job_id(id);
         let new = NewJob {

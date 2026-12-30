@@ -16,7 +16,7 @@ import { FdashApp } from "./pages/fdash-app.ts";
  * default list's first items, named by their commands; the rest of the list is in More.
  */
 const BROWSING = [
-  "New folder",
+  "New",
   "Select all",
   "Sort",
   "Filter",

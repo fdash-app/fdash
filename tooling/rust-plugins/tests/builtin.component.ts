@@ -35,7 +35,13 @@ const inRust = manifests.filter(({ entry }) => entry.runtime === "wasm");
 afterAll(endProcesses);
 
 it("covers every built-in plugin with server code", () => {
-  expect(inRust.map(({ id }) => id)).toEqual(["archive-zip", "checksum", "renditions", "text-viewer"]);
+  expect(inRust.map(({ id }) => id)).toEqual([
+    "archive-zip",
+    "checksum",
+    "renditions",
+    "text-editor",
+    "text-viewer",
+  ]);
   const withServerCode = manifests.filter(({ entry }) => entry.server !== undefined);
   expect(withServerCode).toEqual(inRust);
   for (const { entry } of inRust) expect(entry.server).toBe("dist/server.wasm");

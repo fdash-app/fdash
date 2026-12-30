@@ -32,6 +32,7 @@ fn plan(id: &str, content_bytes: usize) -> Arc<Plan> {
         operations: vec![operation],
         conflict_policy: ConflictPolicy::Ask,
         undo: None,
+        shows: None,
     })
 }
 

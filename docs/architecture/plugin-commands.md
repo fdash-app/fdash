@@ -13,6 +13,15 @@ Part of the [architecture overview](../architecture.md).
   with `formValues` and `formContext`. The web app shows it in `PluginFormDialog` (ui-kit `Modal`
   and `FormFields`). Routes `POST /plugins/:id/commands/:commandId`,
   `POST`/`DELETE /plugins/:id/forms/:formId`.
+- **A new entry's name.** A text field of a command's form may have `format: "entryName"` (`CommandFormSchemaSchema`;
+  settings have no such field). The adapters keep it as `TextField::entry_name`; `plugins/entry_names.rs` checks
+  such values in the folder the command was run in (the name, the root's name rules, nothing there yet) before the
+  form is answered. A client gets the schema without `format` and, beside it, `newEntries` (the folder and the
+  fields); the web app lists that folder and says what is wrong while the user types, with web-core `checkNewName`,
+  which the inline rename uses too.
+- **Where the cursor goes.** A plan may name `shows`, an entry; New folder names its folder. It is stored with the
+  plan, and the web app (web-core `jobs/shown-entry.ts`, `use-show-after-job.ts`) puts the cursor of the panel that
+  started the job there once it succeeded, unless the user has moved the cursor or left the folder meanwhile.
 - **Plugin columns.** `ComputePluginColumn` (capability `columns`) checks access, that
   the plugin is enabled and declares the column, stats the paths (at most 200) and calls
   `columns.compute` in the plugin host once for the entries it has no value for; values are kept

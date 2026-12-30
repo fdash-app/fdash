@@ -10,7 +10,8 @@ test("a new folder goes away again from the jobs list, with a finger", async ({ 
   await app.openSingle();
   await app.single.goTo("/work/src");
   await app.single.expectFolder("src");
-  await app.single.action("New folder");
+  await app.single.action("New");
+  await app.menus.choose("New", "Folder");
   await app.fileDialog.fillName("New folder", "Trip");
   await app.fileDialog.confirm("New folder");
   await app.fileDialog.expectClosed("New folder");

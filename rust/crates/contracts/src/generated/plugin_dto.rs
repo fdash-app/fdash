@@ -435,6 +435,7 @@ pub struct PluginCommandResultFormForm {
     pub title: WireText,
     pub schema: manifest_forms::FormSchema,
     pub values: plugin_settings_dto::FormValuesDto,
+    pub new_entries: Option<PluginCommandResultFormFormNewEntries>,
 }
 
 wire_object!(PluginCommandResultFormForm = PLUGIN_COMMAND_RESULT_FORM_FORM_SCHEMA, [], {
@@ -442,6 +443,7 @@ wire_object!(PluginCommandResultFormForm = PLUGIN_COMMAND_RESULT_FORM_FORM_SCHEM
     required title "title",
     required schema "schema",
     required values "values",
+    optional new_entries "newEntries",
 });
 
 pub static PLUGIN_COMMAND_RESULT_FORM_FORM_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -449,6 +451,23 @@ pub static PLUGIN_COMMAND_RESULT_FORM_FORM_SCHEMA: Schema = Schema::Object { oth
     Field { name: "title", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 200, message: None })] } },
     Field { name: "schema", required: true, schema: &manifest_forms::FORM_SCHEMA_SCHEMA },
     Field { name: "values", required: true, schema: &plugin_settings_dto::FORM_VALUES_SCHEMA },
+    Field { name: "newEntries", required: false, schema: &PLUGIN_COMMAND_RESULT_FORM_FORM_NEW_ENTRIES_SCHEMA },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PluginCommandResultFormFormNewEntries {
+    pub folder: common::VfsPathDto,
+    pub fields: Vec<WireText>,
+}
+
+wire_object!(PluginCommandResultFormFormNewEntries = PLUGIN_COMMAND_RESULT_FORM_FORM_NEW_ENTRIES_SCHEMA, [], {
+    required folder "folder",
+    required fields "fields",
+});
+
+pub static PLUGIN_COMMAND_RESULT_FORM_FORM_NEW_ENTRIES_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "folder", required: true, schema: &common::VFS_PATH_SCHEMA },
+    Field { name: "fields", required: true, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[] }, checks: &[LengthCheck { bound: Bound::Min, limit: 1, message: None }] } },
 ] };
 
 /// `PluginCommandSchema`.

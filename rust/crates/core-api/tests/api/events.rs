@@ -107,6 +107,7 @@ fn a_job_shows_the_size_and_digest_of_a_written_file_never_its_content() {
         }],
         conflict_policy: ConflictPolicy::Ask,
         undo: None,
+        shows: None,
     };
     let new = NewJob {
         id: JobId::parse("job-1").unwrap(),

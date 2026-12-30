@@ -82,6 +82,8 @@ export const PlanSchema = z.object({
   operations: z.array(OperationSchema),
   conflictPolicy: ConflictPolicySchema,
   requiresConfirmation: z.boolean(),
+  /** The entry the plan's maker puts the cursor on once its job ran (API 7.1). */
+  shows: VfsPathSchema.optional(),
   /** When the pending plan expires if not accessed again; absent inside job records. */
   expiresAt: TimestampSchema.optional(),
 });

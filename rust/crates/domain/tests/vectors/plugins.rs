@@ -148,6 +148,7 @@ fn form_field_kind(json: &Json) -> FormFieldKind {
             min_length: option(json, "minLength").map(count),
             max_length: option(json, "maxLength").map(count),
             secret: option(json, "secret").is_some_and(flag),
+            entry_name: false,
         }),
         "boolean" => FormFieldKind::Boolean {
             default: default.map(flag),

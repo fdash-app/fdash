@@ -30,6 +30,7 @@ fn form_field(field: FormSchemaPropertiesValue) -> FormField {
                 min_length: field.min_length,
                 max_length: field.max_length,
                 secret: field.secret.unwrap_or(false),
+                entry_name: false,
             }),
         },
         FormSchemaPropertiesValue::NumberOrInteger(field) => FormField {
@@ -95,6 +96,7 @@ mod tests {
                     min_length: Some(1),
                     max_length: Some(9),
                     secret: true,
+                    entry_name: false,
                 }),
             )
         };

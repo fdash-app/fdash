@@ -29,6 +29,7 @@ fn plan(id: &str) -> Arc<Plan> {
         operations: Vec::new(),
         conflict_policy: ConflictPolicy::Ask,
         undo: None,
+        shows: None,
     })
 }
 

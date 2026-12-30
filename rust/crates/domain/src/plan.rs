@@ -9,6 +9,7 @@ use crate::file_edit::FileEdit;
 use crate::ids::PlanId;
 use crate::operation::Operation;
 use crate::plan_undo::PlanUndo;
+use crate::vfs_path::VfsPath;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PlanOrigin {
@@ -26,6 +27,8 @@ pub struct Plan {
     pub conflict_policy: ConflictPolicy,
     /// Only of a plan that takes a finished job back.
     pub undo: Option<PlanUndo>,
+    /// The entry the client that started the job puts its cursor on once it succeeded.
+    pub shows: Option<VfsPath>,
 }
 
 impl Plan {
@@ -96,6 +99,7 @@ impl Plan {
                 .collect(),
             conflict_policy: self.conflict_policy,
             undo: self.undo.as_ref().map(|undo| undo.without(excluded)),
+            shows: self.shows.clone(),
         }
     }
 }

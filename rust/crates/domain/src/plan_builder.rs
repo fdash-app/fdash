@@ -60,12 +60,11 @@ pub fn build_transfer_plan(input: TransferPlanInput<'_>) -> Result<Plan, DomainE
 pub fn build_create_folder_plan(id: PlanId, parent: &VfsPath, name: &EntryName) -> Plan {
     let path = parent.child(name);
     let title = format!("Create folder \"{name}\"");
-    core_plan(
-        id,
-        title,
-        vec![Operation::Mkdir { path }],
-        ConflictPolicy::Ask,
-    )
+    let operations = vec![Operation::Mkdir { path: path.clone() }];
+    Plan {
+        shows: Some(path),
+        ..core_plan(id, title, operations, ConflictPolicy::Ask)
+    }
 }
 
 /// A tree of folders below `parent` in one plan (folders dropped from the computer, brief 11.5):
@@ -154,6 +153,7 @@ fn core_plan(
         operations,
         conflict_policy,
         undo: None,
+        shows: None,
     }
 }
 

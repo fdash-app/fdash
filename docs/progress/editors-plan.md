@@ -1,7 +1,7 @@
 # Editors: plan
 
 The plan we build from, for [ADR-0061](../adr/0061-editors-are-plugins-over-a-changed-file.md) (Accepted, owner 2026-12-29). Written on 2026-12-28, held against the code
-of 0.15.0 and corrected on 2026-12-29. Steps 1 to 3 are being built.
+of 0.15.0 and corrected on 2026-12-29. Steps 1 to 3 are built.
 
 ## Rules
 
@@ -15,9 +15,9 @@ of 0.15.0 and corrected on 2026-12-29. Steps 1 to 3 are being built.
 
 | Turn | #   | Step                                                                                                                      | Size | Needs          | The user notices                                                     | Smaller model |
 | ---- | --- | ------------------------------------------------------------------------------------------------------------------------- | ---- | -------------- | -------------------------------------------------------------------- | ------------- |
-| 1    | 1   | **Category "New"** (being built)                                                                                          | S    | nothing        | nothing until step 3, as one command is no submenu                   |               |
+| 1    | 1   | **Category "New"** (done)                                                                                                 | S    | nothing        | nothing until step 3, as one command is no submenu                   |               |
 | 1    | 2   | **Changes without the preview**                                                                                           | M    | nothing        | a line at the install, a switch                                      |               |
-| 2    | 3   | **New text file,** the plugin `text-editor` with only this command (being built)                                          | S    | 1, 2           | New: Folder, Text file; the cursor on what was made, for folders too |               |
+| 2    | 3   | **New text file,** the plugin `text-editor` with only this command (done)                                                 | S    | 1, 2           | New: Folder, Text file; the cursor on what was made, for folders too |               |
 | 3    | 5   | **Edit (F4)**                                                                                                             | M    | nothing        | F4 and its key in the bar once an editor is there                    | yes           |
 | 3    | 7a  | **The crate `file-changes`**                                                                                              | S    | nothing        | nothing                                                              | yes           |
 | 4    | 7b  | **Changed files in the core** and the save                                                                                | L    | 2, 7a          | nothing                                                              | no            |

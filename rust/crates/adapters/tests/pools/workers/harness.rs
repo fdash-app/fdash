@@ -107,6 +107,7 @@ pub(crate) fn plan_job(id: &str, operations: Vec<Operation>) -> Job {
         operations,
         conflict_policy: ConflictPolicy::Ask,
         undo: None,
+        shows: None,
     };
     create_plan_job(new_job(id), Arc::new(plan), None)
 }

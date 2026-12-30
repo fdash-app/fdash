@@ -489,6 +489,7 @@ pub struct Plan {
     pub operations: Vec<Operation>,
     pub conflict_policy: ConflictPolicy,
     pub direct: Option<bool>,
+    pub shows: Option<VfsPath>,
 }
 
 wire_object!(Plan = PLAN_SCHEMA, [], {
@@ -496,6 +497,7 @@ wire_object!(Plan = PLAN_SCHEMA, [], {
     required operations "operations",
     required conflict_policy "conflictPolicy",
     optional direct "direct",
+    optional shows "shows",
 });
 
 pub static PLAN_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -503,6 +505,7 @@ pub static PLAN_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, 
     Field { name: "operations", required: true, schema: &Schema::List { item: &OPERATION_SCHEMA, checks: &[] } },
     Field { name: "conflictPolicy", required: true, schema: &CONFLICT_POLICY_SCHEMA },
     Field { name: "direct", required: false, schema: &Schema::Bool },
+    Field { name: "shows", required: false, schema: &VFS_PATH_SCHEMA },
 ] };
 
 /// `PluginOperationOpSchema`.

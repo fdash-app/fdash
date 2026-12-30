@@ -43,6 +43,8 @@ async function pluginApiShape(): Promise<ApiShape> {
     ...wit.takes,
     manifest: schemas.read(contracts.PluginManifestSchema),
     "page message": schemas.read(contracts.FrameToHostSchema),
+    // The WIT only calls it JSON.
+    "form of a command": schemas.read(contracts.CommandFormSchemaSchema),
     // Limits that no schema has, in bytes of JSON.
     "page call task.start, input in bytes": { maximum: contracts.TASK_INPUT_MAX_BYTES },
     "page call state.save, state in bytes": { maximum: contracts.VIEW_STATE_MAX_BYTES },

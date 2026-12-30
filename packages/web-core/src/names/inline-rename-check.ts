@@ -6,6 +6,7 @@
  */
 import type { PathSegmentDto } from "@fdash-app/contracts";
 import { parseEditedName, sameSegment } from "./edited-name.ts";
+import { checkNewName } from "./new-name-check.ts";
 
 export type InlineRenameCheck =
   | { readonly kind: "unchanged" }
@@ -23,9 +24,8 @@ export function checkInlineRename(
   original: PathSegmentDto,
   siblings: readonly PathSegmentDto[],
 ): InlineRenameCheck {
-  const name = parseEditedName(text, false);
-  if (name === null) return { kind: "invalid" };
-  if (sameSegment(name, original)) return { kind: "unchanged" };
-  if (siblings.some((sibling) => sameSegment(sibling, name))) return { kind: "exists" };
-  return { kind: "rename", name };
+  const unchanged = parseEditedName(text, false);
+  if (unchanged !== null && sameSegment(unchanged, original)) return { kind: "unchanged" };
+  const check = checkNewName(text, siblings);
+  return check.kind === "name" ? { kind: "rename", name: check.name } : check;
 }

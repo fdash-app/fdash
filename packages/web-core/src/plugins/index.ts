@@ -91,6 +91,7 @@ export {
 } from "./plugin-commands.ts";
 export {
   clearedSecretOf,
+  entryNameProblems,
   type FormAnswer,
   type FormDraft,
   type FormFieldKind,

@@ -129,6 +129,7 @@ fn cancels_jobs_that_run_the_plugins_operations_or_read_its_mounts() {
             operations: vec![operation],
             conflict_policy: ConflictPolicy::Skip,
             undo: None,
+            shows: None,
         };
         test.has(create_plan_job(new_job(id), Arc::new(plan), None), status);
     }

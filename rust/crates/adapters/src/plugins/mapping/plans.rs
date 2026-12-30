@@ -26,6 +26,7 @@ pub fn from_runtime_plan(
         operations: operations.collect::<Result<_, _>>()?,
         conflict_policy: from_runtime_policy(plan.conflict_policy),
         is_direct: plan.direct.unwrap_or(false),
+        shows: plan.shows.map(from_runtime_path).transpose()?,
     })
 }
 

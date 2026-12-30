@@ -63,6 +63,7 @@ fn issues_of(operations: Vec<Operation>, undo: Option<PlanUndo>) -> Vec<Issue> {
         operations,
         conflict_policy: ConflictPolicy::Ask,
         undo,
+        shows: None,
     };
     let context = PlanValidationContext {
         roots: &roots(),

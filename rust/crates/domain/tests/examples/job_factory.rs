@@ -20,6 +20,7 @@ fn plan(id: &str, operation: Operation) -> Arc<Plan> {
         operations: vec![operation],
         conflict_policy: ConflictPolicy::Ask,
         undo: None,
+        shows: None,
     })
 }
 

@@ -146,6 +146,7 @@ stored_object! {
         optional excluded "excluded": Vec<u64> = &INDEXES,
         optional separated "separated": Vec<u64> = &INDEXES,
         optional undo "undo": WorkerPlanUndo = &UNDO,
+        optional shows "shows": VfsPathDto = &VFS_PATH_SCHEMA,
     }
 }
 
@@ -192,6 +193,7 @@ pub(super) fn plan_to_column(
         excluded: indexes(&choices.excluded),
         separated: indexes(&choices.separate_links),
         undo: plan.undo.as_ref().map(plan_undo_to_dto),
+        shows: plan.shows.as_ref().map(to_path_dto),
     })
 }
 
@@ -246,6 +248,7 @@ fn from_stored(stored: StoredPlan) -> Result<(Plan, PlanOfJob), DomainError> {
         },
         conflict_policy: stored.conflict_policy.0,
         undo: stored.undo.as_ref().map(plan_undo_from_dto).transpose()?,
+        shows: stored.shows.as_ref().map(from_path_dto).transpose()?,
     };
     Ok((plan, PlanOfJob { disks, choices }))
 }

@@ -191,7 +191,7 @@ test("a long-press on empty list space or on the New tab button acts on nothing 
   await app.single.expectSelected([]);
   // The browsing bar (no selection mode): its list starts with these.
   await app.single.expectActions([
-    "New folder",
+    "New",
     "Select all",
     "Sort",
     "Filter",

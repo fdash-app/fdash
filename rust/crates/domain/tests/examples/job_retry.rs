@@ -23,6 +23,7 @@ fn plan() -> Plan {
         ],
         conflict_policy: ConflictPolicy::Rename,
         undo: None,
+        shows: None,
     }
 }
 

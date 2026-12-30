@@ -11,6 +11,7 @@ mod compatibility;
 mod contributions;
 mod crash_policy;
 mod direct_plans;
+mod entry_names;
 mod host_coordinator;
 mod manager;
 mod manifest;
@@ -34,6 +35,7 @@ pub use check_manifest::{check_manifest, missing_capability_names};
 pub use compatibility::incompatibility;
 pub use crash_policy::{CrashPolicy, CrashVerdict, record_failure};
 pub(crate) use direct_plans::{ArrivedPlan, TakenPlan, take_plan};
+pub(crate) use entry_names::{check_entry_names, entry_name_fields};
 pub use host_coordinator::{PluginHostCoordinator, PluginHostCoordinatorDeps, PluginHostLimits};
 pub use manager::{PluginManager, PluginManagerDeps};
 pub use manifest::{

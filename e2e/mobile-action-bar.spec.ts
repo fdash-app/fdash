@@ -59,7 +59,7 @@ test("moving Refresh to the end puts it into More, survives a reload, and Reset 
   await openActionBarPage(app);
   expect((await app.actionBarSettings.items("While browsing")).at(-1)).toBe("Refresh");
   await app.actionBarSettings.reset();
-  // The default order (owner decisions 2026-12-20 and 2026-12-21): Paste, New folder, Select all,
+  // The default order (owner decisions 2026-12-20 and 2026-12-21): Paste, New, Select all,
   // Sort, Filter, Refresh first, Show hidden files last.
   const reset = await app.actionBarSettings.items("While browsing");
   expect(reset[5]).toBe("Refresh");

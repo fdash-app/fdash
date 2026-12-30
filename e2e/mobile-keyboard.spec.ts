@@ -6,7 +6,8 @@ test("the on-screen keyboard never covers the dialog being typed in", async ({ p
   await app.openSingle();
   await app.single.goTo("/work/src");
   await app.single.expectFolder("src");
-  await app.single.action("New folder");
+  await app.single.action("New");
+  await app.menus.choose("New", "Folder");
   await app.fileDialog.expectOpen("New folder");
   await app.fileDialog.nameField("New folder").focus();
   await app.showKeyboard();

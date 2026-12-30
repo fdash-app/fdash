@@ -261,6 +261,7 @@ impl Setup {
             operations: vec![copy_out_of_the_mount()],
             conflict_policy: ConflictPolicy::Skip,
             is_direct: false,
+            shows: None,
         };
         let output = PluginTaskOutput {
             plan: Some(plan),
@@ -380,6 +381,7 @@ fn still_cancels_the_plugins_other_jobs() {
         operations: vec![copy_out_of_the_mount()],
         conflict_policy: ConflictPolicy::Skip,
         undo: None,
+        shows: None,
     };
     let job = create_plan_job(new_job("copy"), Arc::new(plan), None);
     setup.core.run(setup.coordinator.submit(job)).unwrap();

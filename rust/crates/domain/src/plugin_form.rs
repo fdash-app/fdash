@@ -62,6 +62,8 @@ pub struct TextField {
     pub max_length: Option<u64>,
     /// Settings only: stored, never sent back to the browser (brief 8.8).
     pub secret: bool,
+    /// Forms of commands only: the name of a new entry in the folder the command ran in (`format: entryName`).
+    pub entry_name: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]

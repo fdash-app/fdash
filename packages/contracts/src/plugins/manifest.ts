@@ -12,7 +12,7 @@ import { ContributionsSchema, PLUGIN_ID_PATTERN, pluginFile } from "./manifest-c
  */
 
 export { KeyChordSchema, PLUGIN_ID_PATTERN } from "./manifest-contributions.ts";
-export { type FormSchema, FormSchemaSchema } from "./manifest-forms.ts";
+export { CommandFormSchemaSchema, type FormSchema, FormSchemaSchema } from "./manifest-forms.ts";
 
 /** The manifest format this build reads and writes. */
 export const PLUGIN_MANIFEST_VERSION = 1;

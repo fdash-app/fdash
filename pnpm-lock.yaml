@@ -425,6 +425,8 @@ importers:
 
   plugins/renditions: {}
 
+  plugins/text-editor: {}
+
   plugins/text-viewer: {}
 
   templates/plugin:

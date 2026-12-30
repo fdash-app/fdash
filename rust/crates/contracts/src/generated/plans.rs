@@ -305,6 +305,7 @@ pub struct PlanDto {
     pub operations: Vec<OperationDto>,
     pub conflict_policy: common::ConflictPolicyDto,
     pub requires_confirmation: bool,
+    pub shows: Option<common::VfsPathDto>,
     pub expires_at: Option<common::Timestamp>,
 }
 
@@ -315,6 +316,7 @@ wire_object!(PlanDto = PLAN_SCHEMA, [], {
     required operations "operations",
     required conflict_policy "conflictPolicy",
     required requires_confirmation "requiresConfirmation",
+    optional shows "shows",
     optional expires_at "expiresAt",
 });
 
@@ -325,6 +327,7 @@ pub static PLAN_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, 
     Field { name: "operations", required: true, schema: &Schema::List { item: &OPERATION_SCHEMA, checks: &[] } },
     Field { name: "conflictPolicy", required: true, schema: &common::CONFLICT_POLICY_SCHEMA },
     Field { name: "requiresConfirmation", required: true, schema: &Schema::Bool },
+    Field { name: "shows", required: false, schema: &common::VFS_PATH_SCHEMA },
     Field { name: "expiresAt", required: false, schema: &common::TIMESTAMP_SCHEMA },
 ] };
 

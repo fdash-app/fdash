@@ -146,4 +146,5 @@ export const PlanSchema = z.object({
   operations: z.array(OperationSchema),
   conflictPolicy: ConflictPolicySchema,
   direct: z.boolean().optional(),
+  shows: VfsPathSchema.optional(),
 });

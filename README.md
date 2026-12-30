@@ -15,6 +15,8 @@ approved plan is [`docs/brief.md`](docs/brief.md), the progress
 - **Two panels or one:** keyboard-driven dual panels with tabs on wide screens (function keys,
   type to filter, selection with Insert, Space and the mouse), one swipeable panel with a bottom
   bar on phones; the layout follows the window, not the device.
+- **New folder and new text file:** both under "New", the text file by the built-in `text-editor` plugin with
+  whatever name you give it.
 - **Jobs in their own processes:** copy, move, delete, rename, upload and folder download run as
   background jobs you can cancel, retry and resume after a restart; moves, renames and new folders can be undone
   after a preview. A crash of one job never stops the server. Every change is planned first, so conflicts and names the target cannot store

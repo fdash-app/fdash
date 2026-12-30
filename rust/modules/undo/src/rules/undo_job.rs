@@ -85,6 +85,7 @@ impl UndoJob {
                     guards,
                     own,
                 }),
+                shows: None,
             };
             let undo = deps.checked_plan(identity, undo).await?;
             plan = Some(deps.plans.put(undo, &identity.id).await);

@@ -32,6 +32,7 @@ fn schema() -> FormSchema {
     };
     let api_key = TextField {
         secret: true,
+        entry_name: false,
         ..TextField::default()
     };
     let fast = FormFieldKind::Boolean {

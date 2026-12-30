@@ -38,6 +38,7 @@ fn schema() -> FormSchema {
     };
     let key = TextField {
         secret: true,
+        entry_name: false,
         ..TextField::default()
     };
     let fields = [

@@ -1,0 +1,24 @@
+{
+  "id": "text-editor",
+  "name": "Text editor",
+  "version": "1.0.0",
+  "api": "^0.7.2",
+  "description": "Makes a new, empty text file.",
+  "entry": { "server": "dist/server.wasm", "runtime": "wasm" },
+  "capabilities": { "requires": ["commands", "forms"], "uses": [] },
+  "activation": ["onCommand:text-editor.new"],
+  "permissions": { "fs": "none", "network": [], "changes": "direct" },
+  "contributes": {
+    "commands": [
+      {
+        "id": "text-editor.new",
+        "icon": "icons/new.svg",
+        "title": "New text file",
+        "shortTitle": "Text file",
+        "placements": ["contextMenu", "palette"],
+        "category": "new",
+        "when": "folderWritable"
+      }
+    ]
+  }
+}

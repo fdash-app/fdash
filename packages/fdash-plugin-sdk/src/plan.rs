@@ -58,6 +58,7 @@ mod tests {
             operations: Vec::new(),
             conflict_policy: ConflictPolicy::Ask,
             direct: None,
+            shows: None,
         }
     }
 

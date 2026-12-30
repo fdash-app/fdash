@@ -60,6 +60,7 @@ fn plugin_with(
         operations,
         conflict_policy: policy,
         is_direct: true,
+        shows: None,
     });
     test.answer_with(move |_, _| Ok(PluginGuestAnswer::InvokeCommand(action.clone())));
     test
@@ -135,6 +136,7 @@ fn a_plan_that_does_not_ask_for_it_is_previewed() {
             operations: make_folder(),
             conflict_policy: ConflictPolicy::Ask,
             is_direct: false,
+            shows: None,
         };
         let action = PluginAction::SubmitPlan(plan);
         Ok(PluginGuestAnswer::InvokeCommand(action))
@@ -170,6 +172,7 @@ fn a_permission_taken_back_while_the_command_runs_holds_for_its_plan() {
             operations: make_folder(),
             conflict_policy: ConflictPolicy::Ask,
             is_direct: true,
+            shows: None,
         };
         let action = PluginAction::SubmitPlan(plan);
         Ok(PluginGuestAnswer::InvokeCommand(action))

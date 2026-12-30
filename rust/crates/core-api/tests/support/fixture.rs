@@ -284,6 +284,7 @@ async fn seed_jobs(core: &TestCore, owner: &UserId) {
         }],
         conflict_policy: ConflictPolicy::Skip,
         undo: None,
+        shows: None,
     });
     core.plans.put(Arc::clone(&plan), owner).await;
     for (id, status) in [

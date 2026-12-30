@@ -27,6 +27,7 @@ pub(crate) fn copy_job(id: &str, status: JobStatus, owner_id: UserId, now: i64) 
         }],
         conflict_policy: ConflictPolicy::Ask,
         undo: None,
+        shows: None,
     };
     let id = job_id(id);
     let new = NewJob { id, owner_id, now };

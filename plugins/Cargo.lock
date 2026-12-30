@@ -195,6 +195,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "fdash-text-editor"
+version = "0.0.0"
+dependencies = [
+ "fdash-plugin-sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "fdash-text-viewer"
 version = "0.0.0"
 dependencies = [
