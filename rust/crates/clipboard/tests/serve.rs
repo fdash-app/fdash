@@ -6,11 +6,12 @@
     reason = "the helpers of a test fail loudly"
 )]
 
-use std::io::Cursor;
+use std::io::{self, Cursor, Write};
+use std::sync::{Arc, Mutex};
 
 use fdash_clipboard::{Clipboard, ServeError, serve};
 use fdash_contracts::{LinkFrameDecoder, LinkFrameEncoder, LinkFrameEvent, LinkFrameKind};
-use fdash_os::clipboard::{ClipboardError, ClipboardFiles, ClipboardLimits, Units};
+use fdash_os::clipboard::{ClipboardError, ClipboardFiles, ClipboardLimits, OfferSource, Units};
 
 #[derive(Debug, Default)]
 struct Fake {
@@ -52,6 +53,26 @@ impl Clipboard for Fake {
         }
         Ok(same)
     }
+
+    fn offer(&mut self, _: &[u16], _: Arc<dyn OfferSource>) -> Result<(), ClipboardError> {
+        self.check()
+    }
+
+    fn close(&mut self) {}
+}
+
+#[derive(Debug, Clone, Default)]
+struct Output(Arc<Mutex<Vec<u8>>>);
+
+impl Write for Output {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
 }
 
 fn frames(messages: &[&str], close: bool) -> Vec<u8> {
@@ -86,8 +107,9 @@ fn answers(bytes: &[u8]) -> (Vec<String>, bool) {
 }
 
 fn run(input: Vec<u8>, clipboard: &mut Fake) -> (Result<(), ServeError>, Vec<u8>) {
-    let mut output = Vec::new();
-    let ended = serve(Cursor::new(input), &mut output, clipboard);
+    let output = Output::default();
+    let ended = serve(Cursor::new(input), output.clone(), clipboard);
+    let output = output.0.lock().unwrap().clone();
     (ended, output)
 }
 

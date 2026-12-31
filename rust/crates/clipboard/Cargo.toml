@@ -10,6 +10,7 @@ publish.workspace = true
 
 [dependencies]
 fdash-contracts.workspace = true
+fdash-domain.workspace = true
 fdash-json.workspace = true
 fdash-os.workspace = true
 

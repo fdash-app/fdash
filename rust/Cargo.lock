@@ -678,6 +678,7 @@ name = "fdash-clipboard"
 version = "0.0.0"
 dependencies = [
  "fdash-contracts",
+ "fdash-domain",
  "fdash-json",
  "fdash-os",
 ]

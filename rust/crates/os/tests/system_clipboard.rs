@@ -10,6 +10,9 @@
     reason = "the test reads its switch, makes real files and starts another program"
 )]
 
+#[path = "system_clipboard/offer.rs"]
+mod offer;
+
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -163,6 +166,7 @@ fn files_go_through_the_clipboard_of_windows() {
     write_and_read_back(&named);
     clear_takes_the_state_that_was_read(&named);
     another_program_and_fdash_read_each_other(&paths);
+    offer::another_program_pastes_an_offer();
     let held = read();
     assert_eq!(clear_clipboard(held.token), Ok(true));
 }

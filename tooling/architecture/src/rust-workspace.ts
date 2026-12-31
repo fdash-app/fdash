@@ -47,7 +47,7 @@ export const RUST_CRATES: readonly CrateRule[] = [
     development: ["tempfile"],
   }),
   // The clipboard helper of the desktop app (ADR-0063), a process of its own; nothing depends on it.
-  crate("clipboard", { workspace: ["contracts", "json", "os"] }),
+  crate("clipboard", { workspace: ["contracts", "domain", "json", "os"] }),
   crate("adapters", {
     workspace: ["application", "contracts", "core-api", "domain", "encodings", "file-changes", "json", "os"],
     thirdParty: [

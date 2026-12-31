@@ -309,8 +309,8 @@ The core's executable has a limit of its own (`MAX_EXECUTABLE_BYTES` in `staged-
 5. After a release it may also go down by the same formula.
 
 The clipboard helper of the Windows desktop app (`fdash-clipboard.exe`, ADR-0063) has a limit by the same rules
-(`MAX_HELPER_BYTES`, 1.5 MB). On 2026-12-31 it had 1.36 MB, as the release build made it on a Windows 11 machine; it is a file of
-`resources/core`, and nothing of it is in `fdash-server.exe`, which was 1 KB smaller with it than before.
+(`MAX_HELPER_BYTES`, 2.0 MB). On 2026-12-31 it had 1.61 MB, as the release build made it on a Windows 11 machine (1.36 MB before it
+offered files that are only fetched when they are pasted); it is a file of `resources/core`, and nothing of it is in `fdash-server.exe`.
 
 ### Node of the desktop app
 

@@ -29,7 +29,7 @@ fn wide(text: &str) -> Units {
     text.encode_utf16().chain([0]).collect()
 }
 
-fn registered(name: &str) -> Result<u32, ClipboardError> {
+pub(super) fn registered(name: &str) -> Result<u32, ClipboardError> {
     let name = wide(name);
     // SAFETY: `name` is a text with a terminator that lives over the call.
     let format = unsafe { RegisterClipboardFormatW(name.as_ptr()) };
@@ -38,12 +38,33 @@ fn registered(name: &str) -> Result<u32, ClipboardError> {
         .ok_or(ClipboardError::Failed)
 }
 
+/// A block of global memory that holds `bytes`, the caller's to free or to give away.
+pub(super) fn global_of(bytes: &[u8]) -> Option<HANDLE> {
+    // SAFETY: allocates; a failure gives null.
+    let handle = unsafe { GlobalAlloc(GMEM_MOVEABLE, bytes.len()) };
+    if handle.is_null() {
+        return None;
+    }
+    // SAFETY: `handle` was just allocated.
+    let start = unsafe { GlobalLock(handle) };
+    if start.is_null() {
+        // SAFETY: allocated above and given to nobody.
+        unsafe { GlobalFree(handle) };
+        return None;
+    }
+    // SAFETY: the locked block has at least `bytes.len()` bytes and is not `bytes`.
+    unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), start.cast::<u8>(), bytes.len()) };
+    // SAFETY: locked above.
+    unsafe { GlobalUnlock(handle) };
+    Some(handle)
+}
+
 /// Copy or cut, as Explorer says it.
-fn effect_format() -> Result<u32, ClipboardError> {
+pub(super) fn effect_format() -> Result<u32, ClipboardError> {
     registered("Preferred DropEffect")
 }
 
-fn record_format() -> Result<u32, ClipboardError> {
+pub(super) fn record_format() -> Result<u32, ClipboardError> {
     registered("fdash clipboard")
 }
 
@@ -131,24 +152,10 @@ impl Opened {
     }
 
     fn set(&self, format: u32, bytes: &[u8]) -> Result<(), ClipboardError> {
-        // SAFETY: allocates; a failure gives null.
-        let handle = unsafe { GlobalAlloc(GMEM_MOVEABLE, bytes.len()) };
-        if handle.is_null() {
-            return Err(ClipboardError::Failed);
-        }
-        // SAFETY: `handle` was just allocated.
-        let start = unsafe { GlobalLock(handle) };
-        if !start.is_null() {
-            // SAFETY: the locked block has at least `bytes.len()` bytes and is not `bytes`.
-            unsafe {
-                std::ptr::copy_nonoverlapping(bytes.as_ptr(), start.cast::<u8>(), bytes.len());
-            };
-            // SAFETY: locked above.
-            unsafe { GlobalUnlock(handle) };
-            // SAFETY: the clipboard is open and owned; on success the block is the system's.
-            if !unsafe { SetClipboardData(format, handle) }.is_null() {
-                return Ok(());
-            }
+        let handle = global_of(bytes).ok_or(ClipboardError::Failed)?;
+        // SAFETY: the clipboard is open and owned; on success the block is the system's.
+        if !unsafe { SetClipboardData(format, handle) }.is_null() {
+            return Ok(());
         }
         // SAFETY: the block is still ours, as it was not given away.
         unsafe { GlobalFree(handle) };

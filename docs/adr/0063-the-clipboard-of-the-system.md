@@ -21,9 +21,25 @@ a program that hands it over late or wrongly must stop neither the window nor th
   `contracts/src/ipc/clipboard-link.ts`: write, read, and clear if the clipboard is still in the state that was read
   (its sequence number, used only for this). It logs no path or name. A question longer than 10 seconds, or a helper
   that dies, answers `failed`; the helper is killed by its process and the next question starts another.
-- **Plain data for now:** `CF_HDROP`, `Preferred DropEffect` and the registered format `fdash clipboard` for fdash's own
-  record, all set in one opening, so the files stay in the clipboard after fdash ends. Files that have to be fetched only
-  when they are pasted (in archives) need OLE and come with their own step.
+- **Plain data where every item has a path:** `CF_HDROP`, `Preferred DropEffect` and the registered format `fdash clipboard`
+  for fdash's own record, all set in one opening, so the files stay in the clipboard after fdash ends.
+- **Otherwise an offer through OLE** (items in archives, and any later disk without paths): a data object with
+  `FileGroupDescriptorW` (a tree with relative names, sizes, times, progress), `FileContents` as a read-only `IStream` for
+  each file, `Preferred DropEffect` copy and fdash's record. No `CF_HDROP`, so that no program pastes a part and leaves the
+  rest out. The list is asked for only when somebody wants it, and all of it or nothing is given. The bytes are asked for as
+  they are read, as streams of the helper's link with the credit of its frames, so memory stays bounded. A file that ends
+  before or after its size fails the read; it is never taken for whole. The object says it can be read in the background
+  (`IDataObjectAsyncCapability`), so that Explorer's window does not wait.
+- **A thread for each offer** (STA, with its message loop) holds the object and serves it until nobody holds it or a stream
+  of it. A new copy takes its place on the clipboard and waits for nothing; **a paste that runs goes on**, as with any copy
+  in Windows. When the helper ends, it takes back what is still on the clipboard (`OleIsCurrentClipboard`) and does not
+  flush it: pastes that run fail. Another thread reads the link and another answers the app's questions.
+- **Names are checked in the helper**, whatever the app sends: each segment has to be a name Windows takes as it stands (no
+  `.` or `..`, separator, drive, stream, reserved character, device name, trailing dot or space), the relative path has at
+  most 259 UTF-16 units, no two paths are the same without case, and a folder comes before what is in it. One name that does
+  not pass refuses the whole paste; nothing is renamed or left out.
+- **The vtables are written by hand** over `windows-sys`, in `fdash-os`: three small objects do not justify the `windows`
+  crate.
 - **A cut is a move and no copy:** what is read is a cut only when the effect names a move and not a copy too. A program
   that offers both means a copy, as a wrong move is worse than a wrong copy.
 - **Bounded and checked:** at most as many paths as a plan has sources, a list of at most 16 MiB with its terminator and

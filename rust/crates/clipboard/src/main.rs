@@ -2,13 +2,17 @@
 
 use std::io::{self, Write as _};
 use std::process::ExitCode;
+use std::sync::Arc;
 
 use fdash_clipboard::{Clipboard, serve};
-use fdash_os::clipboard::{ClipboardError, ClipboardFiles, ClipboardLimits, Units};
+use fdash_os::clipboard::{ClipboardError, ClipboardFiles, ClipboardLimits, OfferSource, Units};
 
 /// The clipboard of Windows. On other systems the app does not start this program, and every call fails.
-#[derive(Debug)]
-struct SystemClipboard;
+#[derive(Debug, Default)]
+struct SystemClipboard {
+    #[cfg(windows)]
+    offers: fdash_os::clipboard::Offers,
+}
 
 #[cfg(windows)]
 impl Clipboard for SystemClipboard {
@@ -22,6 +26,18 @@ impl Clipboard for SystemClipboard {
 
     fn clear(&mut self, token: u32) -> Result<bool, ClipboardError> {
         fdash_os::clipboard::clear_clipboard(token)
+    }
+
+    fn offer(
+        &mut self,
+        record: &[u16],
+        source: Arc<dyn OfferSource>,
+    ) -> Result<(), ClipboardError> {
+        self.offers.offer(record, source)
+    }
+
+    fn close(&mut self) {
+        self.offers.close();
     }
 }
 
@@ -38,14 +54,16 @@ impl Clipboard for SystemClipboard {
     fn clear(&mut self, _: u32) -> Result<bool, ClipboardError> {
         Err(ClipboardError::Failed)
     }
+
+    fn offer(&mut self, _: &[u16], _: Arc<dyn OfferSource>) -> Result<(), ClipboardError> {
+        Err(ClipboardError::Failed)
+    }
+
+    fn close(&mut self) {}
 }
 
 fn main() -> ExitCode {
-    match serve(
-        io::stdin().lock(),
-        io::stdout().lock(),
-        &mut SystemClipboard,
-    ) {
+    match serve(io::stdin(), io::stdout(), &mut SystemClipboard::default()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             // What went wrong, without anything of the messages. A closed stderr changes nothing.

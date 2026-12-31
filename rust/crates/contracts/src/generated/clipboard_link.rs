@@ -12,14 +12,20 @@ pub enum ClipboardLinkAppMessage {
     ClipboardWrite(ClipboardLinkAppMessageClipboardWrite),
     ClipboardRead(ClipboardLinkAppMessageClipboardRead),
     ClipboardClear(ClipboardLinkAppMessageClipboardClear),
+    ClipboardOffer(ClipboardLinkAppMessageClipboardOffer),
+    ClipboardListed(ClipboardLinkAppMessageClipboardListed),
+    ClipboardRefused(ClipboardLinkAppMessageClipboardRefused),
 }
 
-wire_tagged!(ClipboardLinkAppMessage = CLIPBOARD_LINK_APP_MESSAGE_SCHEMA, "type", [], [ClipboardWrite: [Literal::Text("clipboard.write")], ClipboardRead: [Literal::Text("clipboard.read")], ClipboardClear: [Literal::Text("clipboard.clear")]]);
+wire_tagged!(ClipboardLinkAppMessage = CLIPBOARD_LINK_APP_MESSAGE_SCHEMA, "type", [], [ClipboardWrite: [Literal::Text("clipboard.write")], ClipboardRead: [Literal::Text("clipboard.read")], ClipboardClear: [Literal::Text("clipboard.clear")], ClipboardOffer: [Literal::Text("clipboard.offer")], ClipboardListed: [Literal::Text("clipboard.listed")], ClipboardRefused: [Literal::Text("clipboard.refused")]]);
 
 pub static CLIPBOARD_LINK_APP_MESSAGE_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("clipboard.write")], schema: &CLIPBOARD_LINK_APP_MESSAGE_CLIPBOARD_WRITE_SCHEMA },
     TaggedOption { values: &[Literal::Text("clipboard.read")], schema: &CLIPBOARD_LINK_APP_MESSAGE_CLIPBOARD_READ_SCHEMA },
     TaggedOption { values: &[Literal::Text("clipboard.clear")], schema: &CLIPBOARD_LINK_APP_MESSAGE_CLIPBOARD_CLEAR_SCHEMA },
+    TaggedOption { values: &[Literal::Text("clipboard.offer")], schema: &CLIPBOARD_LINK_APP_MESSAGE_CLIPBOARD_OFFER_SCHEMA },
+    TaggedOption { values: &[Literal::Text("clipboard.listed")], schema: &CLIPBOARD_LINK_APP_MESSAGE_CLIPBOARD_LISTED_SCHEMA },
+    TaggedOption { values: &[Literal::Text("clipboard.refused")], schema: &CLIPBOARD_LINK_APP_MESSAGE_CLIPBOARD_REFUSED_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -84,6 +90,76 @@ pub static CLIPBOARD_LINK_APP_MESSAGE_CLIPBOARD_CLEAR_SCHEMA: Schema = Schema::O
     Field { name: "token", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }, NumberCheck { bound: Bound::Max, limit: 4_294_967_295.0, inclusive: true }] } },
 ] };
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClipboardLinkAppMessageClipboardOffer {
+    pub id: u64,
+    pub record: WireText,
+}
+
+wire_object!(ClipboardLinkAppMessageClipboardOffer = CLIPBOARD_LINK_APP_MESSAGE_CLIPBOARD_OFFER_SCHEMA, ["type" = Literal::Text("clipboard.offer")], {
+    required id "id",
+    required record "record",
+});
+
+pub static CLIPBOARD_LINK_APP_MESSAGE_CLIPBOARD_OFFER_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("clipboard.offer")]) },
+    Field { name: "id", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "record", required: true, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 8_388_608, message: None })] } },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClipboardLinkAppMessageClipboardListed {
+    pub request: u64,
+    pub items: Vec<ClipboardLinkAppMessageClipboardListedItemsItem>,
+}
+
+wire_object!(ClipboardLinkAppMessageClipboardListed = CLIPBOARD_LINK_APP_MESSAGE_CLIPBOARD_LISTED_SCHEMA, ["type" = Literal::Text("clipboard.listed")], {
+    required request "request",
+    required items "items",
+});
+
+pub static CLIPBOARD_LINK_APP_MESSAGE_CLIPBOARD_LISTED_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("clipboard.listed")]) },
+    Field { name: "request", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 1.0, inclusive: true }, NumberCheck { bound: Bound::Max, limit: 4_294_967_294.0, inclusive: true }] } },
+    Field { name: "items", required: true, schema: &Schema::List { item: &CLIPBOARD_LINK_APP_MESSAGE_CLIPBOARD_LISTED_ITEMS_ITEM_SCHEMA, checks: &[LengthCheck { bound: Bound::Max, limit: 50_000, message: None }] } },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClipboardLinkAppMessageClipboardListedItemsItem {
+    pub segments: Vec<WireText>,
+    pub folder: bool,
+    pub size: Option<u64>,
+    pub modified: Option<i64>,
+}
+
+wire_object!(ClipboardLinkAppMessageClipboardListedItemsItem = CLIPBOARD_LINK_APP_MESSAGE_CLIPBOARD_LISTED_ITEMS_ITEM_SCHEMA, [], {
+    required segments "segments",
+    required folder "folder",
+    optional size "size",
+    optional modified "modified",
+});
+
+pub static CLIPBOARD_LINK_APP_MESSAGE_CLIPBOARD_LISTED_ITEMS_ITEM_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "segments", required: true, schema: &Schema::List { item: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None }), TextCheck::Length(LengthCheck { bound: Bound::Max, limit: 4_096, message: None })] }, checks: &[LengthCheck { bound: Bound::Min, limit: 1, message: None }, LengthCheck { bound: Bound::Max, limit: 1_024, message: None }] } },
+    Field { name: "folder", required: true, schema: &Schema::Bool },
+    Field { name: "size", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "modified", required: false, schema: &Schema::Number { whole: true, checks: &[] } },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClipboardLinkAppMessageClipboardRefused {
+    pub request: u64,
+}
+
+wire_object!(ClipboardLinkAppMessageClipboardRefused = CLIPBOARD_LINK_APP_MESSAGE_CLIPBOARD_REFUSED_SCHEMA, ["type" = Literal::Text("clipboard.refused")], {
+    required request "request",
+});
+
+pub static CLIPBOARD_LINK_APP_MESSAGE_CLIPBOARD_REFUSED_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("clipboard.refused")]) },
+    Field { name: "request", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 1.0, inclusive: true }, NumberCheck { bound: Bound::Max, limit: 4_294_967_294.0, inclusive: true }] } },
+] };
+
 /// `ClipboardLinkHelperMessageSchema`.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ClipboardLinkHelperMessage {
@@ -91,15 +167,23 @@ pub enum ClipboardLinkHelperMessage {
     ClipboardContent(ClipboardLinkHelperMessageClipboardContent),
     ClipboardCleared(ClipboardLinkHelperMessageClipboardCleared),
     ClipboardFailed(ClipboardLinkHelperMessageClipboardFailed),
+    ClipboardList(ClipboardLinkHelperMessageClipboardList),
+    ClipboardOpen(ClipboardLinkHelperMessageClipboardOpen),
+    ClipboardStop(ClipboardLinkHelperMessageClipboardStop),
+    ClipboardReleased(ClipboardLinkHelperMessageClipboardReleased),
 }
 
-wire_tagged!(ClipboardLinkHelperMessage = CLIPBOARD_LINK_HELPER_MESSAGE_SCHEMA, "type", [], [ClipboardWritten: [Literal::Text("clipboard.written")], ClipboardContent: [Literal::Text("clipboard.content")], ClipboardCleared: [Literal::Text("clipboard.cleared")], ClipboardFailed: [Literal::Text("clipboard.failed")]]);
+wire_tagged!(ClipboardLinkHelperMessage = CLIPBOARD_LINK_HELPER_MESSAGE_SCHEMA, "type", [], [ClipboardWritten: [Literal::Text("clipboard.written")], ClipboardContent: [Literal::Text("clipboard.content")], ClipboardCleared: [Literal::Text("clipboard.cleared")], ClipboardFailed: [Literal::Text("clipboard.failed")], ClipboardList: [Literal::Text("clipboard.list")], ClipboardOpen: [Literal::Text("clipboard.open")], ClipboardStop: [Literal::Text("clipboard.stop")], ClipboardReleased: [Literal::Text("clipboard.released")]]);
 
 pub static CLIPBOARD_LINK_HELPER_MESSAGE_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("clipboard.written")], schema: &CLIPBOARD_LINK_HELPER_MESSAGE_CLIPBOARD_WRITTEN_SCHEMA },
     TaggedOption { values: &[Literal::Text("clipboard.content")], schema: &CLIPBOARD_LINK_HELPER_MESSAGE_CLIPBOARD_CONTENT_SCHEMA },
     TaggedOption { values: &[Literal::Text("clipboard.cleared")], schema: &CLIPBOARD_LINK_HELPER_MESSAGE_CLIPBOARD_CLEARED_SCHEMA },
     TaggedOption { values: &[Literal::Text("clipboard.failed")], schema: &CLIPBOARD_LINK_HELPER_MESSAGE_CLIPBOARD_FAILED_SCHEMA },
+    TaggedOption { values: &[Literal::Text("clipboard.list")], schema: &CLIPBOARD_LINK_HELPER_MESSAGE_CLIPBOARD_LIST_SCHEMA },
+    TaggedOption { values: &[Literal::Text("clipboard.open")], schema: &CLIPBOARD_LINK_HELPER_MESSAGE_CLIPBOARD_OPEN_SCHEMA },
+    TaggedOption { values: &[Literal::Text("clipboard.stop")], schema: &CLIPBOARD_LINK_HELPER_MESSAGE_CLIPBOARD_STOP_SCHEMA },
+    TaggedOption { values: &[Literal::Text("clipboard.released")], schema: &CLIPBOARD_LINK_HELPER_MESSAGE_CLIPBOARD_RELEASED_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -192,3 +276,71 @@ ClipboardLinkHelperMessageClipboardFailedReason = CLIPBOARD_LINK_HELPER_MESSAGE_
 });
 
 pub static CLIPBOARD_LINK_HELPER_MESSAGE_CLIPBOARD_FAILED_REASON_SCHEMA: Schema = Schema::Values(&[Literal::Text("busy"), Literal::Text("tooLarge"), Literal::Text("failed")]);
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClipboardLinkHelperMessageClipboardList {
+    pub offer: u64,
+    pub request: u64,
+}
+
+wire_object!(ClipboardLinkHelperMessageClipboardList = CLIPBOARD_LINK_HELPER_MESSAGE_CLIPBOARD_LIST_SCHEMA, ["type" = Literal::Text("clipboard.list")], {
+    required offer "offer",
+    required request "request",
+});
+
+pub static CLIPBOARD_LINK_HELPER_MESSAGE_CLIPBOARD_LIST_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("clipboard.list")]) },
+    Field { name: "offer", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "request", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 1.0, inclusive: true }, NumberCheck { bound: Bound::Max, limit: 4_294_967_294.0, inclusive: true }] } },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClipboardLinkHelperMessageClipboardOpen {
+    pub offer: u64,
+    pub request: u64,
+    pub item: u64,
+    pub from: u64,
+}
+
+wire_object!(ClipboardLinkHelperMessageClipboardOpen = CLIPBOARD_LINK_HELPER_MESSAGE_CLIPBOARD_OPEN_SCHEMA, ["type" = Literal::Text("clipboard.open")], {
+    required offer "offer",
+    required request "request",
+    required item "item",
+    required from "from",
+});
+
+pub static CLIPBOARD_LINK_HELPER_MESSAGE_CLIPBOARD_OPEN_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("clipboard.open")]) },
+    Field { name: "offer", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "request", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 1.0, inclusive: true }, NumberCheck { bound: Bound::Max, limit: 4_294_967_294.0, inclusive: true }] } },
+    Field { name: "item", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }, NumberCheck { bound: Bound::Max, limit: 50_000.0, inclusive: true }] } },
+    Field { name: "from", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClipboardLinkHelperMessageClipboardStop {
+    pub request: u64,
+}
+
+wire_object!(ClipboardLinkHelperMessageClipboardStop = CLIPBOARD_LINK_HELPER_MESSAGE_CLIPBOARD_STOP_SCHEMA, ["type" = Literal::Text("clipboard.stop")], {
+    required request "request",
+});
+
+pub static CLIPBOARD_LINK_HELPER_MESSAGE_CLIPBOARD_STOP_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("clipboard.stop")]) },
+    Field { name: "request", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 1.0, inclusive: true }, NumberCheck { bound: Bound::Max, limit: 4_294_967_294.0, inclusive: true }] } },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClipboardLinkHelperMessageClipboardReleased {
+    pub offer: u64,
+}
+
+wire_object!(ClipboardLinkHelperMessageClipboardReleased = CLIPBOARD_LINK_HELPER_MESSAGE_CLIPBOARD_RELEASED_SCHEMA, ["type" = Literal::Text("clipboard.released")], {
+    required offer "offer",
+});
+
+pub static CLIPBOARD_LINK_HELPER_MESSAGE_CLIPBOARD_RELEASED_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("clipboard.released")]) },
+    Field { name: "offer", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+] };

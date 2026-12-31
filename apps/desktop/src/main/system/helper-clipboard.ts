@@ -61,7 +61,7 @@ function helperOn(child: HelperProcess, onProblem: (problem: string) => void): H
       json = undefined;
     }
     const parsed = ClipboardLinkHelperMessageSchema.safeParse(json);
-    if (parsed.success && parsed.data.id === waiting?.id) waiting.answer(parsed.data);
+    if (parsed.success && "id" in parsed.data && parsed.data.id === waiting?.id) waiting.answer(parsed.data);
     else stop("The clipboard helper answered wrongly");
   };
   const unexpected = (): void => stop("The clipboard helper sent what is no answer");

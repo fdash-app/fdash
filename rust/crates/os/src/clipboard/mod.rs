@@ -1,12 +1,32 @@
 //! The files in the clipboard of the system, on Windows (ADR-0063): paths, copy or cut, and a record of the caller's own.
 
+#[cfg(windows)]
+mod background;
+#[cfg(windows)]
+mod com;
+#[cfg(windows)]
+mod data_calls;
+#[cfg(windows)]
+mod data_object;
+mod descriptor;
 mod drop_files;
 mod effect;
+mod file_reader;
+#[cfg(windows)]
+mod file_stream;
+#[cfg(windows)]
+mod offer_thread;
+mod offered;
 #[cfg(windows)]
 mod windows;
 
+pub use descriptor::{DESCRIPTOR_BYTES, MOST_NAME_UNITS, descriptor};
 pub use drop_files::{drop_files, paths_of_drop_files};
 pub use effect::{DROP_COPY, DROP_MOVE, is_cut};
+pub use file_reader::FileReader;
+#[cfg(windows)]
+pub use offer_thread::Offers;
+pub use offered::{OfferSource, OfferedContent, OfferedItem, Unavailable};
 #[cfg(windows)]
 pub use windows::{clear_clipboard, read_clipboard, write_clipboard};
 

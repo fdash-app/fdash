@@ -27,7 +27,7 @@ export const MAX_BYTES = 62_000_000;
  */
 const MAX_EXECUTABLE_BYTES = 37_500_000;
 /** The budget of the clipboard helper of the Windows desktop app, by the same rule (ADR-0063). */
-const MAX_HELPER_BYTES = 1_500_000;
+const MAX_HELPER_BYTES = 2_000_000;
 const executableName = (platform: NodeJS.Platform): string =>
   platform === "win32" ? "fdash-server.exe" : "fdash-server";
 const helperNames = (platform: NodeJS.Platform): readonly string[] =>

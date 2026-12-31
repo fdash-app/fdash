@@ -24,6 +24,8 @@ export type Domain = keyof typeof LEVELS;
 const PLACES: readonly (readonly [Domain, RegExp])[] = [
   ["base", /^(json|contracts)\//],
   ["base", /^os\/(?!src\/compiled_plugin)/],
+  // The clipboard helper of the desktop app, a process of its own, is about files and their names.
+  ["files", /^clipboard\//],
   [
     "renditions",
     /application\/src\/renditions\/|\/rendition_|use_cases\/(file_hints|file_hint_types|read_rendition)\.rs|adapters\/src\/renditions\/|(handlers|streams)\/renditions/,
