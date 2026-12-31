@@ -13,12 +13,9 @@ import {
   tabName,
 } from "@fdash-app/web-core";
 import type { TFunction } from "i18next";
-import type { useClipboard } from "../features/clipboard/use-clipboard.ts";
 import type { useFileActions } from "../features/files/use-file-actions.ts";
 import type { useFolderPicker } from "../features/folder-picker/use-folder-picker.ts";
-import { jobLabelTexts } from "../features/jobs/job-label-text.ts";
 import type { Formatters } from "../features/panel/format.ts";
-import { usePathStyle } from "../features/paths/path-style-context.tsx";
 import type { ActionBarState } from "../features/shell/use-action-bar.ts";
 import type { RunExtra } from "../features/shell/use-shell-context.ts";
 import type { useShellDialogActions } from "../features/shell/use-shell-dialog-actions.ts";
@@ -27,7 +24,6 @@ import type { Modules } from "../modules/index.ts";
 import { AboutDialog } from "./about-dialog.tsx";
 import { type AppContext, menuItems, menuState, menuTitle, type ShellMenu } from "./app-shell-parts.ts";
 import { iconOf } from "./command-icon.ts";
-import { DraftChoiceDialog } from "./draft-choice-dialog.tsx";
 import { FileDialogs } from "./file-action-dialog.tsx";
 import { FolderPicker } from "./folder-picker.tsx";
 import { InfoSheet } from "./info-sheet.tsx";
@@ -55,8 +51,6 @@ export interface ShellDialogsProps {
   readonly modules: Pick<Modules, "placesSections" | "folderGroups" | "overlays" | "fileTypesSections"> &
     PluginsPageModules;
   readonly onOpenFolder: (path: VfsPathDto) => void;
-  /** The question which clipboard draft to add to. */
-  readonly clipboard: Pick<ReturnType<typeof useClipboard>, "choice" | "answer">;
   /** The settings and About. */
   readonly dialogs: ReturnType<typeof useShellDialogActions>;
   /** The properties shown (`selection.info`), or `null`. */
@@ -67,7 +61,7 @@ export interface ShellDialogsProps {
 
 /** Whether one of the shell's own dialogs or menus is open (`ShellDialogs`; file dialogs aside). */
 export function shellDialogOpen(
-  open: Pick<ShellDialogsProps, "picker" | "clipboard" | "dialogs"> & {
+  open: Pick<ShellDialogsProps, "picker" | "dialogs"> & {
     readonly modules: Pick<Modules, "overlayOpen">;
     readonly menus: Pick<ReturnType<typeof useShellMenus>, "menu" | "info" | "unsaved">;
   },
@@ -76,7 +70,6 @@ export function shellDialogOpen(
     open.modules.overlayOpen() ||
     open.menus.menu !== null ||
     open.picker.request !== null ||
-    open.clipboard.choice !== null ||
     open.dialogs.open !== null ||
     open.menus.info !== null ||
     open.menus.unsaved !== null
@@ -88,12 +81,11 @@ export function shellDialogOpen(
  * for them. The one that came last then has the focus and Escape, and the other goes on after it.
  */
 export function ShellDialogs(props: ShellDialogsProps) {
-  const { t, menu, commandContext: context, clipboard, dialogs } = props;
+  const { t, menu, commandContext: context, dialogs } = props;
   const workspace = context.workspace;
   const openTabs = tabFolders(allTabs(workspace));
   const { hasDraft } = props;
   const { registry } = props;
-  const paths = usePathStyle();
   // Read anew each time: the registry stays the same object while plugins add and remove their commands.
   const commands = registry.all().map((command) => ({
     id: command.id,
@@ -153,13 +145,6 @@ export function ShellDialogs(props: ShellDialogsProps) {
           groups={props.modules.folderGroups()}
           onChoose={props.picker.finish}
           onCancel={() => props.picker.finish(null)}
-        />
-      )}
-      {clipboard.choice === null ? null : (
-        <DraftChoiceDialog
-          request={clipboard.choice}
-          existingTitle={jobLabelTexts(t, paths, clipboard.choice.existing.label).short}
-          onAnswer={clipboard.answer}
         />
       )}
       {dialogs.open === "settings" ? (

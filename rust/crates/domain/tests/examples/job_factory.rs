@@ -4,13 +4,11 @@ use std::sync::Arc;
 
 use fdash_domain::{
     ClipboardMode, ConflictPolicy, DomainErrorCode, Job, JobDraft, JobKind, JobLabel, JobStatus,
-    MAX_DRAFT_SOURCES, Operation, Plan, PlanOrigin, RootKey, UserId, VfsPath, add_to_draft,
-    consume_draft, create_draft_job, create_plan_job,
+    Operation, Plan, PlanOrigin, RootKey, UserId, VfsPath, consume_draft, create_draft_job,
+    create_plan_job,
 };
 
-use crate::support::{
-    code, copy, items, job_id, move_to, name, new_job, path, paths, plan_id, texts,
-};
+use crate::support::{code, copy, items, job_id, move_to, new_job, path, paths, plan_id, texts};
 
 fn plan(id: &str, operation: Operation) -> Arc<Plan> {
     Arc::new(Plan {
@@ -63,16 +61,9 @@ fn rejects_an_empty_draft() {
 }
 
 #[test]
-fn deduplicates_draft_sources_also_when_adding() {
+fn deduplicates_draft_sources() {
     let draft = draft(ClipboardMode::Copy, &["/media/a", "/media/a"]);
     assert_eq!(sources(&draft), ["/media/a"]);
-    let more = add_to_draft(&draft, &paths(&["/media/a", "/media/b"]), sensitive).expect("a draft");
-    assert_eq!(sources(&more), ["/media/a", "/media/b"]);
-    let label = JobLabel::Copy {
-        items: items(&["a", "b"], 2),
-        target: None,
-    };
-    assert_eq!(more.label, label);
 }
 
 #[test]
@@ -92,20 +83,13 @@ fn treats_paths_differing_only_in_case_as_one_item_on_case_insensitive_roots() {
         target: None,
     };
     assert_eq!(draft.label, label);
-    let more = add_to_draft(&draft, &paths(&["/mac/FOO"]), only_media_is_case_sensitive);
-    assert_eq!(sources(&more.expect("a draft")).len(), 3);
 }
 
 #[test]
-fn a_full_draft_accepts_an_item_it_holds_already() {
-    let root = VfsPath::root(crate::support::media());
-    let many: Vec<_> = (0..MAX_DRAFT_SOURCES)
-        .map(|index| root.child(&name(&format!("a{index}"))))
-        .collect();
-    let full = create_draft_job(new_job("j", 1), ClipboardMode::Copy, &many, sensitive);
-    let full = full.expect("as many as allowed");
-    assert!(add_to_draft(&full, &paths(&["/media/a1"]), sensitive).is_ok());
-    assert!(add_to_draft(&full, &paths(&["/media/b"]), sensitive).is_err());
+fn only_a_waiting_copy_or_cut_is_a_clipboard() {
+    assert!(draft(ClipboardMode::Cut, &["/media/a"]).is_clipboard_draft());
+    let job = create_plan_job(new_job("j1", 10), move_plan(), None);
+    assert!(!job.is_clipboard_draft());
 }
 
 #[test]
@@ -116,13 +100,6 @@ fn keeps_a_label_it_is_given() {
     };
     let job = create_plan_job(new_job("j1", 10), move_plan(), Some(label.clone()));
     assert_eq!(job.label, label);
-}
-
-#[test]
-fn only_a_draft_accepts_more_items() {
-    let job = create_plan_job(new_job("j1", 10), move_plan(), None);
-    let added = add_to_draft(&job, &paths(&["/media/x"]), sensitive);
-    assert_eq!(code(added), Some(DomainErrorCode::InvalidTransition));
 }
 
 #[test]

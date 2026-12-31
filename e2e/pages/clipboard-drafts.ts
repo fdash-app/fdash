@@ -107,13 +107,4 @@ export class ClipboardDrafts {
     if (opened) await focused.evaluate((element) => (element as { focus?: () => void } | null)?.focus?.());
     await focused.dispose();
   }
-
-  /** The question "New clipboard" or "Add to existing" when copying while a draft exists. */
-  get choice(): Locator {
-    return this.#page.getByRole("dialog", { name: "Clipboard" });
-  }
-
-  async choose(answer: "New clipboard" | "Add to existing"): Promise<void> {
-    await this.choice.getByRole("button", { name: answer }).click();
-  }
 }

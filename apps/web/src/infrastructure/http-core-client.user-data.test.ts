@@ -35,7 +35,6 @@ describe("HttpCoreClient clipboard, tab sets and per-user data", () => {
   it("creates, extends and pastes drafts with an idempotency key on each call", async () => {
     const fake = server([
       { status: 200, body: draftJob },
-      { status: 200, body: draftJob },
       { status: 200, body: { ...draftJob, id: "j2", status: "queued" } },
       { status: 200, body: { ...draftJob, status: "queued" } },
     ]);
@@ -46,7 +45,6 @@ describe("HttpCoreClient clipboard, tab sets and per-user data", () => {
       ok: true,
       value: { id: "d1", status: "draft" },
     });
-    await client.addToDraft({ params: { id: "d1" }, body: { sources: [path("media", "b.txt")] } });
     const pasted = await client.pasteDraft({
       params: { id: "d1" },
       body: { targetDir: path("media", "out"), conflictPolicy: "ask" },
@@ -59,14 +57,13 @@ describe("HttpCoreClient clipboard, tab sets and per-user data", () => {
     expect(started).toMatchObject({ ok: true, value: { id: "d1", status: "queued" } });
     expect(fake.calls.map((call) => `${call.init.method} ${call.url}`)).toEqual([
       "POST /api/v1/jobs/drafts",
-      "POST /api/v1/jobs/drafts/d1/add",
       "POST /api/v1/jobs/drafts/d1/paste",
       "POST /api/v1/jobs/drafts/d1/start",
     ]);
-    expect(fake.body(2)).toEqual({ targetDir: path("media", "out"), conflictPolicy: "ask" });
-    expect(fake.body(3)).toEqual({ targetDir: path("media", "out") });
+    expect(fake.body(1)).toEqual({ targetDir: path("media", "out"), conflictPolicy: "ask" });
+    expect(fake.body(2)).toEqual({ targetDir: path("media", "out") });
     const sentKeys = fake.calls.map((_call, index) => fake.header(index, "idempotency-key"));
-    expect(new Set(sentKeys).size).toBe(4);
+    expect(new Set(sentKeys).size).toBe(3);
   });
 
   it("reads and changes per-user data by key, with revisions in If-Match, reporting a conflict", async () => {

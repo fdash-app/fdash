@@ -65,7 +65,7 @@ pub use job_repository::{
     EndedPageTask, FinishedJobFilter, FinishedJobs, JobListFilter, JobLogEntry, JobOwner,
     JobRepository, LeftFiles, RecordedStepPage, RecordedStepPageRequest, StepRecords,
 };
-pub use job_scheduler::{DraftChange, JobScheduler};
+pub use job_scheduler::JobScheduler;
 pub use logger::{LogLevel, Logger, error_field};
 pub use message_transport::{
     Held, IncomingStream, LinkClosed, LinkEvent, LinkEvents, MessageTransport, OutgoingStream,

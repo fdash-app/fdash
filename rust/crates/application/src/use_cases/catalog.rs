@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use super::{
-    AddChangedSteps, AddToDraft, AnswerJob, CancelJob, CancelPluginChange, CancelPluginForm,
-    CancelRestart, ClaimChangedFile, ClearFinishedJobs, ClosePluginScreen, ComputePluginColumn,
+    AddChangedSteps, AnswerJob, CancelJob, CancelPluginChange, CancelPluginForm, CancelRestart,
+    ClaimChangedFile, ClearFinishedJobs, ClosePluginScreen, ComputePluginColumn,
     ConfirmPluginInstall, CreateDownloadJob, CreateDraft, CreateFileUrl, CreateTextUrl,
     CreateUploadJob, DeleteUserDataItem, DisablePlugin, DiscardChangedFile, DiscardJob,
     DiscardPlan, EnablePlugin, FindFileEncoding, ForgetOnScreen, ForgetRemembered, GetChangedFile,
@@ -63,7 +63,6 @@ pub struct UseCases {
     pub discard_job: DiscardJob,
     pub clear_finished_jobs: ClearFinishedJobs,
     pub create_draft: CreateDraft,
-    pub add_to_draft: AddToDraft,
     pub paste_draft: PasteDraft,
     pub start_draft: StartDraft,
     pub upload_file: Arc<UploadFile>,
@@ -159,7 +158,6 @@ impl UseCases {
             discard_job: DiscardJob::new(&deps),
             clear_finished_jobs: ClearFinishedJobs::new(&deps),
             create_draft: CreateDraft::new(&deps),
-            add_to_draft: AddToDraft::new(&deps),
             paste_draft: PasteDraft::new(&deps),
             start_draft: StartDraft::new(&deps),
             create_upload_job: CreateUploadJob::new(&deps),

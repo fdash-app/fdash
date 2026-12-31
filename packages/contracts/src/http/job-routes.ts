@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { IdSchema } from "../common.ts";
 import {
-  AddToDraftRequestSchema,
   ClearFinishedJobsResponseSchema,
   CreateDownloadRequestSchema,
   CreateDraftRequestSchema,
@@ -90,15 +89,6 @@ export const jobRoutes = {
     method: "POST",
     path: "/jobs/drafts",
     body: CreateDraftRequestSchema,
-    response: JobSchema,
-    mutating: true,
-    bodyLimitBytes: LARGE_BODY_LIMIT_BYTES,
-  },
-  addToDraft: {
-    method: "POST",
-    path: "/jobs/drafts/:id/add",
-    params: IdParams,
-    body: AddToDraftRequestSchema,
     response: JobSchema,
     mutating: true,
     bodyLimitBytes: LARGE_BODY_LIMIT_BYTES,

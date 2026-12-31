@@ -157,17 +157,15 @@ describe("jobs", () => {
     expect(await readdir(file("pasted"))).toEqual(["a.txt"]);
   });
 
-  it("start once from a draft that took more files, as a paste or by themselves", async () => {
+  it("start once from a draft, as a paste or by themselves", async () => {
     await folder("drafts", { "a.txt": "a", "b.txt": "b" });
     const post = (path: string, body: unknown, headers = {}) =>
       change(core(), "POST", `/jobs/drafts${path}`, body, headers);
     for (const action of ["paste", "start"]) {
       await folder(action);
-      const created = await post("", { kind: "copy", sources: [inMedia("drafts", "a.txt")] });
+      const sources = [inMedia("drafts", "a.txt"), inMedia("drafts", "b.txt")];
+      const created = await post("", { kind: "copy", sources });
       const { id } = JobSchema.parse(await created.json());
-      const more = { sources: [inMedia("drafts", "b.txt"), inMedia("drafts", "a.txt")] };
-      const added = JobSchema.parse(await (await post(`/${id}/add`, more)).json());
-      expect(added.draft).toMatchObject({ sources: { length: 2 } });
       const target = { targetDir: inMedia(action), conflictPolicy: "ask" };
       const send = () => post(`/${id}/${action}`, target, { [IDEMPOTENCY_KEY_HEADER]: `${action}-0001` });
       const first = JobSchema.parse(await (await send()).json());

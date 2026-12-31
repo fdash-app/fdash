@@ -223,6 +223,13 @@ pub struct Job {
 }
 
 impl Job {
+    /// A clipboard: a draft of a copy or cut, of which a user has one (brief 11.5). A plugin's waiting
+    /// job is none.
+    pub fn is_clipboard_draft(&self) -> bool {
+        self.status == JobStatus::Draft
+            && matches!(self.draft.as_deref(), Some(JobDraft::Transfer(_)))
+    }
+
     /// A task of a page that ended well and left nothing to look at: it is no part of the history
     /// (ADR-0045). Only a plugin's task can be one, and a task changes no files; the job of a plan never is.
     pub fn is_spent(&self) -> bool {

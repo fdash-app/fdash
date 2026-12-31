@@ -6,8 +6,8 @@ use fdash_domain::{
     ClipboardMode, ConflictPolicy, DomainError, DownloadRun, EntryName, FormCheck, FormFieldKind,
     FormSchema, JobId, MAX_DOWNLOAD_ITEMS, MAX_DRAFT_SOURCES, MAX_TEMPLATE_OPERATIONS,
     MAX_UPLOAD_ITEMS, NewJob, PlanTemplateDraft, RootId, TemplateOperation, TextField,
-    UploadConflictPolicy, UploadFileSpec, UploadRun, UserId, VfsPath, add_to_draft,
-    create_download_job, create_draft_job, create_template_draft_job, create_upload_job,
+    UploadConflictPolicy, UploadFileSpec, UploadRun, UserId, VfsPath, create_download_job,
+    create_draft_job, create_template_draft_job, create_upload_job,
 };
 use fdash_json::Json;
 
@@ -40,14 +40,13 @@ fn a_clipboard_draft_has_a_limit_after_repeats_are_dropped() {
     let draft =
         |sources: &[VfsPath]| create_draft_job(new_job(), ClipboardMode::Copy, sources, |_| true);
     let most = paths(MAX_DRAFT_SOURCES);
-    let full = draft(&[most.as_slice(), &most[..1]].concat()).expect("as many as allowed");
+    assert!(
+        draft(&[most.as_slice(), &most[..1]].concat()).is_ok(),
+        "as many as allowed"
+    );
     let refused = Some("A clipboard draft holds at most 50000 items".to_owned());
     let more = paths(MAX_DRAFT_SOURCES + 1);
     assert_eq!(message(draft(&more)), refused);
-    assert_eq!(
-        message(add_to_draft(&full, &more[MAX_DRAFT_SOURCES..], |_| true)),
-        refused
-    );
     let details = draft(&more).err().and_then(|error| error.details);
     assert_eq!(
         details.map(|details| Json::Object(details).to_text()),

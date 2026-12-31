@@ -96,11 +96,9 @@ function context(active: 0 | 1, dispatched: WorkspaceAction[] = []): Everything 
     jobs: [draft],
     clipboard: {
       createDraft: ignore,
-      addToDraft: ignore,
       pasteDraft: ignore,
       startDraft: ignore,
       clearDraft: ignore,
-      chooseDraft: ignore,
     },
     homeFolder: null,
     setHome: ignore,

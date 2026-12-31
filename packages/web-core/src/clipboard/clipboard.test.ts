@@ -11,7 +11,7 @@ import {
   type WorkspaceAction,
   type WorkspaceState,
 } from "../workspace/workspace-state.ts";
-import { clipboardDrafts, draftChoice, draftToUse } from "./clipboard.ts";
+import { clipboardDrafts, draftToUse } from "./clipboard.ts";
 import { CLIPBOARD_COMMANDS, type ClipboardContext } from "./clipboard-commands.ts";
 
 const docs: VfsPathDto = { rootId: "media", segments: ["docs"] };
@@ -46,21 +46,12 @@ describe("clipboard model", () => {
     expect(clipboardDrafts([running])).toEqual([]);
   });
 
-  it("offers New clipboard or Add to existing only for a draft of the same mode", () => {
+  it("takes the named draft, else the newest", () => {
     const drafts = clipboardDrafts([copyDraft, cutDraft]);
-    expect(draftChoice([], "copy")).toEqual({ kind: "new" });
-    expect(draftChoice(drafts, "copy")).toEqual({ kind: "choose", existing: drafts[1] });
-    expect(draftChoice(clipboardDrafts([copyDraft]), "cut")).toEqual({ kind: "new" });
-  });
-
-  it("pastes the named or newest draft, and clears only a named or the only draft", () => {
-    const drafts = clipboardDrafts([copyDraft, cutDraft]);
-    expect(draftToUse(drafts, "paste")?.jobId).toBe("x1");
-    expect(draftToUse(drafts, "paste", "c1")?.jobId).toBe("c1");
-    expect(draftToUse(drafts, "paste", "gone")).toBeUndefined();
-    expect(draftToUse(drafts, "clear")).toBeUndefined();
-    expect(draftToUse(drafts, "clear", "c1")?.jobId).toBe("c1");
-    expect(draftToUse(clipboardDrafts([copyDraft]), "clear")?.jobId).toBe("c1");
+    expect(draftToUse(drafts)?.jobId).toBe("x1");
+    expect(draftToUse(drafts, "c1")?.jobId).toBe("c1");
+    expect(draftToUse(drafts, "gone")).toBeUndefined();
+    expect(draftToUse([])).toBeUndefined();
   });
 });
 
@@ -107,11 +98,9 @@ function setup(location: TabLocation, jobs: readonly JobDto[]) {
     jobs,
     clipboard: {
       createDraft: record("create"),
-      addToDraft: record("add"),
       pasteDraft: record("paste"),
       startDraft: record("start"),
       clearDraft: record("clear"),
-      chooseDraft: record("choose"),
     },
     ...extra,
   });
@@ -119,19 +108,11 @@ function setup(location: TabLocation, jobs: readonly JobDto[]) {
 }
 
 describe("clipboard commands", () => {
-  it("copies and cuts the selection into a new draft when none of that mode exists", async () => {
+  it("copies and cuts the selection into a new draft", async () => {
     const { registry, context, dispatch, calls } = setup(docs, [cutDraft]);
     dispatch({ type: "select", names: ["b.txt", "a.txt"], mode: "replace" });
     await registry.execute("clipboard.copy", context());
     expect(calls).toEqual([["create", "copy", [a, b]]]);
-  });
-
-  it("asks New clipboard or Add to existing when a draft of that mode exists", async () => {
-    const { registry, context, dispatch, calls } = setup(docs, [copyDraft]);
-    dispatch({ type: "setCursor", name: "b.txt" });
-    await registry.execute("clipboard.copy", context());
-    const [existing] = clipboardDrafts([copyDraft]);
-    expect(calls).toEqual([["choose", { mode: "copy", sources: [b], existing }]]);
   });
 
   it("cuts only where items may be removed", () => {
@@ -202,13 +183,15 @@ describe("clipboard commands", () => {
     expect(registry.isEnabled("job.discard", context())).toBe(false);
   });
 
-  it("clears the named draft, or the only one", async () => {
-    const two = setup(out, [copyDraft, cutDraft]);
-    expect(two.registry.isEnabled("clipboard.clear", two.context())).toBe(false);
-    await two.registry.execute("clipboard.clear", two.context({ targetJobId: "x1" }));
-    expect(two.calls).toEqual([["clear", "x1"]]);
-    const one = setup(out, [copyDraft]);
-    await one.registry.execute("clipboard.clear", one.context());
-    expect(one.calls).toEqual([["clear", "c1"]]);
+  it("clears the named draft, or the clipboard", async () => {
+    const { registry, context, calls } = setup(out, [copyDraft]);
+    await registry.execute("clipboard.clear", context({ targetJobId: "c1" }));
+    await registry.execute("clipboard.clear", context());
+    expect(calls).toEqual([
+      ["clear", "c1"],
+      ["clear", "c1"],
+    ]);
+    const none = setup(out, [running]);
+    expect(none.registry.isEnabled("clipboard.clear", none.context())).toBe(false);
   });
 });

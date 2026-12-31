@@ -46,10 +46,10 @@ describe("useClipboard", () => {
     } as unknown as Partial<CoreClient>;
     const log = events();
     const { result } = renderHookWithApp(() => useClipboard(log), client);
-    await act(() => result.current.actions.createDraft("copy", [a]));
-    await act(() => result.current.actions.pasteDraft("d1", dst));
-    await act(() => result.current.actions.startDraft("u1", dst));
-    await act(() => result.current.actions.clearDraft("d1"));
+    await act(() => result.current.createDraft("copy", [a]));
+    await act(() => result.current.pasteDraft("d1", dst));
+    await act(() => result.current.startDraft("u1", dst));
+    await act(() => result.current.clearDraft("d1"));
     expect(client.startDraft).toHaveBeenCalledWith({ params: { id: "u1" }, body: { targetDir: dst } });
     expect(client.createDraft).toHaveBeenCalledWith({ body: { kind: "copy", sources: [a] } });
     expect(client.pasteDraft).toHaveBeenCalledWith({
@@ -58,22 +58,6 @@ describe("useClipboard", () => {
     });
     expect(client.discardJob).toHaveBeenCalledWith({ params: { id: "d1" } });
     expect(log.log).toEqual(["stored copy 1", "pasted Copy a.txt", "pasted Unpack a.zip"]);
-  });
-
-  it("asks new or add, and adds to the existing draft when told so", async () => {
-    const client = {
-      addToDraft: vi.fn(async () => ({ ok: true as const, value: draftJob("d1") })),
-      createDraft: vi.fn(),
-    } as unknown as Partial<CoreClient>;
-    const log = events();
-    const { result } = renderHookWithApp(() => useClipboard(log), client);
-    const existing = { jobId: "d1", mode: "copy" as const, sources: [a], createdAt: 1 };
-    act(() => result.current.actions.chooseDraft({ mode: "copy", sources: [a], existing } as never));
-    expect(result.current.choice).toMatchObject({ mode: "copy", existing: { jobId: "d1" } });
-    await act(async () => result.current.answer("add"));
-    expect(result.current.choice).toBeNull();
-    expect(client.addToDraft).toHaveBeenCalledWith({ params: { id: "d1" }, body: { sources: [a] } });
-    expect(client.createDraft).not.toHaveBeenCalled();
   });
 
   it("reports a failure instead of storing", async () => {
@@ -85,7 +69,7 @@ describe("useClipboard", () => {
     } as unknown as Partial<CoreClient>;
     const log = events();
     const { result } = renderHookWithApp(() => useClipboard(log), client);
-    await act(() => result.current.actions.createDraft("cut", [a]));
+    await act(() => result.current.createDraft("cut", [a]));
     expect(log.log).toEqual(["failed api"]);
   });
 });

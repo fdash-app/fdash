@@ -180,18 +180,6 @@ export const EN = {
     cut_one: "Cut {{count}} item to the clipboard.",
     cut_other: "Cut {{count}} items to the clipboard.",
     failed: "The clipboard could not be changed: {{message}}",
-    choiceTitle: "Clipboard",
-    choiceCopy_one:
-      "The clipboard holds “{{existing}}”. Start a new clipboard with {{count}} item, or add it?",
-    choiceCopy_other:
-      "The clipboard holds “{{existing}}”. Start a new clipboard with {{count}} items, or add them?",
-    choiceCut_one:
-      "The clipboard holds “{{existing}}”. Start a new clipboard with {{count}} item, or add it?",
-    choiceCut_other:
-      "The clipboard holds “{{existing}}”. Start a new clipboard with {{count}} items, or add them?",
-    newClipboard: "New clipboard",
-    addToExisting: "Add to existing",
-    cancel: "Cancel",
   },
   picker: {
     copyTitle: "Copy to folder",

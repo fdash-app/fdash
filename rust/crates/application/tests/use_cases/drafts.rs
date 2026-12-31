@@ -2,11 +2,10 @@
 
 use std::sync::Arc;
 
-use fdash_application::ports::JobScheduler as _;
 use fdash_application::testing::{InMemoryVfs, TestCore, test_path};
 use fdash_domain::{
     ClipboardMode, ConflictPolicy, DomainError, DomainErrorCode, Job, JobDraft, JobId, JobLabel,
-    JobStatus, MAX_DRAFT_SOURCES, Operation, TransferDraft, UserIdentity, VfsPath,
+    JobStatus, Operation, TransferDraft, VfsPath,
 };
 use futures_util::future::join;
 
@@ -39,11 +38,6 @@ pub(crate) fn create(
     let create = &test.use_cases.create_draft;
     let created = create.execute(&test.owner, mode, paths(sources));
     test.run(created).map(|view| view.job)
-}
-
-fn add(test: &Setup, who: &UserIdentity, id: &JobId, sources: &[&str]) -> Result<Job, DomainError> {
-    let added = test.use_cases.add_to_draft.execute(who, id, paths(sources));
-    test.run(added).map(|view| view.job)
 }
 
 fn paste(
@@ -116,29 +110,45 @@ fn drops_duplicates_by_the_case_rules_of_each_root_and_refuses_roots_and_unknown
 }
 
 #[test]
-fn adds_sources_to_a_draft_also_two_additions_at_once_but_not_to_that_of_someone_else() {
+fn a_new_copy_or_cut_replaces_the_clipboard_and_announces_that() {
     let test = Setup::new(roots);
-    let id = create(&test, ClipboardMode::Copy, &A).unwrap().id;
-    let add_both = &test.use_cases.add_to_draft;
+    let first = create(&test, ClipboardMode::Cut, &BOTH).unwrap().id;
+    let second = create(&test, ClipboardMode::Copy, &A).unwrap().id;
+    assert_eq!(test.stored_ids(), [second.as_str()]);
+    assert_eq!(test.removed(), [(first.clone(), test.owner.id.clone())]);
+    let pasted = paste(&test, &first, "/media/one", ConflictPolicy::Skip);
+    assert_eq!(code(pasted), DomainErrorCode::NotFound);
+    assert_eq!(test.started(), []);
+}
+
+#[test]
+fn keeps_the_clipboard_of_another_user_and_the_earlier_one_when_the_new_is_refused() {
+    let test = Setup::new(roots);
+    let mine = create(&test, ClipboardMode::Copy, &A).unwrap().id;
+    let (guest, two) = (guest(), paths(&["/media/two"]));
+    let create_theirs = &test.use_cases.create_draft;
+    let create_theirs = create_theirs.execute(&guest, ClipboardMode::Copy, two);
+    let theirs = test.run(create_theirs).unwrap().job.id;
+    assert_eq!(test.removed(), []);
+    let refused = create(&test, ClipboardMode::Cut, &["/archive/r.txt"]);
+    assert_eq!(code(refused), DomainErrorCode::RootReadOnly);
+    let mut kept = test.stored_ids();
+    kept.sort();
+    let mut both = [mine.as_str(), theirs.as_str()];
+    both.sort_unstable();
+    assert_eq!(kept, both);
+}
+
+#[test]
+fn leaves_one_clipboard_of_two_copies_at_once() {
+    let test = Setup::new(roots);
+    let create = &test.use_cases.create_draft;
     let (first, second) = test.run(join(
-        add_both.execute(&test.owner, &id, paths(&["/media/docs/b.txt"])),
-        add_both.execute(
-            &test.owner,
-            &id,
-            paths(&["/media/one", "/media/docs/a.txt"]),
-        ),
+        create.execute(&test.owner, ClipboardMode::Copy, paths(&A)),
+        create.execute(&test.owner, ClipboardMode::Cut, paths(&BOTH)),
     ));
     assert!(first.is_ok() && second.is_ok());
-    let stored = test.stored(&id).unwrap();
-    let all = ["/media/docs/a.txt", "/media/docs/b.txt", "/media/one"];
-    assert_eq!(sources_of(&stored), all);
-    let JobLabel::Copy { items, target } = &stored.label else {
-        panic!("{:?}", stored.label);
-    };
-    assert_eq!(items.names, [name("a.txt"), name("b.txt")]);
-    assert_eq!((items.count, target), (3, &None));
-    let foreign = add(&test, &guest(), &id, &["/media/two"]);
-    assert_eq!(code(foreign), DomainErrorCode::NotFound);
+    assert_eq!(test.stored_ids().len(), 1);
 }
 
 #[test]
@@ -179,8 +189,6 @@ fn turns_a_cut_draft_into_the_job_of_its_first_paste_and_refuses_a_second() {
     assert_eq!(test.started().len(), 1);
     let again = paste(&test, &id, "/media/two", ConflictPolicy::Skip);
     assert_eq!(code(again), DomainErrorCode::InvalidTransition);
-    let added = add(&test, &test.owner, &id, &["/media/one"]);
-    assert_eq!(code(added), DomainErrorCode::InvalidTransition);
     assert_eq!(test.status(&id), JobStatus::Running);
 }
 
@@ -209,13 +217,13 @@ fn leaves_the_draft_as_it_was_when_a_paste_fails_its_checks() {
     let read_only = paste(&test, &cut, "/archive/in", ConflictPolicy::Skip).unwrap_err();
     assert_eq!(read_only.code, DomainErrorCode::ValidationError);
     assert!(detail(&read_only, "issues").contains("ROOT_READ_ONLY"));
+    assert_eq!(test.status(&cut), JobStatus::Draft);
     let copy = create(&test, ClipboardMode::Copy, &A).unwrap().id;
     let no_folder = paste(&test, &copy, "/media/docs/b.txt", ConflictPolicy::Skip);
     assert_eq!(code(no_folder), DomainErrorCode::NotADirectory);
     let missing = paste(&test, &copy, "/media/none", ConflictPolicy::Skip);
     assert_eq!(code(missing), DomainErrorCode::NotFound);
-    let both = (test.status(&cut), test.status(&copy));
-    assert_eq!(both, (JobStatus::Draft, JobStatus::Draft));
+    assert_eq!(test.status(&copy), JobStatus::Draft);
     assert_eq!(test.started(), []);
 }
 
@@ -231,29 +239,6 @@ fn clears_a_draft_by_discarding_it() {
 }
 
 #[test]
-fn refuses_a_paste_built_from_sources_that_changed_meanwhile() {
-    let test = Setup::new(roots);
-    let id = create(&test, ClipboardMode::Cut, &A).unwrap().id;
-    add(&test, &test.owner, &id, &["/media/docs/b.txt"]).unwrap();
-    let pasted = paste(&test, &id, "/media/one", ConflictPolicy::Skip).unwrap();
-    let plan = pasted.plan.unwrap();
-    assert_eq!(plan.operations.len(), 2);
-    // The coordinator itself refuses a plan built from an older state of the draft.
-    let other = create(&test, ClipboardMode::Cut, &["/media/one"]).unwrap();
-    let older = JobDraft::Transfer(TransferDraft {
-        mode: ClipboardMode::Cut,
-        sources: Vec::new(),
-    });
-    let older = Job {
-        draft: Some(Arc::new(older)),
-        ..other.clone()
-    };
-    let stale = test.run(test.core.coordinator.consume_draft(&older, plan));
-    assert_eq!(code(stale), DomainErrorCode::Conflict);
-    assert_eq!(test.status(&other.id), JobStatus::Draft);
-}
-
-#[test]
 fn refuses_a_cut_on_a_read_only_root_at_once_but_not_a_copy() {
     let test = Setup::new(roots);
     let read_only = "/archive/r.txt";
@@ -262,40 +247,8 @@ fn refuses_a_cut_on_a_read_only_root_at_once_but_not_a_copy() {
     assert_eq!(created.code, DomainErrorCode::RootReadOnly);
     assert_eq!(detail(&created, "path"), format!("\"{read_only}\""));
     assert_eq!(test.stored_ids().len(), 0);
-    let cut = create(&test, ClipboardMode::Cut, &A).unwrap().id;
-    let added = add(&test, &test.owner, &cut, &[read_only]);
-    assert_eq!(code(added), DomainErrorCode::RootReadOnly);
-    assert_eq!(sources_of(&test.stored(&cut).unwrap()), A);
     let copy = create(&test, ClipboardMode::Copy, &[read_only]).unwrap();
     assert_eq!(sources_of(&copy), [read_only]);
-}
-
-#[test]
-fn caps_a_draft_with_what_was_added() {
-    let test = Setup::new(roots);
-    let many = |count: usize, prefix: &str| {
-        let path = |index| test_path(&format!("/media/docs/{prefix}{index}"));
-        (0..count).map(path).collect::<Vec<_>>()
-    };
-    let sources = many(MAX_DRAFT_SOURCES - 1, "a");
-    let create = &test.use_cases.create_draft;
-    let created = create.execute(&test.owner, ClipboardMode::Copy, sources);
-    let id = test.run(created).unwrap().job.id;
-    let add = |count| {
-        let sources = many(count, "b");
-        let added = test
-            .use_cases
-            .add_to_draft
-            .execute(&test.owner, &id, sources);
-        test.run(added)
-    };
-    let too_many = add(2).unwrap_err();
-    assert_eq!(too_many.code, DomainErrorCode::ValidationError);
-    assert_eq!(detail(&too_many, "limit"), MAX_DRAFT_SOURCES.to_string());
-    let stored = test.stored(&id).unwrap();
-    assert_eq!(transfer_of(&stored).sources.len(), MAX_DRAFT_SOURCES - 1);
-    let full = add(1).unwrap().job;
-    assert_eq!(transfer_of(&full).sources.len(), MAX_DRAFT_SOURCES);
 }
 
 #[test]

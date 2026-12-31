@@ -1,6 +1,6 @@
 {
-  "version": "7.1.0",
-  "released": "v0.16.0",
+  "version": "8.0.0",
+  "released": null,
   "shape": {
     "facts": {
       "address prefix": "/api/v1",
@@ -25,6 +25,7 @@
       "GET /fs/list/parts": "a question, answers JSON lines",
       "GET /fs/stat": "a question, answers JSON",
       "GET /fs/parse": "a question, answers JSON",
+      "GET /fs/typed": "a question, answers JSON",
       "GET /fs/content": "a question, answers bytes",
       "PUT /fs/upload": "a change, takes bytes, answers JSON",
       "POST /plans/transfer": "a change, answers JSON",
@@ -36,7 +37,6 @@
       "DELETE /plans/:id": "a change, answers nothing",
       "POST /jobs": "a change, answers JSON",
       "POST /jobs/drafts": "a change, answers JSON",
-      "POST /jobs/drafts/:id/add": "a change, answers JSON",
       "POST /jobs/drafts/:id/paste": "a change, answers JSON",
       "POST /jobs/drafts/:id/start": "a change, answers JSON",
       "GET /jobs": "a question, answers JSON",
@@ -224,6 +224,17 @@
         },
         "required": ["path"]
       },
+      "GET /fs/typed, query": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32768
+          }
+        },
+        "required": ["text"]
+      },
       "GET /fs/content, query": {
         "type": "object",
         "properties": {
@@ -296,15 +307,6 @@
         "$ref": "#/types/CreateDraftRequest"
       },
       "POST /jobs/drafts, body in bytes": {
-        "maximum": 33554432
-      },
-      "POST /jobs/drafts/:id/add, params": {
-        "$ref": "#/types/IdParams"
-      },
-      "POST /jobs/drafts/:id/add, body": {
-        "$ref": "#/types/AddToDraftRequest"
-      },
-      "POST /jobs/drafts/:id/add, body in bytes": {
         "maximum": 33554432
       },
       "POST /jobs/drafts/:id/paste, params": {
@@ -854,6 +856,9 @@
             "items": {
               "$ref": "#/types/Root"
             }
+          },
+          "windowsPaths": {
+            "$ref": "#/types/WindowsPaths"
           }
         },
         "required": ["roots"]
@@ -924,6 +929,14 @@
         },
         "required": ["path"]
       },
+      "GET /fs/typed, answer": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "$ref": "#/types/VfsPath"
+          }
+        }
+      },
       "PUT /fs/upload, answer": {
         "$ref": "#/types/Entry"
       },
@@ -949,9 +962,6 @@
         "$ref": "#/types/Job"
       },
       "POST /jobs/drafts, answer": {
-        "$ref": "#/types/Job"
-      },
-      "POST /jobs/drafts/:id/add, answer": {
         "$ref": "#/types/Job"
       },
       "POST /jobs/drafts/:id/paste, answer": {
@@ -2294,6 +2304,28 @@
         },
         "required": ["charset", "requiresUtf8", "maxLength"]
       },
+      "WindowsPaths": {
+        "type": "object",
+        "properties": {
+          "drives": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "letter": {
+                  "type": "string",
+                  "pattern": "^[A-Z]$"
+                },
+                "rootId": {
+                  "$ref": "#/types/RootId"
+                }
+              },
+              "required": ["letter", "rootId"]
+            }
+          }
+        },
+        "required": ["drives"]
+      },
       "VfsPathText": {
         "type": "string",
         "minLength": 2,
@@ -3511,20 +3543,6 @@
           }
         },
         "required": ["kind", "sources"]
-      },
-      "AddToDraftRequest": {
-        "type": "object",
-        "properties": {
-          "sources": {
-            "minItems": 1,
-            "maxItems": 50000,
-            "type": "array",
-            "items": {
-              "$ref": "#/types/VfsPath"
-            }
-          }
-        },
-        "required": ["sources"]
       },
       "PasteDraftRequest": {
         "type": "object",

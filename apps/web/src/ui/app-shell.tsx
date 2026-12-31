@@ -44,7 +44,7 @@ export function AppShell({ reloadSuggested, onReload, onReloadAnyway, ...inputs 
   const shellState = useShell(inputs);
   const { t, workspace, shape, layout, data, settingsQuery, settings, roots, jobs, panels } = shellState;
   const { collator, signals, modules, views, tabDefaults, surface, corner, menus } = shellState;
-  const { hasDraft, formatters, actionBar, picker, notices, clipboard, dialogs, commandContext } = shellState;
+  const { hasDraft, formatters, actionBar, picker, notices, dialogs, commandContext } = shellState;
   const { files, inlineEditor, shell, registry, run, keymap, longPress, listEvents, hold, drag } = shellState;
   const { desk, isAttended } = useFrameDesk(store);
   const onTab = commandsOnTab({ store, registry, context: shell.context, run });
@@ -214,7 +214,6 @@ export function AppShell({ reloadSuggested, onReload, onReloadAnyway, ...inputs 
               roots={roots}
               modules={modules}
               onOpenFolder={panels.openFolder}
-              clipboard={clipboard}
               dialogs={dialogs}
               info={menus.info}
               formats={formatters}

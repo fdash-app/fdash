@@ -15,9 +15,9 @@ use super::job_rules::{refused, refused_in_status, settle};
 use super::one_undo::check_no_undo_runs;
 use crate::plugins::PluginTaskSupport;
 use crate::ports::{
-    CancelSource, Clock, DownloadFile, DownloadScheduler, DraftChange, EventPublisher,
-    JobRepository, JobScheduler, Logger, RootRegistry, TaskSpawner, UploadFileOutcome,
-    UploadFileTicket, UploadScheduler, WorkerPool, error_field,
+    CancelSource, Clock, DownloadFile, DownloadScheduler, EventPublisher, JobRepository,
+    JobScheduler, Logger, RootRegistry, TaskSpawner, UploadFileOutcome, UploadFileTicket,
+    UploadScheduler, WorkerPool, error_field,
 };
 use crate::{JobAnswer, JobView, RestartJobs, RunningJobsListener};
 
@@ -94,23 +94,11 @@ impl JobScheduler for JobCoordinator {
         self.0.serial(create).await
     }
 
-    async fn update_draft(&self, id: &JobId, change: DraftChange<'_>) -> Result<Job, DomainError> {
-        // `change` belongs to the caller, so only the save goes on without it.
-        let turn = self.0.turn().await;
-        let changed = self.0.changed_draft(id, change).await?;
-        let jobs = Arc::clone(&self.0);
-        let save = async move {
-            jobs.save(&changed).await?;
-            Ok(changed)
-        };
-        turn.finish(save).await
-    }
-
-    async fn consume_draft(&self, based_on: &Job, plan: Arc<Plan>) -> Result<Job, DomainError> {
-        let based_on = based_on.clone();
+    async fn consume_draft(&self, id: &JobId, plan: Arc<Plan>) -> Result<Job, DomainError> {
+        let id = id.clone();
         let disks = disks_of(&*self.0.deps.roots, Some(&plan)).await;
         let consume = |jobs: Arc<Coordination>| async move {
-            let consumed = jobs.consume_draft(&based_on, plan, disks);
+            let consumed = jobs.consume_draft(&id, plan, disks);
             consumed.await
         };
         self.0.serial(consume).await

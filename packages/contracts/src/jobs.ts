@@ -232,10 +232,6 @@ export const CreateDraftRequestSchema = z.object({
   sources: z.array(VfsPathSchema).min(1).max(MAX_PLAN_SOURCES),
 });
 
-export const AddToDraftRequestSchema = z.object({
-  sources: z.array(VfsPathSchema).min(1).max(MAX_PLAN_SOURCES),
-});
-
 export const PasteDraftRequestSchema = z.object({
   targetDir: VfsPathSchema,
   conflictPolicy: ConflictPolicySchema,

@@ -135,7 +135,8 @@ draft and unfinished jobs stay. It answers how many it removed; a repeat removes
 The web app's button and command are the feature module `clear-finished` ([Features are modules](modules.md)); the route stays a core API.
 
 **Jobs that wait for Start** (ADR-0027, owner decisions 2026-12-21): a job with status `draft`
-holds a `JobDraft`, a union on `kind`: a clipboard draft (`transfer`: Copy or Cut, brief 11.5) or a
+holds a `JobDraft`, a union on `kind`: a clipboard draft (`transfer`: Copy or Cut, brief 11.5; a user has one, as the
+coordinator removes the earlier one, with its `job.removed`, when it saves a new one) or a
 plugin's plan template (`planTemplate`: the plugin's operations with fixed inputs and outputs named
 below the folder chosen at Start; domain `plan_template.rs`). A plugin command answers
 `create-draft(plan-template)` (WIT 0.2, SDK `actions.createDraft`, capability `jobs.drafts`, which

@@ -86,7 +86,6 @@ handlers! {
     SubmitJob => plans::submit,
 
     CreateDraft => jobs::create_draft,
-    AddToDraft => jobs::add_to_draft,
     PasteDraft => jobs::paste_draft,
     StartDraft => jobs::start_draft,
     ListJobs => jobs::list,

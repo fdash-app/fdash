@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use fdash_domain::{
-    ConflictPolicy, JobStatus, Plan, PlanOrigin, RootKey, add_to_draft, build_retry_plan,
-    check_retryable, consume_draft, create_draft_job, create_plan_job, create_plugin_task_job,
+    ConflictPolicy, JobStatus, Plan, PlanOrigin, RootKey, build_retry_plan, check_retryable,
+    consume_draft, create_draft_job, create_plan_job, create_plugin_task_job,
     create_template_draft_job, draft_label, mark_retried, materialize_template, plan_label,
     remaining_plan, transition_job,
 };
@@ -41,10 +41,6 @@ fn answer(function: &str, input: &Json) -> Json {
                 is_case_sensitive,
             )
             .json()
-        }
-        "addToDraft" => {
-            let [draft, sources] = arguments(input);
-            add_to_draft(&job(draft), &paths(sources), is_case_sensitive).json()
         }
         "consumeDraft" => {
             let [draft, run] = arguments(input);

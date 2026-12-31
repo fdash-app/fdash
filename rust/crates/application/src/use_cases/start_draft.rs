@@ -36,7 +36,7 @@ impl StartDraft {
             }
         };
         let plan = self.deps.checked_plan(identity, plan).await?;
-        let started = self.deps.scheduler.consume_draft(&job, plan).await?;
+        let started = self.deps.scheduler.consume_draft(&job.id, plan).await?;
         Ok(started.into())
     }
 }

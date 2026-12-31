@@ -93,7 +93,7 @@ export function useShell(inputs: ShellInputs) {
   const corner = useJobCorner(jobs, data.jobsLoaded, platform.now, jobsElsewhere);
   // An upload's question about existing names waits while another dialog is open (R-W2).
   const otherDialogOpen =
-    shellDialogOpen({ menus, picker, clipboard, dialogs, modules }) ||
+    shellDialogOpen({ menus, picker, dialogs, modules }) ||
     questionToAsk(jobsAskedHere(jobs, jobsElsewhere, questions), questions) !== undefined;
   const { files, inlineEditor } = useFiles(platform, notices.fileEvents, otherDialogOpen, store, views);
   const shell = useShellContext({
@@ -107,7 +107,7 @@ export function useShell(inputs: ShellInputs) {
     roots,
     files,
     picker,
-    clipboard: clipboard.actions,
+    clipboard,
     jobs,
     runJobAction: jobActions.run,
     corner,
@@ -204,7 +204,6 @@ export function useShell(inputs: ShellInputs) {
     actionBar,
     picker,
     notices,
-    clipboard,
     dialogs,
     files,
     inlineEditor,

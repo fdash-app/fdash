@@ -10,7 +10,7 @@ import { FdashApp } from "./pages/fdash-app.ts";
  * store a draft on the server, which waits with the jobs as a chip on the jobs bar and a row "Not
  * started" in the jobs panel with Start (an icon) and an X. Start or Ctrl+V turns the waiting job
  * itself into the copy or move, with the same id, a copy as well as a cut (owner decision
- * 2026-12-21); copying while a draft exists offers "New clipboard" or "Add to existing".
+ * 2026-12-21); a new copy or cut replaces the waiting one (owner decision 2026-12-31).
  */
 
 const read = (path: string) => readFileSync(join(WORK_ROOT, path), "utf8");
@@ -63,7 +63,7 @@ test("Copy waits as a job that is not started; Start turns that same job into th
   await app.jobsBar.expectChips([]);
 });
 
-test("copies with Ctrl+C, adds to the clipboard, pastes once with Ctrl+V; then Ctrl+V does nothing", async ({
+test("a new Ctrl+C replaces the clipboard, pastes once with Ctrl+V; then Ctrl+V does nothing", async ({
   page,
 }) => {
   const app = new FdashApp(page);
@@ -73,13 +73,16 @@ test("copies with Ctrl+C, adds to the clipboard, pastes once with Ctrl+V; then C
   await app.press("Control+c");
   await app.clipboard.expectDrafts(["Copy · a.txt"]);
 
-  // Copying again while a copy draft exists asks: new clipboard, or add to the existing one.
+  // Copying again replaces what waits, without a question; both files are selected for one copy.
   await app.left.click("b.txt");
   await app.press("Control+c");
-  await app.clipboard.choose("Add to existing");
+  await app.clipboard.expectDrafts(["Copy · b.txt"]);
+  await app.left.click("a.txt", ["Control"]);
+  await app.left.click("b.txt", ["Control"]);
+  await app.press("Control+c");
   await app.clipboard.expectDrafts(["Copy · a.txt, b.txt"]);
 
-  // Ctrl+V pastes the newest draft into the active panel's folder; the draft is used up by it.
+  // Ctrl+V pastes the draft into the active panel's folder; the draft is used up by it.
   await app.press("Tab");
   await app.right.expectFocused();
   await app.press("Control+v");
@@ -106,10 +109,10 @@ test("cuts with Ctrl+X; Start moves, and a cut draft is consumed by its first pa
   await app.press("Control+c");
   await app.clipboard.expectDrafts(["Copy · a.txt"]);
 
-  // A cut is never added to a copy draft: it starts its own clipboard.
+  // A cut replaces a copy.
   await app.left.click("b.txt");
   await app.press("Control+x");
-  await app.clipboard.expectDrafts(["Move · b.txt", "Copy · a.txt"]);
+  await app.clipboard.expectDrafts(["Move · b.txt"]);
 
   // Where nothing can be written, Start is disabled.
   await app.press("Tab");
@@ -124,20 +127,18 @@ test("cuts with Ctrl+X; Start moves, and a cut draft is consumed by its first pa
   await expect(app.right.row("b.txt")).toBeVisible();
   await expect(app.left.row("b.txt")).toBeHidden();
   expect(existsSync(join(WORK_ROOT, "src", "b.txt"))).toBe(false);
-  await app.clipboard.expectDrafts(["Copy · a.txt"]);
+  await app.clipboard.expectDrafts([]);
 });
 
-test("starts a new clipboard when asked, and the clipboard survives a reload", async ({ page }) => {
+test("the clipboard survives a reload", async ({ page }) => {
   const app = new FdashApp(page);
   await openWork(app);
   await app.left.click("a.txt");
   await app.press("Control+c");
-  await app.clipboard.expectDrafts(["Copy · a.txt"]);
   await app.left.click("c.txt");
   await app.press("Control+c");
-  await app.clipboard.choose("New clipboard");
-  await app.clipboard.expectDrafts(["Copy · c.txt", "Copy · a.txt"]);
+  await app.clipboard.expectDrafts(["Copy · c.txt"]);
 
   await app.reload();
-  await app.clipboard.expectDrafts(["Copy · c.txt", "Copy · a.txt"]);
+  await app.clipboard.expectDrafts(["Copy · c.txt"]);
 });

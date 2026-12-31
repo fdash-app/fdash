@@ -104,6 +104,8 @@ archive" is plugin logic, and a plan's declared outputs are checked against the 
 
 ## As built (2026-12-21)
 
+Amended 2026-12-31: a new copy or cut replaces the earlier clipboard draft; `addToDraft` and `POST /jobs/drafts/:id/add` are gone (owner decision, HTTP API 8.0.0).
+
 - WIT package `fdash:plugin@0.2.0`: `record target-path`, `record template-operation`,
   `record plan-template`, action case `create-draft(plan-template)`; plugin SDK 0.2.0 with
   `actions.createDraft`. The host implements SDK lines 0.2 and 0.1 (`PLUGIN_SDK_VERSIONS`): a 0.1

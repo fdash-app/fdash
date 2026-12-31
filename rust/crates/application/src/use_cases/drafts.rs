@@ -1,6 +1,6 @@
 //! Clipboard drafts (brief 11.5). Copy or Cut stores the selection as a draft job, so it survives reloads and
 //! other devices see it through job events. A draft becomes the job of its first paste, with its id (owner
-//! decision 2026-12-21). Clearing a draft is `DiscardJob`.
+//! decision 2026-12-21). A user has one clipboard: a new copy or cut replaces it. Clearing a draft is `DiscardJob`.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -8,7 +8,7 @@ use std::sync::Arc;
 use fdash_domain::{
     ClipboardMode, ConflictPolicy, DomainError, DomainErrorCode, Job, JobDraft, JobId, JobStatus,
     NewJob, Plan, PlanId, RootKey, TransferDraft, TransferKind, TransferPlanInput, UserIdentity,
-    VfsPath, add_to_draft, build_transfer_plan, create_draft_job,
+    VfsPath, build_transfer_plan, create_draft_job,
 };
 use futures_util::future::join_all;
 
@@ -16,9 +16,6 @@ use super::UseCaseDeps;
 use crate::JobView;
 use crate::mounts::RootResolver;
 use crate::ports::AccessAction;
-
-/// Rounds of `AddToDraft` that find roots another addition brought in meanwhile, before giving up.
-const MAX_ADD_ROUNDS: usize = 3;
 
 /// Read access to every source; a cut draft will also remove them, so it needs write access too.
 async fn check_source_access(
@@ -64,7 +61,7 @@ impl SourceRoots {
                 return Err(DomainError::new(DomainErrorCode::ValidationError, message)
                     .with_details([("path", path.to_string().into())]));
             }
-            if self.knows(path) {
+            if self.0.contains_key(path.root_key()) {
                 continue;
             }
             let capabilities = resolver.root(path).await?.capabilities;
@@ -75,10 +72,6 @@ impl SourceRoots {
             self.0.insert(path.root_key().clone(), root);
         }
         Ok(())
-    }
-
-    fn knows(&self, path: &VfsPath) -> bool {
-        self.0.contains_key(path.root_key())
     }
 
     /// The case rule for the domain's dedupe; every root asked for is known.
@@ -169,7 +162,8 @@ pub(super) fn transfer_plan(
 }
 
 use_case! {
-    /// Copy or Cut: a new draft holding the sources (duplicates dropped). Nothing is read from disk.
+    /// Copy or Cut: a new draft holding the sources (duplicates dropped), in place of the caller's earlier
+    /// one. Nothing is read from disk.
     CreateDraft
 }
 
@@ -197,53 +191,6 @@ impl CreateDraft {
 }
 
 use_case! {
-    /// "Add to existing": appends sources to a draft, ignoring ones it already holds.
-    AddToDraft
-}
-
-impl AddToDraft {
-    pub async fn execute(
-        &self,
-        identity: &UserIdentity,
-        id: &JobId,
-        sources: Vec<VfsPath>,
-    ) -> Result<JobView, DomainError> {
-        let deps = &self.deps;
-        let (_, draft) = own_clipboard_draft(deps, identity, id).await?;
-        check_source_access(deps, identity, draft.mode, &sources).await?;
-        let mut roots = SourceRoots::default();
-        roots.resolve(&deps.resolver, &draft.sources).await?;
-        roots.resolve(&deps.resolver, &sources).await?;
-        roots.check_writable(draft.mode, &sources)?;
-        // The change runs on the draft as it is then, which another addition may have given sources on
-        // roots resolved by nobody here. Resolving takes I/O, which must not run inside the
-        // scheduler's order, so such a change gives up, the new roots are resolved and the change is
-        // tried again.
-        let mut round = 1;
-        loop {
-            let mut unknown = Vec::new();
-            let mut change = |current: &Job| {
-                if let Some(JobDraft::Transfer(held)) = current.draft.as_deref() {
-                    let held = held.sources.iter();
-                    unknown = held.filter(|path| !roots.knows(path)).cloned().collect();
-                }
-                if !unknown.is_empty() {
-                    let message = "The clipboard changed meanwhile; add the items again";
-                    return Err(DomainError::new(DomainErrorCode::Conflict, message));
-                }
-                add_to_draft(current, &sources, |root| roots.is_case_sensitive(root))
-            };
-            let updated = deps.scheduler.update_draft(id, &mut change).await;
-            if updated.is_ok() || unknown.is_empty() || round == MAX_ADD_ROUNDS {
-                return updated.map(JobView::from);
-            }
-            roots.resolve(&deps.resolver, &unknown).await?;
-            round += 1;
-        }
-    }
-}
-
-use_case! {
     /// `POST /jobs/drafts/:id/paste`: the draft's sources become a copy (copy draft) or move (cut
     /// draft) plan into `target_dir`, checked like a plan from `POST /plans/transfer` and run at once.
     /// The draft becomes the job itself, so a second paste of it is `INVALID_TRANSITION`. A paste that
@@ -262,7 +209,7 @@ impl PasteDraft {
         let (job, draft) = own_clipboard_draft(&self.deps, identity, id).await?;
         let plan = transfer_plan(&job, &draft, target_dir, conflict_policy)?;
         let plan = self.deps.checked_plan(identity, plan).await?;
-        let pasted = self.deps.scheduler.consume_draft(&job, plan).await?;
+        let pasted = self.deps.scheduler.consume_draft(&job.id, plan).await?;
         Ok(pasted.into())
     }
 }

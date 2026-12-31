@@ -7,20 +7,6 @@ use super::{common, job_label, plans};
 
 pub const MAX_REPORT_ROWS: u64 = 10_000;
 
-/// `AddToDraftRequestSchema`.
-#[derive(Debug, Clone, PartialEq)]
-pub struct AddToDraftRequest {
-    pub sources: Vec<common::VfsPathDto>,
-}
-
-wire_object!(AddToDraftRequest = ADD_TO_DRAFT_REQUEST_SCHEMA, [], {
-    required sources "sources",
-});
-
-pub static ADD_TO_DRAFT_REQUEST_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
-    Field { name: "sources", required: true, schema: &Schema::List { item: &common::VFS_PATH_SCHEMA, checks: &[LengthCheck { bound: Bound::Min, limit: 1, message: None }, LengthCheck { bound: Bound::Max, limit: 50_000, message: None }] } },
-] };
-
 /// `ChoiceAnswerSchema`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ChoiceAnswer {

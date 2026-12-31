@@ -1,11 +1,11 @@
-//! Jobs that are not started yet or start again, that is clipboard drafts as jobs (created, changed, pasted:
-//! a draft becomes the queued job of its first paste or Start, and expired) and the retry of a failed job (a
+//! Jobs that are not started yet or start again, that is clipboard drafts as jobs (created, replaced,
+//! pasted: a draft becomes the queued job of its first paste or Start, and expired) and the retry of a failed job (a
 //! new queued job).
 
 use std::sync::Arc;
 
 use fdash_domain::{
-    DomainError, DomainErrorCode, Job, JobDraft, JobId, JobStatus, Plan, RootId, consume_draft,
+    DomainError, DomainErrorCode, Job, JobId, JobStatus, Plan, RootId, UserId, consume_draft,
     mark_retried,
 };
 
@@ -13,7 +13,7 @@ use super::coordination::Coordination;
 use super::job_rules::{job_error, refused, refused_in_status};
 use super::one_undo::check_no_undo_runs;
 use super::prepared_retries::as_prepared;
-use crate::ports::DraftChange;
+use crate::ports::{JobListFilter, JobOwner, error_field};
 
 impl Coordination {
     pub(super) async fn create_draft(&self, job: Job) -> Result<Job, DomainError> {
@@ -22,35 +22,54 @@ impl Coordination {
             return Err(refused(message, &job.id));
         }
         self.check_new(&job.id).await?;
+        let replaced = if job.is_clipboard_draft() {
+            self.clipboard_of(&job.owner_id).await?
+        } else {
+            Vec::new()
+        };
+        // Saved first: when it cannot be, the earlier clipboard stays.
         self.save(&job).await?;
+        for old in replaced {
+            self.drop_replaced(&old).await;
+        }
         Ok(job)
     }
 
-    /// The draft `id` with `change` applied, not saved yet.
-    pub(super) async fn changed_draft(
-        &self,
-        id: &JobId,
-        change: DraftChange<'_>,
-    ) -> Result<Job, DomainError> {
-        let changed = change(&self.draft(id).await?)?;
-        if changed.id != *id || !is_draft(&changed) {
-            return Err(refused("A draft change must keep a draft", id));
+    /// The owner's clipboard drafts: one, as a new one replaces it.
+    async fn clipboard_of(&self, owner: &UserId) -> Result<Vec<Job>, DomainError> {
+        let filter = JobListFilter {
+            owner: JobOwner::User(owner.clone()),
+            statuses: Some(vec![JobStatus::Draft]),
+            limit: None,
+        };
+        let mut drafts = self.deps.jobs.list(filter).await?;
+        drafts.retain(Job::is_clipboard_draft);
+        Ok(drafts)
+    }
+
+    /// The new clipboard is saved, so a failure here is logged and does not fail the copy.
+    async fn drop_replaced(&self, old: &Job) {
+        match self.deps.jobs.delete(&old.id).await {
+            Ok(()) => self.publish_removed(old),
+            Err(error) if error.code == DomainErrorCode::NotFound => {}
+            Err(error) => {
+                let fields = [
+                    ("jobId", old.id.as_str().into()),
+                    ("error", error_field(&error)),
+                ];
+                let message = "Cannot remove the replaced clipboard draft";
+                self.deps.logger.error(message, fields);
+            }
         }
-        Ok(changed)
     }
 
     pub(super) async fn consume_draft(
         self: &Arc<Self>,
-        based_on: &Job,
+        id: &JobId,
         plan: Arc<Plan>,
         disks: Vec<(RootId, u64)>,
     ) -> Result<Job, DomainError> {
-        let draft = self.draft(&based_on.id).await?;
-        if !has_same_sources(&draft, based_on) {
-            let message = "The clipboard changed meanwhile; paste again";
-            let code = DomainErrorCode::Conflict;
-            return Err(job_error(code, message, &based_on.id, []));
-        }
+        let draft = self.draft(id).await?;
         let mut queued = consume_draft(&draft, plan, self.deps.clock.now())?;
         queued.disks = disks;
         // Why it could not be started before.
@@ -145,16 +164,4 @@ impl Coordination {
 
 fn is_draft(job: &Job) -> bool {
     job.status == JobStatus::Draft && job.draft.is_some()
-}
-
-/// Whether two drafts hold the same: a clipboard draft the same sources in the same order (it may gain
-/// sources), a plan template always (it never changes).
-fn has_same_sources(one: &Job, other: &Job) -> bool {
-    match (one.draft.as_deref(), other.draft.as_deref()) {
-        (Some(JobDraft::Transfer(one)), Some(JobDraft::Transfer(other))) => {
-            one.sources == other.sources
-        }
-        (Some(JobDraft::PlanTemplate(_)), Some(JobDraft::PlanTemplate(_))) => true,
-        _ => false,
-    }
 }

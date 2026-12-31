@@ -10,10 +10,15 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ## 0.17.0
 
+### Breaking changes
+
+- For programs that use the API of fdash: its version is 8.0. `POST /jobs/drafts/:id/add` is gone, and `POST /jobs/drafts` removes your earlier copy or cut that was not pasted; make one draft that holds all the items.
+
 ### Changed
 
+- A new Copy or Cut replaces the last one, as in other programs: fdash no longer asks "New clipboard" or "Add to existing", and at most one copy or cut waits to be pasted.
 - Where fdash runs on Windows, paths are shown, typed and copied as Windows writes them: `\C:\Users` in the path bar, `C:\Users` in its field and from "Copy path", so that a path pasted from Explorer opens the folder and one copied from fdash works there. On Linux nothing changes.
-- For programs that use the API of fdash: its version is 7.2. `GET /roots` says the style of the paths (`windowsPaths`), and `GET /fs/typed` reads a typed path.
+- For programs that use the API of fdash: `GET /roots` says the style of the paths (`windowsPaths`), and `GET /fs/typed` reads a typed path.
 - Holding Enter opens one folder or file, not one after another: press it again for the next.
 
 ## 0.16.0 - 2026-12-30

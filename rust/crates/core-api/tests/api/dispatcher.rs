@@ -195,8 +195,9 @@ fn a_repeated_key_is_answered_with_the_first_outcome_and_acts_once() {
     let before = count();
     assert_eq!(create("copy", "draft-0001"), first);
     assert_eq!(count(), before);
-    create("copy", "draft-0002").unwrap();
-    assert_eq!(count(), before + 1);
+    // Another key acts again: a new draft, which takes the place of the first.
+    assert_ne!(create("copy", "draft-0002").unwrap(), first.unwrap());
+    assert_eq!(count(), before);
 }
 
 #[test]

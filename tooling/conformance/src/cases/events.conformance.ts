@@ -1,4 +1,6 @@
-import { API_PREFIX, API_VERSION, revisionTag } from "@fdash-app/contracts";
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { API_PREFIX, API_VERSION, JobSchema, revisionTag, routes } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
 import { useTestedCore } from "../harness/core.ts";
 import { EventClient } from "../harness/events.ts";
@@ -40,6 +42,24 @@ describe("the event stream", () => {
     expect(numbers).toEqual(numbers.map((_, index) => first + index));
     await change(core(), "DELETE", `/jobs/${id}`);
     await client.next("job.removed", ({ payload }) => payload.id === id);
+    client.close();
+  });
+
+  it("removes the earlier clipboard when a new one is made, and says so", async () => {
+    const client = await EventClient.welcomed(core());
+    await writeFile(join(core().media, "clip.txt"), "clip");
+    const draft = async (kind: string) => {
+      const sources = { kind, sources: [inMedia("clip.txt")] };
+      return JobSchema.parse(await (await change(core(), "POST", "/jobs/drafts", sources)).json()).id;
+    };
+    const first = await draft("cut");
+    const second = await draft("copy");
+    await client.next("job.removed", ({ payload }) => payload.id === first);
+    const listed = await (await core().request("/jobs?status=draft")).json();
+    expect(routes.listJobs.response.parse(listed).jobs.map((job) => job.id)).toEqual([second]);
+    const target = { targetDir: inMedia(), conflictPolicy: "skip" };
+    await refusal(await change(core(), "POST", `/jobs/drafts/${first}/paste`, target), 404, "NOT_FOUND");
+    await change(core(), "DELETE", `/jobs/${second}`);
     client.close();
   });
 

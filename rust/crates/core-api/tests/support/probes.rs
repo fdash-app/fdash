@@ -197,7 +197,6 @@ pub(crate) fn probe(name: RouteName) -> Probe {
         RouteName::GetPlan | RouteName::DiscardPlan => probe.params(plan),
         RouteName::SubmitJob => probe.body(r#"{"planId":"plan-seeded"}"#),
         RouteName::CreateDraft => probe.body(r#"{"kind":"copy","sources":[{file}]}"#),
-        RouteName::AddToDraft => probe.params(&job("draft")).body(r#"{"sources":[{file}]}"#),
         RouteName::PasteDraft => probe
             .params(&job("draft"))
             .body(r#"{"targetDir":{out},"conflictPolicy":"skip"}"#),

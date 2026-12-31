@@ -12,10 +12,9 @@ import { FdashApp } from "./pages/fdash-app.ts";
  * the button on the jobs panel's heading row removes the done jobs and keeps the failed one.
  */
 
-async function copyDraft(app: FdashApp, name: string, existing: boolean): Promise<void> {
+async function copyDraft(app: FdashApp, name: string): Promise<void> {
   await app.single.longPressRow(name);
   await app.single.action("Copy to clipboard");
-  if (existing) await app.clipboard.choose("New clipboard");
 }
 
 test("Clear finished on the jobs panel's heading row removes the done job and keeps the failed one", async ({
@@ -25,8 +24,7 @@ test("Clear finished on the jobs panel's heading row removes the done job and ke
   await app.openSingle();
   await app.single.goTo("/work/src");
   await app.single.expectFolder("src");
-  await copyDraft(app, "a.txt", false);
-  await copyDraft(app, "b.txt", true);
+  await copyDraft(app, "a.txt");
   const target = join(WORK_ROOT, "dst");
   const failed = shown('Copy "a.txt" to /work/dst');
   const done = shown('Copy "b.txt" to /work/dst');
@@ -39,6 +37,12 @@ test("Clear finished on the jobs panel's heading row removes the done job and ke
   } finally {
     setWritable(target, true);
   }
+  // Copied only now: one clipboard waits at a time.
+  await app.single.goTo("/work/src");
+  await app.single.expectFolder("src");
+  await copyDraft(app, "b.txt");
+  await app.single.goTo("/work/dst");
+  await app.single.expectFolder("dst");
   await app.single.touch.tap(app.jobsBar.button("Copy · b.txt", "Start"));
   await expect.poll(() => existsSync(join(WORK_ROOT, "dst/b.txt"))).toBe(true);
 

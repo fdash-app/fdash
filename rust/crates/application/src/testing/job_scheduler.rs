@@ -10,11 +10,11 @@ use fdash_domain::{
 
 use super::Recording;
 use super::recording::lock;
-use crate::ports::{DraftChange, JobListFilter, JobOwner, JobRepository, JobScheduler};
+use crate::ports::{JobListFilter, JobOwner, JobRepository, JobScheduler};
 use crate::{JobAnswer, JobView};
 
 /// Records what use cases ask the scheduler to do. Like the real scheduler it saves submitted jobs
-/// (once per id), drafts and pasted or started drafts, and deletes discarded ones in the given
+/// (once per id), drafts (a clipboard one in place of the earlier) and pasted or started drafts, and deletes discarded ones in the given
 /// repository, but it never runs a job or changes a status otherwise.
 #[derive(Debug)]
 pub struct FakeJobScheduler {
@@ -62,18 +62,24 @@ impl JobScheduler for FakeJobScheduler {
         if self.jobs.get(&job.id).await.is_ok() {
             return Err(DomainError::new(DomainErrorCode::Conflict, "Id taken"));
         }
+        if job.is_clipboard_draft() {
+            let drafts = JobListFilter {
+                owner: JobOwner::User(job.owner_id.clone()),
+                statuses: Some(vec![JobStatus::Draft]),
+                limit: None,
+            };
+            for old in self.jobs.list(drafts).await? {
+                if old.is_clipboard_draft() {
+                    self.jobs.delete(&old.id).await?;
+                }
+            }
+        }
         self.jobs.save(&job).await?;
         Ok(job)
     }
 
-    async fn update_draft(&self, id: &JobId, change: DraftChange<'_>) -> Result<Job, DomainError> {
-        let changed = change(&self.draft(id).await?)?;
-        self.jobs.save(&changed).await?;
-        Ok(changed)
-    }
-
-    async fn consume_draft(&self, based_on: &Job, plan: Arc<Plan>) -> Result<Job, DomainError> {
-        let draft = self.draft(&based_on.id).await?;
+    async fn consume_draft(&self, id: &JobId, plan: Arc<Plan>) -> Result<Job, DomainError> {
+        let draft = self.draft(id).await?;
         let queued = consume_draft(&draft, plan, 0)?;
         self.jobs.save(&queued).await?;
         self.submitted.push(queued.clone());

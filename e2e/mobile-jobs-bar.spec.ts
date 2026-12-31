@@ -4,6 +4,7 @@ import { setWritable } from "./fixtures/folder-access.ts";
 import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT } from "./fixtures/work-root.ts";
+import { writeZip } from "./fixtures/zip-file.ts";
 import { FINGER } from "./pages/embedded-targets.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
 
@@ -23,22 +24,32 @@ async function openSrc(app: FdashApp): Promise<void> {
   await app.single.expectFolder("src");
 }
 
-async function copyDraft(app: FdashApp, name: string, existing: boolean): Promise<void> {
+async function copyDraft(app: FdashApp, name: string): Promise<void> {
   await app.single.longPressRow(name);
   await app.single.action("Copy to clipboard");
-  if (existing) await app.clipboard.choose("New clipboard");
+}
+
+/** A waiting job beside the clipboard, of which there is one: the plugin's "Unpack" of a zip. */
+async function unpackLater(app: FdashApp, name: string): Promise<void> {
+  await app.single.longPressRow(name);
+  await app.single.action(MORE);
+  await app.menus.choosePluginCommand(MORE, "Unpack", "tap");
+  // The command leaves the zip selected: the next long press would add to it.
+  await app.single.done();
 }
 
 test("taps on a chip's edge and 15 px inside it hit Start, which pastes in the folder shown", async ({
   page,
 }) => {
+  writeZip("src", "backup.zip", { "one.txt": "1" });
   const app = new FdashApp(page);
   await openSrc(app);
-  await copyDraft(app, "a.txt", false);
-  await copyDraft(app, "b.txt", true);
-  await app.jobsBar.expectChips(["Copy · b.txt", "Copy · a.txt"]);
+  await unpackLater(app, "backup.zip");
+  await app.jobsBar.expectChips(["Unpack backup.zip"]);
+  await copyDraft(app, "a.txt");
+  await app.jobsBar.expectChips(["Copy · a.txt", "Unpack backup.zip"]);
   await app.single.checks.expectAboveStatusLine(app.jobsBar.region);
-  await app.jobsBar.expectTargets("Copy · b.txt", "Start", "Discard", FINGER);
+  await app.jobsBar.expectTargets("Unpack backup.zip", "Start", "Discard", FINGER);
   await app.jobsBar.expectTargets("Copy · a.txt", "Start", "Discard", FINGER);
 
   // The label opens the job in the jobs panel.
@@ -50,8 +61,8 @@ test("taps on a chip's edge and 15 px inside it hit Start, which pastes in the f
   // Start turns each waiting job itself into its copy: nothing waits afterwards.
   await app.single.goTo("/work/dst");
   await app.single.expectFolder("dst");
-  await app.jobsBar.pressFromStart("Copy · b.txt", 15, true);
-  await expect(app.single.row("b.txt")).toBeVisible();
+  await app.jobsBar.pressFromStart("Unpack backup.zip", 15, true);
+  await expect(app.single.row("backup")).toBeVisible();
   await app.jobsBar.pressFromStart("Copy · a.txt", 1, true);
   await expect(app.single.row("a.txt")).toBeVisible();
   expect(read("dst/a.txt")).toBe("A");
@@ -62,20 +73,23 @@ test("taps on a chip's edge and 15 px inside it hit Start, which pastes in the f
 test("as many chips fit on a phone as their narrowest allows, newest first; the row never scrolls sideways", async ({
   page,
 }) => {
+  const zips = ["one.zip", "two.zip", "three.zip"];
+  for (const zip of zips) writeZip("src", zip, { "x.txt": "x" });
   const app = new FdashApp(page);
   await openSrc(app);
-  await copyDraft(app, "a.txt", false);
-  await copyDraft(app, "b.txt", true);
-  await copyDraft(app, "c.txt", true);
+  for (const [index, zip] of zips.entries()) {
+    await unpackLater(app, zip);
+    await expect.poll(() => app.jobsBar.chipJobIds()).toHaveLength(index + 1);
+  }
   await app.single.longPressRow("a.txt");
   await app.single.action("Cut to clipboard");
   // The row is the screen's width now that the jobs button sits in the status line: four fit.
-  await app.jobsBar.expectChips(["Move · a.txt", "Copy · c.txt", "Copy · b.txt", "Copy · a.txt"]);
+  await app.jobsBar.expectChips(["Move · a.txt", "Unpack three.zip", "Unpack two.zip", "Unpack one.zip"]);
   await app.jobsBar.expectAll("4 waiting to start", ["4"]);
   await app.jobsBar.expectNoSidewaysScroll();
   // At their narrowest, a chip's Start and X targets are still a finger each and never overlap.
   await app.jobsBar.expectTargets("Move · a.txt", "Start", "Discard", FINGER);
-  await app.jobsBar.expectTargets("Copy · c.txt", "Start", "Discard", FINGER);
+  await app.jobsBar.expectTargets("Unpack three.zip", "Start", "Discard", FINGER);
   // The wide Jobs button lies inside the low status line (owner decision 2026-12-21).
   await app.jobsBar.expectButtonInStatusLine();
   await app.expectNoPageOverflow();
@@ -95,7 +109,7 @@ test("a running job's chip fills with its progress and its X cancels it", async 
 test("a failed job's chip stays until its X removes it", async ({ page }) => {
   const app = new FdashApp(page);
   await openSrc(app);
-  await copyDraft(app, "a.txt", false);
+  await copyDraft(app, "a.txt");
   const target = join(WORK_ROOT, "dst");
   const label = shown('Copy "a.txt" to /work/dst');
   await app.single.goTo("/work/dst");
@@ -128,8 +142,7 @@ test("a finished job's chip lingers 3 s, then the job waits in the jobs panel's 
 }) => {
   const app = new FdashApp(page);
   await openSrc(app);
-  await copyDraft(app, "a.txt", false);
-  await copyDraft(app, "b.txt", true);
+  await copyDraft(app, "a.txt");
   const target = join(WORK_ROOT, "dst");
   const failed = shown('Copy "a.txt" to /work/dst');
   const done = shown('Copy "b.txt" to /work/dst');
@@ -142,6 +155,12 @@ test("a finished job's chip lingers 3 s, then the job waits in the jobs panel's 
   } finally {
     setWritable(target, true);
   }
+  // Copied only now: one clipboard waits at a time.
+  await app.single.goTo("/work/src");
+  await app.single.expectFolder("src");
+  await copyDraft(app, "b.txt");
+  await app.single.goTo("/work/dst");
+  await app.single.expectFolder("dst");
 
   // The page's clock stands still: the done chip leaves only when the test moves it on.
   await app.stopTime();

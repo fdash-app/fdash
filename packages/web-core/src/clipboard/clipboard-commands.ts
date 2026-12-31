@@ -9,20 +9,12 @@ import type { Command } from "../commands/command-registry.ts";
 import { actionItems, type FileContext } from "../commands/file-commands.ts";
 import type { JobsContext } from "../jobs/job-commands.ts";
 import { writableActiveFolder } from "../targets/writable-location.ts";
-import {
-  type ClipboardDraft,
-  clipboardDrafts,
-  type DraftMode,
-  draftChoice,
-  draftToUse,
-} from "./clipboard.ts";
+import { clipboardDrafts, type DraftMode, draftToUse } from "./clipboard.ts";
 
 /** The clipboard calls the commands need; the app wires them to the core (drafts API). */
 export interface ClipboardActions {
-  /** Creates a new draft holding `sources`. */
+  /** Creates a new draft holding `sources`, in place of the earlier one. */
   readonly createDraft: (mode: DraftMode, sources: readonly VfsPathDto[]) => void | Promise<void>;
-  /** Adds `sources` to an existing draft. */
-  readonly addToDraft: (draftId: string, sources: readonly VfsPathDto[]) => void | Promise<void>;
   /** Pastes a draft into `targetDir` (the draft becomes the job: a paste uses it up). */
   readonly pasteDraft: (draftId: string, targetDir: VfsPathDto) => void | Promise<void>;
   /**
@@ -32,15 +24,6 @@ export interface ClipboardActions {
   readonly startDraft: (draftId: string, targetDir: VfsPathDto) => void | Promise<void>;
   /** Discards a job waiting for Start (a clipboard draft or a plugin's job). */
   readonly clearDraft: (draftId: string) => void | Promise<void>;
-  /**
-   * Asks the user "New clipboard" or "Add to existing" (`existing`), then calls `createDraft` or
-   * `addToDraft`.
-   */
-  readonly chooseDraft: (request: {
-    readonly mode: DraftMode;
-    readonly sources: readonly VfsPathDto[];
-    readonly existing: ClipboardDraft;
-  }) => void;
 }
 
 /**
@@ -62,10 +45,7 @@ function toClipboard(mode: DraftMode, id: string, titleKey: string): ClipboardCo
       actionItems(context).length > 0 && (mode === "copy" || writableActiveFolder(context) !== null),
     run: async (context) => {
       const sources = actionItems(context).map((item) => item.path);
-      const choice = draftChoice(clipboardDrafts(context.jobs), mode);
-      if (choice.kind === "choose")
-        context.clipboard.chooseDraft({ mode, sources, existing: choice.existing });
-      else await context.clipboard.createDraft(mode, sources);
+      await context.clipboard.createDraft(mode, sources);
     },
   };
 }
@@ -80,9 +60,9 @@ const PASTE_COMMAND: ClipboardCommand = {
   icon: "paste",
   isEnabled: (context) =>
     writableActiveFolder(context) !== null &&
-    draftToUse(clipboardDrafts(context.jobs), "paste", context.targetJobId) !== undefined,
+    draftToUse(clipboardDrafts(context.jobs), context.targetJobId) !== undefined,
   run: async (context) => {
-    const draft = draftToUse(clipboardDrafts(context.jobs), "paste", context.targetJobId);
+    const draft = draftToUse(clipboardDrafts(context.jobs), context.targetJobId);
     const targetDir = writableActiveFolder(context);
     if (draft !== undefined && targetDir !== null) await context.clipboard.pasteDraft(draft.jobId, targetDir);
   },
@@ -96,10 +76,9 @@ export const CLIPBOARD_COMMANDS: readonly ClipboardCommand[] = [
     id: "clipboard.clear",
     titleKey: "commands.clipboard.clear",
     icon: "discard",
-    isEnabled: (context) =>
-      draftToUse(clipboardDrafts(context.jobs), "clear", context.targetJobId) !== undefined,
+    isEnabled: (context) => draftToUse(clipboardDrafts(context.jobs), context.targetJobId) !== undefined,
     run: async (context) => {
-      const draft = draftToUse(clipboardDrafts(context.jobs), "clear", context.targetJobId);
+      const draft = draftToUse(clipboardDrafts(context.jobs), context.targetJobId);
       if (draft !== undefined) await context.clipboard.clearDraft(draft.jobId);
     },
   },

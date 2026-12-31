@@ -5,22 +5,21 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use fdash_application::jobs::JobCoordinator;
-use fdash_application::ports::{Clock as _, DraftChange, JobRepository as _, JobScheduler};
-use fdash_application::testing::{InMemoryJobRepository, test_path};
+use fdash_application::ports::{Clock as _, JobRepository as _, JobScheduler};
+use fdash_application::testing::test_path;
 use fdash_application::{JobAnswer, JobView};
 use fdash_domain::{
-    ClipboardMode, ConflictPolicy, DomainError, DomainErrorCode, Job, JobDraft, JobId, Plan,
-    TransferDraft,
+    ClipboardMode, ConflictPolicy, DomainError, DomainErrorCode, Job, JobId, JobStatus, Plan,
 };
 use futures_util::FutureExt as _;
-use futures_util::future::{BoxFuture, join};
+use futures_util::future::BoxFuture;
 
-use super::drafts::{create, roots, sources_of, transfer_of};
+use super::drafts::{create, roots};
 use super::support::{Setup, code};
 
 type Before = Box<dyn Fn(JobId) -> BoxFuture<'static, ()> + Send + Sync>;
 
-/// The coordinator, with `before` run right before each change of a draft.
+/// The coordinator, with `before` run right before a draft is consumed.
 struct Interrupted {
     jobs: Arc<JobCoordinator>,
     before: Before,
@@ -42,14 +41,9 @@ impl JobScheduler for Interrupted {
         self.jobs.create_draft(job).await
     }
 
-    async fn update_draft(&self, id: &JobId, change: DraftChange<'_>) -> Result<Job, DomainError> {
+    async fn consume_draft(&self, id: &JobId, plan: Arc<Plan>) -> Result<Job, DomainError> {
         (self.before)(id.clone()).await;
-        self.jobs.update_draft(id, change).await
-    }
-
-    async fn consume_draft(&self, based_on: &Job, plan: Arc<Plan>) -> Result<Job, DomainError> {
-        (self.before)(based_on.id.clone()).await;
-        self.jobs.consume_draft(based_on, plan).await
+        self.jobs.consume_draft(id, plan).await
     }
 
     async fn resume(&self, id: &JobId) -> Result<Job, DomainError> {
@@ -86,10 +80,10 @@ impl JobScheduler for Interrupted {
 }
 
 #[test]
-fn a_change_on_its_way_never_brings_an_expired_draft_back() {
+fn a_paste_on_its_way_never_brings_an_expired_draft_back() {
     let test = Setup::with(roots, |core, deps| {
-        // Both requests have loaded and checked their draft when the expiry runs; their change
-        // reaches the scheduler right after it.
+        // The request has loaded and checked its draft when the expiry runs; its change reaches the
+        // scheduler right after it.
         let (jobs, clock) = (Arc::clone(&core.coordinator), Arc::clone(&core.clock));
         let before = move |_| {
             let (jobs, now) = (Arc::clone(&jobs), clock.now());
@@ -100,64 +94,47 @@ fn a_change_on_its_way_never_brings_an_expired_draft_back() {
             before: Box::new(before),
         });
     });
-    let copy = create(&test, ClipboardMode::Copy, &["/media/docs/a.txt"]);
-    let cut = create(&test, ClipboardMode::Cut, &["/media/docs/b.txt"]);
-    let (copy, cut) = (copy.unwrap().id, cut.unwrap().id);
+    let cut = create(&test, ClipboardMode::Cut, &["/media/docs/b.txt"])
+        .unwrap()
+        .id;
     test.core.clock.advance(10);
-    let fresh = create(&test, ClipboardMode::Copy, &["/media/one"]).unwrap();
     let two = test_path("/media/two");
-    let (add, paste) = (&test.use_cases.add_to_draft, &test.use_cases.paste_draft);
-    let (added, pasted) = test.run(join(
-        add.execute(&test.owner, &copy, vec![two.clone()]),
-        paste.execute(&test.owner, &cut, &two, ConflictPolicy::Skip),
-    ));
-    assert_eq!(code(added), DomainErrorCode::NotFound);
+    let paste = &test.use_cases.paste_draft;
+    let pasted = test.run(paste.execute(&test.owner, &cut, &two, ConflictPolicy::Skip));
     assert_eq!(code(pasted), DomainErrorCode::NotFound);
-    assert_eq!(test.stored_ids(), [fresh.id.as_str()]);
-    let mut removed = test.removed();
-    removed.sort_by(|a, b| a.0.as_str().cmp(b.0.as_str()));
-    let owner = || test.owner.id.clone();
-    assert_eq!(removed, [(copy, owner()), (cut, owner())]);
-}
-
-/// Adds two spellings of a file of the root `windows`, as if it had been case-sensitive then.
-async fn add_two_spellings(store: Arc<InMemoryJobRepository>, id: JobId) {
-    let current = store.get(&id).await.unwrap();
-    let mut draft: TransferDraft = transfer_of(&current).clone();
-    let known = draft.sources.len();
-    if known > 1 {
-        return;
-    }
-    let spellings = ["/windows/A.txt", "/windows/a.txt"].map(test_path);
-    draft.sources.extend(spellings);
-    let changed = Job {
-        draft: Some(Arc::new(JobDraft::Transfer(draft))),
-        ..current
-    };
-    store.save(&changed).await.unwrap();
+    assert_eq!(test.stored_ids().len(), 0);
+    assert_eq!(test.removed(), [(cut, test.owner.id.clone())]);
 }
 
 #[test]
-fn compares_with_the_case_rule_of_roots_another_addition_brought_in_meanwhile() {
+fn a_paste_that_a_new_copy_overtakes_starts_nothing() {
     let test = Setup::with(roots, |core, deps| {
-        // Another addition lands between this request's look at the draft and its change: it
-        // brings sources on a root this request has not resolved.
+        // Another copy lands between this paste's look at the draft and its start.
+        let jobs = Arc::clone(&core.coordinator);
         let store = Arc::clone(&core.jobs);
-        let before = move |id| add_two_spellings(Arc::clone(&store), id).boxed();
+        let before = move |id| {
+            let (jobs, store) = (Arc::clone(&jobs), Arc::clone(&store));
+            async move {
+                let mut next: Job = store.get(&id).await.unwrap();
+                next.id = JobId::parse("newer").unwrap();
+                assert!(jobs.create_draft(next).await.is_ok());
+            }
+            .boxed()
+        };
         deps.scheduler = Arc::new(Interrupted {
             jobs: Arc::clone(&core.coordinator),
             before: Box::new(before),
         });
     });
-    let id = create(&test, ClipboardMode::Copy, &["/media/docs/a.txt"])
+    let cut = create(&test, ClipboardMode::Cut, &["/media/docs/b.txt"])
         .unwrap()
         .id;
-    let sources = vec![test_path("/media/docs/b.txt")];
-    let added = test
-        .use_cases
-        .add_to_draft
-        .execute(&test.owner, &id, sources);
-    let added = test.run(added).unwrap().job;
-    let kept = ["/media/docs/a.txt", "/windows/A.txt", "/media/docs/b.txt"];
-    assert_eq!(sources_of(&added), kept);
+    let two = test_path("/media/two");
+    let paste = &test.use_cases.paste_draft;
+    let pasted = test.run(paste.execute(&test.owner, &cut, &two, ConflictPolicy::Skip));
+    assert_eq!(code(pasted), DomainErrorCode::NotFound);
+    assert_eq!(test.started(), []);
+    assert_eq!(test.stored_ids(), ["newer"]);
+    let newer = JobId::parse("newer").unwrap();
+    assert_eq!(test.status(&newer), JobStatus::Draft);
 }

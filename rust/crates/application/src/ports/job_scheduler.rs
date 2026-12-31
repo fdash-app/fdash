@@ -8,9 +8,6 @@ use fdash_domain::{DomainError, Job, JobId, Plan};
 
 use crate::{JobAnswer, JobView};
 
-/// Makes a changed draft of the one stored now.
-pub type DraftChange<'a> = &'a mut (dyn FnMut(&Job) -> Result<Job, DomainError> + Send);
-
 /// Accepts jobs for execution and controls them. Implemented by `JobCoordinator` in the application
 /// layer (ADR-0007), which owns every status change of a job after its creation: use cases check
 /// ownership and access, then ask this port; they never save a job's status themselves.
@@ -25,20 +22,16 @@ pub trait JobScheduler: fmt::Debug + Send + Sync {
     async fn submit(&self, job: Job) -> Result<Job, DomainError>;
 
     /// Saves a new draft (a clipboard draft, brief 11.5, or a plan template, ADR-0027) and announces it.
-    /// `INVALID_TRANSITION` for any other status, `CONFLICT` when the id is taken.
+    /// `INVALID_TRANSITION` for any other status, `CONFLICT` when the id is taken. A new clipboard
+    /// draft takes the place of its owner's earlier one, which is removed and announced as `discard`
+    /// does, in the same turn: a paste of it that arrives later finds it gone (`NOT_FOUND`). When the
+    /// new one cannot be saved, the earlier one stays.
     async fn create_draft(&self, job: Job) -> Result<Job, DomainError>;
-
-    /// Changes a stored clipboard draft (adds sources). `change` gets the draft as it is now, after
-    /// every earlier request, so two additions at once never lose items; what it returns must still be a
-    /// draft. `INVALID_TRANSITION` when the job is no longer a draft (already pasted or started).
-    async fn update_draft(&self, id: &JobId, change: DraftChange<'_>) -> Result<Job, DomainError>;
 
     /// Starts a draft, which its first start uses up (a clipboard draft's paste, any Start): the
     /// draft itself becomes the queued job that executes `plan` (domain `consume_draft`) and runs like
-    /// a submitted job. `based_on` is the draft the plan was built and checked from; when it changed
-    /// meanwhile the result is `CONFLICT` and nothing happens. `INVALID_TRANSITION` when the job is
-    /// no longer a draft (started already).
-    async fn consume_draft(&self, based_on: &Job, plan: Arc<Plan>) -> Result<Job, DomainError>;
+    /// a submitted job. `INVALID_TRANSITION` when the job is no longer a draft (started already).
+    async fn consume_draft(&self, id: &JobId, plan: Arc<Plan>) -> Result<Job, DomainError>;
 
     /// Queues an interrupted job again with the next attempt (brief 7.4). `INVALID_TRANSITION` for any
     /// other status and for a job marked `not_resumable`. Answers the job as it is after scheduling.
@@ -58,7 +51,7 @@ pub trait JobScheduler: fmt::Debug + Send + Sync {
 
     /// Removes every draft created before `created_before` (milliseconds since the epoch; drafts
     /// expire, `jobs.draftExpiryHours`) and announces each, like `discard`. Runs in order with the other
-    /// requests, so an `update_draft` or `consume_draft` that arrives later finds the draft gone
+    /// requests, so a `consume_draft` that arrives later finds the draft gone
     /// (`NOT_FOUND`) and never saves it again. One whose plugin does not run stays. Returns how many were
     /// removed.
     async fn expire_drafts(&self, created_before: i64) -> Result<usize, DomainError>;

@@ -69,8 +69,7 @@ pub use job::{
     JobTask, NewJob, PlanChoices, PlanTemplateDraft, TemplateOperation, TransferDraft,
 };
 pub use job_factory::{
-    MAX_DRAFT_SOURCES, add_to_draft, consume_draft, create_draft_job, create_plan_job,
-    create_plugin_task_job,
+    MAX_DRAFT_SOURCES, consume_draft, create_draft_job, create_plan_job, create_plugin_task_job,
 };
 pub use job_folder::{FolderChange, JobFolder};
 pub use job_label::{

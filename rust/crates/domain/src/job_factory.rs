@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use crate::errors::{DomainError, DomainErrorCode, count};
+use crate::errors::{DomainError, count};
 use crate::job::{
     ClipboardMode, Job, JobDraft, JobKind, JobStatus, JobTask, NewJob, TransferDraft,
 };
@@ -55,31 +55,6 @@ pub fn create_draft_job(
     Ok(Job {
         draft: Some(Arc::new(JobDraft::Transfer(draft))),
         ..new.create(JobKind::Plan, JobStatus::Draft, label)
-    })
-}
-
-/// Adds sources to a draft, ignoring ones already present (with each root's case sensitivity).
-pub fn add_to_draft(
-    job: &Job,
-    sources: &[VfsPath],
-    is_case_sensitive: impl Fn(&RootKey) -> bool,
-) -> Result<Job, DomainError> {
-    let draft = match job.draft.as_deref() {
-        Some(JobDraft::Transfer(draft)) if job.status == JobStatus::Draft => draft,
-        _ => {
-            let message = "Only a clipboard draft accepts more items";
-            return Err(
-                DomainError::new(DomainErrorCode::InvalidTransition, message)
-                    .with_details([("jobId", job.id.as_str().into())]),
-            );
-        }
-    };
-    let all = draft.sources.iter().chain(sources);
-    let merged = transfer_draft(draft.mode, all, is_case_sensitive)?;
-    Ok(Job {
-        label: draft_label(merged.mode, &merged.sources),
-        draft: Some(Arc::new(JobDraft::Transfer(merged))),
-        ..job.clone()
     })
 }
 

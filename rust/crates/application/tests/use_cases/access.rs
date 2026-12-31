@@ -51,7 +51,6 @@ probes! {
     discard_job,
     clear_finished_jobs,
     create_draft,
-    add_to_draft,
     paste_draft,
     start_draft,
     upload_file,

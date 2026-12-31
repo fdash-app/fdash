@@ -170,12 +170,6 @@ probe!(CreateDraft, |it, owner| {
     let sources = vec![test_path(FILE)];
     Seen::of(it.execute(owner, ClipboardMode::Copy, sources).await)
 });
-probe!(AddToDraft, |it, owner| {
-    Seen::of(
-        it.execute(owner, &job_id(DRAFT), vec![test_path(FILE)])
-            .await,
-    )
-});
 probe!(PasteDraft, |it, owner| {
     let (id, target, policy) = (job_id(DRAFT), test_path(OUT), ConflictPolicy::Skip);
     Seen::of(it.execute(owner, &id, &target, policy).await)

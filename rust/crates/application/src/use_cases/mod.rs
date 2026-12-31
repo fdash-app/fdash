@@ -81,7 +81,7 @@ pub use changed_files::{
 pub use create_upload_job::{CreateUploadJob, CreateUploadOutcome};
 pub use deps::{UseCaseDeps, UseCaseLimits};
 pub use download_jobs::{CreateDownloadJob, DownloadRequest, OpenDownload};
-pub use drafts::{AddToDraft, CreateDraft, PasteDraft};
+pub use drafts::{CreateDraft, PasteDraft};
 pub use file_capability::{FILE_URL_SECONDS, FileUrlGrant};
 pub use file_encoding::FindFileEncoding;
 pub use file_hint_types::{

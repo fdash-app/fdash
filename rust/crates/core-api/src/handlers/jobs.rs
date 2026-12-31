@@ -2,8 +2,8 @@
 
 use fdash_application::{Answer, JobAnswer, JobView};
 use fdash_contracts::{
-    AddToDraftRequest, ClearFinishedJobsResponse, CreateDraftRequest, IdParams, JobAnswerDto,
-    ListJobsQuery, ListJobsResponse, PasteDraftRequest, StartDraftRequest,
+    ClearFinishedJobsResponse, CreateDraftRequest, IdParams, JobAnswerDto, ListJobsQuery,
+    ListJobsResponse, PasteDraftRequest, StartDraftRequest,
 };
 use fdash_domain::JobStatus;
 
@@ -28,13 +28,6 @@ pub(super) async fn create_draft(api: &Context, mut input: Input) -> Handled {
     Ok(reply(
         &drafts.execute(input.caller()?, mode, sources).await?,
     ))
-}
-
-pub(super) async fn add_to_draft(api: &Context, mut input: Input) -> Handled {
-    let sources = paths_from_dto(&input.body::<AddToDraftRequest>()?.sources)?;
-    let id = job_id(&input.params::<IdParams>()?.id)?;
-    let drafts = &api.use_cases.add_to_draft;
-    Ok(reply(&drafts.execute(input.caller()?, &id, sources).await?))
 }
 
 pub(super) async fn paste_draft(api: &Context, mut input: Input) -> Handled {

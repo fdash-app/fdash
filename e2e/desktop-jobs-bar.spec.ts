@@ -4,6 +4,7 @@ import { setWritable } from "./fixtures/folder-access.ts";
 import { shown } from "./fixtures/shown-path.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { WORK_ROOT } from "./fixtures/work-root.ts";
+import { writeZip } from "./fixtures/zip-file.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
 
 /**
@@ -23,43 +24,46 @@ async function openWork(app: FdashApp): Promise<void> {
   await app.left.expectFolder("src");
 }
 
-test("a draft's chip starts it where the active tab is, newest first; finished jobs leave the bar", async ({
+test("a waiting job's chip starts it where the active tab is, newest first; finished jobs leave the bar", async ({
   page,
 }) => {
+  // A second waiting job beside the clipboard, of which there is one: the plugin's "Unpack".
+  writeZip("src", "backup.zip", { "one.txt": "1" });
   const app = new FdashApp(page);
   await openWork(app);
   await app.jobsBar.expectChips([]);
+  await app.left.click("backup.zip");
+  await app.left.list.press("Shift+F10");
+  await app.menus.choosePluginCommand(FILE_MENU, "Unpack");
+  await app.jobsBar.expectChips(["Unpack backup.zip"]);
   await app.left.click("a.txt");
   await app.press("Control+c");
-  await app.left.click("b.txt");
-  await app.press("Control+c");
-  await app.clipboard.choose("New clipboard");
-  await app.jobsBar.expectChips(["Copy · b.txt", "Copy · a.txt"]);
+  await app.jobsBar.expectChips(["Copy · a.txt", "Unpack backup.zip"]);
   await app.jobsBar.expectAll("2 waiting to start", ["2"]);
   await app.jobsBar.expectTargets("Copy · a.txt", "Start", "Discard");
   await app.jobsBar.expectNoSidewaysScroll();
 
   // Start pastes into the folder of the active tab: the waiting job itself becomes the copy (the
   // same chip and id), which finishes and leaves; the other draft still waits.
-  const [, waiting] = await app.jobsBar.chipJobIds();
+  const [waiting] = await app.jobsBar.chipJobIds();
   await app.right.click("c.txt");
   await app.jobsBar.button("Copy · a.txt", "Start").click();
   await expect(app.right.row("a.txt")).toBeVisible();
   expect(read("dst/a.txt")).toBe("A");
-  await app.jobsBar.expectChips(["Copy · b.txt"]);
+  await app.jobsBar.expectChips(["Unpack backup.zip"]);
   expect(await app.jobsBar.chipJobIds()).not.toContain(waiting);
 
   // The label opens the job in the jobs panel.
-  await app.jobsBar.details("Copy · b.txt").click();
+  await app.jobsBar.details("Unpack backup.zip").click();
   await expect(app.jobs.region).toBeVisible();
-  await app.jobs.expectCurrent("Copy · b.txt");
+  await app.jobs.expectCurrent("Unpack backup.zip");
   await app.jobs.close();
 
   // A click at the chip's very edge still hits Start.
   await app.left.goTo("/work/dst");
   await app.left.expectFolder("dst");
-  await app.jobsBar.pressFromStart("Copy · b.txt", 1, false);
-  await expect(app.left.row("b.txt")).toBeVisible();
+  await app.jobsBar.pressFromStart("Unpack backup.zip", 1, false);
+  await expect(app.left.row("backup")).toBeVisible();
   await app.jobsBar.expectChips([]);
 
   // X discards a draft.

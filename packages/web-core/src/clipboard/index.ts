@@ -2,9 +2,7 @@
 export {
   type ClipboardDraft,
   clipboardDrafts,
-  type DraftChoice,
   type DraftMode,
-  draftChoice,
   draftToUse,
 } from "./clipboard.ts";
 export {

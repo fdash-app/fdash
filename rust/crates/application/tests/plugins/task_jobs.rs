@@ -256,7 +256,9 @@ fn an_old_clipboard_does_not_become_the_newest_when_its_plugin_is_back() {
         };
         let sources = [test_path(source)];
         let draft = create_draft_job(new, ClipboardMode::Cut, &sources, |_| true).unwrap();
-        test.core.run(test.coordinator.create_draft(draft)).unwrap()
+        // Saved directly: a new clipboard would replace the earlier one.
+        test.core.run(test.core.jobs.save(&draft)).unwrap();
+        draft
     };
     let old = hold("old", "/media/a.sums//checksum.sums:/a");
     let newest = hold("newest", "/media/docs/a.txt");

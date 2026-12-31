@@ -8,7 +8,6 @@ use crate::schemas::rewrite;
 pub(crate) const SCHEMAS: &[(&str, &Schema, Normalize)] = &[
     ("ActionBarOrderSchema", &ACTION_BAR_ORDER_SCHEMA, rewrite::<ActionBarOrderDto>),
     ("AddChangedStepsRequestSchema", &ADD_CHANGED_STEPS_REQUEST_SCHEMA, rewrite::<AddChangedStepsRequest>),
-    ("AddToDraftRequestSchema", &ADD_TO_DRAFT_REQUEST_SCHEMA, rewrite::<AddToDraftRequest>),
     ("ApiErrorSchema", &API_ERROR_SCHEMA, rewrite::<ApiError>),
     ("AppToDetachedSchema", &APP_TO_DETACHED_SCHEMA, rewrite::<AppToDetached>),
     ("BookmarkSchema", &BOOKMARK_SCHEMA, rewrite::<BookmarkDto>),
