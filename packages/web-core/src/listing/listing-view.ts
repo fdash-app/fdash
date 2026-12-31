@@ -6,7 +6,7 @@
  * whatever the sort. Cursor moves, ranges and the type-to-filter narrowing work on this view.
  */
 import type { EntryDto, LinkTargetKindDto, VfsPathDto } from "@fdash-app/contracts";
-import { type AppRoot, offeredRoots } from "../roots/app-root.ts";
+import { type AppLocation, isRootPath, offeredLocations } from "../roots/app-root.ts";
 import type { SortSpec } from "../tab-kinds/folder/index.ts";
 import { type EntryNameDto, sameName } from "../workspace/tab-location.ts";
 import { PARENT_ROW_NAME } from "./parent-row-name.ts";
@@ -68,16 +68,18 @@ function linkOf(path: VfsPathDto | undefined, kind: LinkTargetKindDto | undefine
   return path === undefined || kind === undefined ? {} : { link: { kind, path } };
 }
 
-export function rootRows(roots: readonly AppRoot[]): readonly Row[] {
-  return offeredRoots(roots).map((root) => ({
-    name: root.path.rootId,
-    displayName: root.label,
-    secondary: root.volumeName,
+/** The rows of the roots overview: links to the offered locations, never the folders themselves. */
+export function rootRows(locations: readonly AppLocation[]): readonly Row[] {
+  return offeredLocations(locations).map((location) => ({
+    // What the cursor is kept by: the id for a root, so that going up from it finds its row.
+    name: isRootPath(location.path) ? location.path.rootId : JSON.stringify(location.path),
+    displayName: location.label,
+    secondary: location.volumeName,
     kind: "root",
     mtimeMs: 0,
     isHidden: false,
-    path: root.path,
-    readOnly: !root.capabilities.writable,
+    path: location.path,
+    readOnly: location.readOnly,
   }));
 }
 

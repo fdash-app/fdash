@@ -61,6 +61,8 @@ export interface ListEvents {
   readonly onFocus: () => void;
   readonly onPageSize: (rows: number) => void;
   readonly onDownloadCurrent: () => void;
+  /** The way out of a folder whose storage is gone. */
+  readonly onShowRoots: () => void;
 }
 
 export interface TabListProps extends ListEvents {
@@ -131,15 +133,23 @@ export function TabList(props: TabListProps) {
   const folderName = crumbsOf(folder.location, props.roots, t("panel.roots")).at(-1)?.label ?? "";
 
   if (view.status === "error") {
-    return <ListFailure error={view.error} onDownloadCurrent={props.onDownloadCurrent} />;
+    return (
+      <ListFailure
+        location={folder.location}
+        error={view.error}
+        roots={props.roots}
+        onDownloadCurrent={props.onDownloadCurrent}
+        onShowRoots={props.onShowRoots}
+      />
+    );
+  }
+  if (folder.location === null && view.status === "ready" && view.rows.length + props.roots.length === 0) {
+    return <NoStorage />;
   }
   return (
     <>
       {/* The modules' row decorators draw nothing; they report what replaces rows' icons. */}
       {decorators}
-      {folder.location === null && view.status === "ready" && view.rows.length + props.roots.length === 0 ? (
-        <NoStorage />
-      ) : null}
       <FileList
         label={folder.location === null ? t("panel.roots") : t("panel.files", { folder: folderName })}
         count={view.rows.length}

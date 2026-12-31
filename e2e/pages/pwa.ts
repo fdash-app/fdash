@@ -92,7 +92,7 @@ export class Pwa {
     );
   }
 
-  /** The page's own title comes last; the folder shown comes before it ("Roots - fdash"). */
+  /** The page's own title comes last; the folder shown comes before it ("Locations - fdash"). */
   async expectNewBuild(): Promise<void> {
     await expect.poll(() => this.#appTitle()).toBe(NEW_BUILD_TITLE);
   }

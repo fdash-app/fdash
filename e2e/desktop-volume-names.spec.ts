@@ -20,11 +20,11 @@ test("a volume name shows in lists of roots only", async ({ page }) => {
 
   await app.left.expectFolder("media");
   await expect(app.left.activeTab).toHaveAccessibleName("media");
-  await app.left.expectTrail(["Roots", "media"], "media");
+  await app.left.expectTrail(["Locations", "media"], "media");
   await expect(page).toHaveTitle(/^media\b(?!.*Family)/);
 
   const places = await app.openPlaces();
-  await places.open("Roots", "work, Projects");
+  await places.open("Locations", "work, Projects");
   await app.left.expectFolder("work");
 });
 
@@ -35,6 +35,6 @@ test("the folder picker shows the volume names of the roots", async ({ page }) =
   await app.left.goTo("/work/src");
   await app.left.click("a.txt");
   await app.press("F5");
-  await app.picker.open("Copy to folder", "Roots", "work, Projects");
+  await app.picker.open("Copy to folder", "Locations", "work, Projects");
   await app.picker.expectFolder("Copy to folder", shown("/work"));
 });

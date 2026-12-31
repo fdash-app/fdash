@@ -42,7 +42,7 @@ async function openThreeTabs(app: FdashApp): Promise<void> {
   await app.single.newTab();
   await app.single.goTo("/work/dst");
   await app.single.expectFolder("dst");
-  await app.single.expectTabNames(["many", "src", "dst", "Roots"]);
+  await app.single.expectTabNames(["many", "src", "dst", "Locations"]);
   await app.single.tapTab("src");
   await app.single.expectFolder("src");
 }
@@ -239,9 +239,9 @@ test("a path longer than the row scrolls sideways with a finger and never change
   await app.single.expectFolder("fifth-level-folder");
   const tab = await app.single.activeTab.getAttribute("aria-label");
   await app.single.expectCrumbShown("fifth-level-folder", true);
-  await app.single.expectCrumbShown("Roots", false);
-  await app.single.swipePathUntilShown("Roots");
-  await app.single.expectCrumbShown("Roots", true);
+  await app.single.expectCrumbShown("Locations", false);
+  await app.single.swipePathUntilShown("Locations");
+  await app.single.expectCrumbShown("Locations", true);
   await expect(app.single.activeTab).toHaveAccessibleName(tab ?? "");
   await app.single.expectFolder("fifth-level-folder");
 });
@@ -262,7 +262,7 @@ test("tapping a crumb above keeps the deeper folders in the path row until anoth
   await app.openSingle();
   await app.single.goTo(DEEP_PATH);
   await app.single.expectFolder("fifth-level-folder");
-  const trail = ["Roots", "work", ...DEEP_PATH.split("/").slice(2)];
+  const trail = ["Locations", "work", ...DEEP_PATH.split("/").slice(2)];
   await app.single.swipePathUntilShown("work");
   await app.single.tapCrumb("work");
   await app.single.expectFolder("work");
@@ -271,5 +271,5 @@ test("tapping a crumb above keeps the deeper folders in the path row until anoth
   await app.single.expectFolder("fourth");
   await app.single.expectTrail(trail, "fourth");
   await app.single.goTo("/work/src");
-  await app.single.expectTrail(["Roots", "work", "src"], "src");
+  await app.single.expectTrail(["Locations", "work", "src"], "src");
 });

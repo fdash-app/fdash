@@ -8,7 +8,7 @@ const roots: readonly RootDto[] = [
   { path: { rootId: "media", segments: [] }, label: "Media", capabilities: {} as never },
 ];
 
-const LABELS = { roots: "Roots", unsaved: "not saved", separator: "/" };
+const LABELS = { roots: "Locations", unsaved: "not saved", separator: "/" };
 
 describe("the tabs of a strip", () => {
   it("draw the drive for the roots overview and the name for a folder", () => {
@@ -17,7 +17,7 @@ describe("the tabs of a strip", () => {
       createTab("b", { rootId: "media", segments: ["Movies"] }, DEFAULT_TAB_DEFAULTS),
     ];
     const [overview, folder] = stripTabs(tabs, roots, LABELS, (id) => id === "b");
-    expect(overview).toMatchObject({ id: "a", text: "Roots", icon: "root", closable: false });
+    expect(overview).toMatchObject({ id: "a", text: "Locations", icon: "root", closable: false });
     expect(folder).toMatchObject({ id: "b", text: "Movies", closable: true });
     expect(folder).not.toHaveProperty("icon");
   });

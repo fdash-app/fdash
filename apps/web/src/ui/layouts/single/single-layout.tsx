@@ -54,7 +54,7 @@ export function SingleLayout({ frame, header, workspace: model, bar, status, job
           viewportWidth={model.viewportWidth}
           content={
             <PlacesView
-              roots={model.roots}
+              locations={model.locations}
               onOpen={openFromPlaces}
               sections={model.placesSections({ open: openFromPlaces, done: () => setPlacesOpen(false) })}
             />

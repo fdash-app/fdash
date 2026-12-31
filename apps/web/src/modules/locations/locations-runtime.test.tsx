@@ -5,7 +5,7 @@ import { useRoots } from "../../features/panel/use-roots.ts";
 import { WorkspaceStore } from "../../features/workspace/workspace-store.ts";
 import { testModuleHost } from "../../test-support/module-host.ts";
 import { renderHookWithApp, renderWithApp } from "../../test-support/render.tsx";
-import { RootsManagerRuntime } from "./roots-manager-runtime.ts";
+import { LocationsRuntime } from "./locations-runtime.ts";
 
 afterEach(cleanup);
 
@@ -15,11 +15,13 @@ const root = (rootId: string, label: string, writable = true) => ({
   capabilities: { writable, caseSensitive: true, supportsSymlinks: true, supportsPosixPermissions: true },
 });
 
+const at = (rootId: string) => ({ rootId, segments: [] });
+
 function core(records: readonly unknown[] = []) {
   let stored = { revision: records.length === 0 ? 0 : 1, value: records };
   const document = () => ({
     ok: true as const,
-    value: { shape: "document" as const, key: "roots-manager", ...stored },
+    value: { shape: "document" as const, key: "locations", ...stored },
   });
   const client = {
     listRoots: vi.fn(async () => ({
@@ -38,11 +40,12 @@ function core(records: readonly unknown[] = []) {
 }
 
 describe("locations in the shell", () => {
-  it("hands out the roots with the user's name and the hidden mark", async () => {
-    const { client } = core([{ rootId: "archive", hidden: true, name: "Old things" }]);
+  it("hands out the roots with the user's name, and the locations with the hidden mark", async () => {
+    const { client } = core([{ path: at("archive"), hidden: true, name: "Old things" }]);
     const { result } = renderHookWithApp(() => useRoots(), client);
     await vi.waitFor(() => expect(result.current.data).toBeDefined());
-    expect(result.current.data?.map(({ label, hidden }) => [label, hidden])).toEqual([
+    expect(result.current.data?.map(({ label }) => label)).toEqual(["Media", "Old things"]);
+    expect(result.current.locations.map(({ label, hidden }) => [label, hidden])).toEqual([
       ["Media", undefined],
       ["Old things", true],
     ]);
@@ -52,29 +55,32 @@ describe("locations in the shell", () => {
     const { client } = core();
     client.getUserData.mockImplementation(async () => ({ ok: false, error: { kind: "network" } }) as never);
     const { result } = renderHookWithApp(() => useRoots(), client);
-    await vi.waitFor(() => expect(result.current.data).toHaveLength(2));
+    await vi.waitFor(() => expect(result.current.locations).toHaveLength(2));
   });
 
   it("hides, shows again and renames from its settings page", async () => {
     const { client, stored } = core();
-    const runtime = new RootsManagerRuntime(testModuleHost(new WorkspaceStore(), { client }));
+    const runtime = new LocationsRuntime(testModuleHost(new WorkspaceStore(), { client }));
     const stop = runtime.subscribe(() => undefined);
     const Page = runtime.settingsPage().content;
-    const roots = [root("media", "Media"), { ...root("archive", "Old things"), configuredLabel: "Archive" }];
-    renderWithApp(<Page roots={roots} />);
+    const locations = [
+      { path: at("media"), label: "Media", readOnly: false },
+      { path: at("archive"), label: "Old things", originalName: "Archive", readOnly: true },
+    ];
+    renderWithApp(<Page locations={locations} />);
 
-    fireEvent.click(screen.getAllByRole("switch", { name: "rootsManager.show" })[0] as HTMLElement);
-    await vi.waitFor(() => expect(stored()).toEqual([{ rootId: "media", hidden: true }]));
+    fireEvent.click(screen.getAllByRole("switch", { name: "locations.show" })[0] as HTMLElement);
+    await vi.waitFor(() => expect(stored()).toEqual([{ path: at("media"), hidden: true }]));
 
-    fireEvent.click(screen.getAllByRole("button", { name: "rootsManager.renameLabel" })[1] as HTMLElement);
+    fireEvent.click(screen.getAllByRole("button", { name: "locations.renameLabel" })[1] as HTMLElement);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Attic" } });
-    fireEvent.click(screen.getByRole("button", { name: "rootsManager.save" }));
-    await vi.waitFor(() => expect(stored()).toContainEqual({ rootId: "archive", name: "Attic" }));
+    fireEvent.click(screen.getByRole("button", { name: "locations.save" }));
+    await vi.waitFor(() => expect(stored()).toContainEqual({ path: at("archive"), name: "Attic" }));
     expect(screen.queryByRole("textbox")).toBeNull();
 
-    fireEvent.click(screen.getAllByRole("button", { name: "rootsManager.renameLabel" })[1] as HTMLElement);
-    fireEvent.click(screen.getByRole("button", { name: "rootsManager.original" }));
-    await vi.waitFor(() => expect(stored()).toEqual([{ rootId: "media", hidden: true }]));
+    fireEvent.click(screen.getAllByRole("button", { name: "locations.renameLabel" })[1] as HTMLElement);
+    fireEvent.click(screen.getByRole("button", { name: "locations.original" }));
+    await vi.waitFor(() => expect(stored()).toEqual([{ path: at("media"), hidden: true }]));
     stop();
   });
 });

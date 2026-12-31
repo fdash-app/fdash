@@ -68,8 +68,8 @@ test("the header is one row with both panels' tabs, which work there", async ({ 
   await app.left.expectTabsStayWhenClicking("src");
   await expect(app.left.activeTab).toHaveAccessibleName("src");
   await app.left.expectFolder("src");
-  await app.right.openTabMenu("Roots");
-  await app.menus.expectOpen("Tab Roots");
+  await app.right.openTabMenu("Locations");
+  await app.menus.expectOpen("Tab Locations");
 });
 
 test("the right panel's tabs start at its left edge, the left ones after the app menu, also after moving the splitter", async ({
@@ -121,7 +121,7 @@ test("browser tabs: no folder icon, the path's start and end where names repeat,
   await looks.expectShows(shown("/work/src/deep/dst"), shown("/work/…/dst"));
   await looks.expectShows("src", "src");
   await looks.expectNoIcons([shown("/work/dst"), shown("/work/src/deep/dst"), "src"]);
-  await app.right.tabLooks.expectOneIcon("Roots");
+  await app.right.tabLooks.expectOneIcon("Locations");
 
   // The active tab has its close button; another one shows its own while the mouse is over it.
   await expect(looks.closeButton("src")).toBeVisible();
@@ -151,8 +151,8 @@ test("the active panel's active tab carries the accent line; the other panel's d
   await app.left.goTo("/work/src");
   await app.left.expectFolder("src");
   await expect.poll(() => app.left.tabLooks.hasAccent("src")).toBe(true);
-  await expect.poll(() => app.right.tabLooks.hasAccent("Roots")).toBe(false);
+  await expect.poll(() => app.right.tabLooks.hasAccent("Locations")).toBe(false);
   await app.press("Tab");
-  await expect.poll(() => app.right.tabLooks.hasAccent("Roots")).toBe(true);
+  await expect.poll(() => app.right.tabLooks.hasAccent("Locations")).toBe(true);
   await expect.poll(() => app.left.tabLooks.hasAccent("src")).toBe(false);
 });

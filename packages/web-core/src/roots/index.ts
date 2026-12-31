@@ -1,1 +1,8 @@
-export { type AppRoot, offeredRoots } from "./app-root.ts";
+export {
+  type AppLocation,
+  type AppRoot,
+  isRootPath,
+  offeredLocations,
+  type RootsView,
+  rootsView,
+} from "./app-root.ts";

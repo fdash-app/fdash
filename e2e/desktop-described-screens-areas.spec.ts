@@ -170,7 +170,7 @@ test("a border moves across and down, stays behind another tab and in another wi
   await expect(shelf.splitter(DETAILS)).toBeHidden();
   await shelf.inWindow(WIDE);
   await shelf.expectShare(DETAILS, moved[0]);
-  await app.right.tab("Roots").click();
+  await app.right.tab("Locations").click();
   await expect(shelf.splitter(DETAILS)).toBeHidden();
   await app.right.tab("Shelf").click();
   await shelf.expectShare(DETAILS, moved[0]);

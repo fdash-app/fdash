@@ -31,7 +31,7 @@ test("the path is edited and copied as the core's system writes it, and read bac
   await app.left.goTo(shown("/work/src"));
   await app.left.expectFolder("src");
   await app.left.goTo(shown("/"));
-  await app.left.expectFolder("Roots");
+  await app.left.expectFolder("Locations");
 });
 
 test("a drive of a Windows core is shown, edited and copied with its letter", async ({ page }) => {

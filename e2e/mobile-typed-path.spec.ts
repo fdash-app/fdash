@@ -9,7 +9,7 @@ import { FdashApp } from "./pages/fdash-app.ts";
  */
 
 const DEEP = DEEP_PATH.split("/").slice(2);
-const TRAIL = ["Roots", "work", ...DEEP];
+const TRAIL = ["Locations", "work", ...DEEP];
 
 async function upTheTrail(app: FdashApp): Promise<void> {
   writeLongNames();
@@ -30,7 +30,7 @@ test("typing a folder on the trail drops the deeper crumbs, the same folder keep
   await app.single.expectTrail(TRAIL, "second-level");
   await app.single.goTo("/work");
   await app.single.expectFolder("work");
-  await app.single.expectTrail(["Roots", "work"], "work");
+  await app.single.expectTrail(["Locations", "work"], "work");
 });
 
 test("typing a path that does not exist opens it and shows the error", async ({ page }) => {
@@ -38,6 +38,6 @@ test("typing a path that does not exist opens it and shows the error", async ({ 
   await upTheTrail(app);
   await app.single.goTo("/work/gone");
   await expect(app.single.listError).toContainText("does not exist");
-  await app.single.expectTrail(["Roots", "work", "gone"], "gone");
+  await app.single.expectTrail(["Locations", "work", "gone"], "gone");
   await app.history.expectAddress("/?path=/work/gone");
 });

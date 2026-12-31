@@ -32,7 +32,7 @@ async function openThreeTabs(app: FdashApp): Promise<void> {
   await app.single.newTab();
   await app.single.goTo("/work/dst");
   await app.single.expectFolder("dst");
-  await app.single.expectTabNames(["many", "src", "dst", "Roots"]);
+  await app.single.expectTabNames(["many", "src", "dst", "Locations"]);
   await app.single.tapTab("src");
   await app.single.expectFolder("src");
 }
@@ -42,12 +42,12 @@ test("a swipe from the left edge opens the drawer over a middle and the last tab
   await openThreeTabs(app);
   await app.single.swipeFromLeftEdge();
   await app.single.places.expectOpen(true);
-  await app.single.places.list.expectGroup("Roots", ["media", "archive", "work"]);
+  await app.single.places.list.expectGroup("Locations", ["media", "archive", "work"]);
   // Tapping a tab closes the drawer and shows that tab; the tabs are as they were.
   await app.single.tapTab("dst");
   await app.single.expectFolder("dst");
   await app.single.places.expectOpen(false);
-  await app.single.expectTabNames(["many", "src", "dst", "Roots"]);
+  await app.single.expectTabNames(["many", "src", "dst", "Locations"]);
   await app.single.swipeFromLeftEdge();
   await app.single.places.expectOpen(true);
   // Pushing it away shows the tab it was opened over, and no other on the way.

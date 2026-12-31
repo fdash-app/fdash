@@ -58,7 +58,7 @@ test("a name with spaces, %, #, ? and accents round-trips through the address", 
   await app.history.open("/");
   await app.any.expectFolder(ADDRESS_NAME);
   await app.history.open("/?path=/");
-  await app.any.expectFolder("Roots");
+  await app.any.expectFolder("Locations");
   await app.history.expectAddress("/");
   await app.history.open(address);
   await app.any.expectFolder(ADDRESS_NAME);
@@ -75,6 +75,6 @@ test("an address whose folder is gone opens it and shows that it does not exist"
 test("an address naming a file shows the roots overview at /", async ({ page }) => {
   const app = new FdashApp(page);
   await app.history.open("/?path=/work/src/a.txt");
-  await app.any.expectFolder("Roots");
+  await app.any.expectFolder("Locations");
   await app.history.expectAddress("/");
 });

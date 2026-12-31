@@ -49,7 +49,7 @@ test("a text has its selection again when its tab is shown again", async ({ page
   await selection.release();
   await expect.poll(() => selection.marked()).toContain("\n");
   const before = await selection.marked();
-  await app.right.tab("Roots").click();
+  await app.right.tab("Locations").click();
   await expect(text.text).toBeHidden();
   await app.right.tab(LOG).click();
   await expect(text.text).toBeVisible();
@@ -66,7 +66,7 @@ test("a text that is shown again leaves the caret in the field the user writes i
   await selection.hold(text.text, 90, 180);
   await selection.release();
   await expect.poll(() => selection.marked()).toContain("\n");
-  await app.right.tab("Roots").click();
+  await app.right.tab("Locations").click();
   await expect(text.text).toBeHidden();
   await app.left.editPath("/work");
   // Its tab is chosen without a press, which would take the focus.

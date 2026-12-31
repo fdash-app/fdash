@@ -43,6 +43,7 @@ export function AppShell({ reloadSuggested, onReload, onReloadAnyway, ...inputs 
   const paths = usePathStyle();
   const shellState = useShell(inputs);
   const { t, workspace, shape, layout, data, settingsQuery, settings, roots, jobs, panels } = shellState;
+  const { locations } = shellState;
   const { collator, signals, modules, views, tabDefaults, surface, corner, menus } = shellState;
   const { canPaste, formatters, actionBar, picker, notices, dialogs, commandContext } = shellState;
   const { files, inlineEditor, shell, registry, run, keymap, longPress, listEvents, hold, drag } = shellState;
@@ -132,6 +133,7 @@ export function AppShell({ reloadSuggested, onReload, onReloadAnyway, ...inputs 
                     workspace,
                     views,
                     roots,
+                    locations,
                     settings,
                     deviceState: shape.state,
                     saveDeviceState: shape.saveState,
@@ -212,6 +214,7 @@ export function AppShell({ reloadSuggested, onReload, onReloadAnyway, ...inputs 
               defaultPolicy={settings.defaultConflictPolicy}
               picker={picker}
               roots={roots}
+              locations={locations}
               modules={modules}
               onOpenFolder={panels.openFolder}
               dialogs={dialogs}

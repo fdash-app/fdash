@@ -23,6 +23,7 @@ export const EN = {
     bottom: "Move to bottom",
   },
   panel: {
+    home: "Home",
     left: "Left panel",
     right: "Right panel",
     split: "Panel width",
@@ -38,17 +39,21 @@ export const EN = {
     closeTab: "Close {{title}}",
     locked: "locked",
     unsaved: "not saved",
-    roots: "Roots",
+    roots: "Locations",
     files: "Files in {{folder}}",
     loading: "Loading…",
     loadingItems_one: "Loading… {{formatted}} item",
     loadingItems_other: "Loading… {{formatted}} items",
     cannotList: "Cannot show this folder",
+    rootGone: "The disk or folder of this location is not there",
+    rootGoneDetail:
+      "It is not mounted or not connected. Mount or connect it again and this place works as before.",
+    showRoots: "Show all locations",
     empty: "This folder is empty.",
     allRootsHidden: "Every location is hidden. The settings show them again.",
     noStorage: "Nothing is mounted.",
     noStorageDetail:
-      "fdash found no folder and no drive. In Docker, mount your folders into the container, for example -v /srv/media:/data/media, and start fdash again.",
+      "fdash found no folder and no drive. In Docker, mount your folders into the container (for example /srv/media at /data/media) and start fdash again.",
     readOnly: "read-only",
     parentRow: "Parent folder",
     /** Part of a hidden row's accessible description: the pale icon says it to the eye. */
@@ -72,7 +77,7 @@ export const EN = {
     download: "Download",
     /** The status line's info after an explicit reload (owner decision 2026-12-21). */
     reloaded: "Reloaded {{path}}",
-    rootsReloaded: "Roots reloaded",
+    rootsReloaded: "Locations reloaded",
     rowLink: "link",
     linkToFolder: "link to a folder",
     linkToFile: "link to a file",
@@ -213,7 +218,7 @@ export const EN = {
     copyTitle: "Copy to folder",
     moveTitle: "Move to folder",
     openTabs: "Open tabs",
-    roots: "Roots",
+    roots: "Locations",
     folder: "Folder",
     up: "Up one folder",
     subfolders: "Folders",
@@ -233,7 +238,7 @@ export const EN = {
   /** The places view: the roots and the sections of modules (bookmarks, saved tab sets). */
   places: {
     title: "Bookmarks",
-    roots: "Roots",
+    roots: "Locations",
   },
   tabMenu: {
     title: "Tab {{name}}",

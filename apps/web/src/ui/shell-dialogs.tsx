@@ -1,6 +1,7 @@
 import type { ConflictPolicyDto, VfsPathDto } from "@fdash-app/contracts";
 import { Menu, Modal } from "@fdash-app/ui-kit";
 import {
+  type AppLocation,
   type AppRoot,
   activeTab,
   allTabs,
@@ -48,6 +49,7 @@ export interface ShellDialogsProps {
   readonly defaultPolicy: ConflictPolicyDto;
   readonly picker: ReturnType<typeof useFolderPicker>;
   readonly roots: readonly AppRoot[];
+  readonly locations: readonly AppLocation[];
   /** What modules add to the places view and the folder picker, and the menus they have open. */
   readonly modules: Pick<
     Modules,
@@ -109,7 +111,7 @@ export function ShellDialogs(props: ShellDialogsProps) {
       {menu === null ? null : menu.kind === "places" ? (
         <Modal title={t("places.title")} onClose={props.onMenuClose}>
           <PlacesView
-            roots={props.roots}
+            locations={props.locations}
             onOpen={open}
             sections={props.modules.placesSections({ open, done: props.onMenuClose })}
           />
@@ -145,7 +147,7 @@ export function ShellDialogs(props: ShellDialogsProps) {
         <FolderPicker
           request={props.picker.request}
           openTabs={openTabs}
-          roots={props.roots}
+          locations={props.locations}
           groups={props.modules.folderGroups()}
           onChoose={props.picker.finish}
           onCancel={() => props.picker.finish(null)}
@@ -168,6 +170,7 @@ export function ShellDialogs(props: ShellDialogsProps) {
           }}
           input={context.input}
           roots={props.roots}
+          locations={props.locations}
           pickFolder={props.picker.pick}
           pickFiles={dialogs.pickFiles}
           notify={dialogs.notify}

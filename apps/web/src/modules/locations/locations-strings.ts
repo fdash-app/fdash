@@ -1,11 +1,15 @@
-/** English strings of the roots manager module, merged into the app's dictionary while it runs. */
-export const ROOTS_MANAGER_STRINGS = {
-  rootsManager: {
+/** English strings of the locations module, merged into the app's dictionary while it runs. */
+export const LOCATIONS_STRINGS = {
+  locations: {
     title: "Locations",
     hint: "Hidden ones and names",
     subtitle:
       "Folders and disks fdash works with. Hiding one only leaves it out of the choice; nothing is disconnected.",
     list: "Locations",
+    add: "Add location",
+    remove: "Remove",
+    actions: "Actions of {{name}}",
+    removedNotice: "Removed from the list. No file was touched.",
     show: "Show {{name}}",
     hidden: "Hidden",
     readOnly: "Read-only",
@@ -21,6 +25,6 @@ export const ROOTS_MANAGER_STRINGS = {
     failed: "The change could not be saved: {{message}}",
   },
   commands: {
-    rootChoice: { hide: "Hide" },
+    locationChoice: { hide: "Hide" },
   },
 };

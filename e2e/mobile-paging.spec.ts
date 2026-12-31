@@ -20,9 +20,9 @@ test("pages between tabs by swiping and renders only the shown tab and its neigh
   await single.goTo("/media/Movies");
   await single.expectFolder("Movies");
   // The first panel's tabs, then the second panel's (its roots overview).
-  await single.expectTabNames(["src", "dst", "Movies", "Roots"]);
+  await single.expectTabNames(["src", "dst", "Movies", "Locations"]);
   await expect(single.activeTab).toHaveAccessibleName("Movies");
-  // Movies with its neighbours dst and Roots; src is not rendered.
+  // Movies with its neighbours dst and Locations; src is not rendered.
   await expect(single.renderedLists).toHaveCount(3);
 
   await single.swipeRight();
@@ -63,7 +63,7 @@ test("swiping past the last tab opens a new tab in the current folder; before th
   await single.swipeLeft();
   // The "New tab" page snapped into view: a tab was created there, in the current folder.
   await expect(single.tabs).toHaveCount(3);
-  await single.expectTabNames(["Roots", "src", "src"]);
+  await single.expectTabNames(["Locations", "src", "src"]);
   await expect(single.activeTab).toHaveAccessibleName("src");
   await single.expectFolder("src");
   await expect(single.newTabPage).toBeAttached();
@@ -75,8 +75,8 @@ test("swiping past the last tab opens a new tab in the current folder; before th
   // No page before the first tab: the places drawer ("Bookmarks") slides over it, with the roots,
   // bookmarks and saved tab sets.
   await single.places.expectOpen(true);
-  await single.places.list.expectGroup("Roots", ["media", "archive", "work"]);
-  await single.places.list.open("Roots", "work");
+  await single.places.list.expectGroup("Locations", ["media", "archive", "work"]);
+  await single.places.list.open("Locations", "work");
   await single.expectFolder("work");
   await expect(single.activeTab).toHaveAccessibleName("work");
   await expect(single.tabs).toHaveCount(3);
@@ -96,8 +96,8 @@ test("with the setting for the home folder, a tab opened by swiping starts there
   await single.swipeLeft();
   await expect(single.tabs).toHaveCount(3);
   // No home folder is set: the home is the roots overview.
-  await single.expectTabNames(["Roots", "src", "Roots"]);
-  await single.expectFolder("Roots");
+  await single.expectTabNames(["Locations", "src", "Locations"]);
+  await single.expectFolder("Locations");
 });
 
 test("a page let go halfway glides on to the next tab instead of jumping", async ({ page }) => {

@@ -36,7 +36,19 @@ function props(
   return {
     workspace: workspace(shown),
     view: { status: "ready", error: undefined, rows: [], total: 0, fetching: false, narrowed: null },
-    roots: [],
+    // With no root at all the overview says that nothing is mounted instead of listing.
+    roots: [
+      {
+        path: { rootId: "work", segments: [] },
+        label: "work",
+        capabilities: {
+          writable: true,
+          caseSensitive: true,
+          supportsSymlinks: true,
+          supportsPosixPermissions: true,
+        },
+      },
+    ],
     formats: { dateFormat: "iso", sizeFormat: "binary" },
     collator: new Intl.Collator("en"),
     narrowing: () => null,
@@ -49,6 +61,7 @@ function props(
       onFocus: ignore,
       onPageSize: ignore,
       onDownloadCurrent: ignore,
+      onShowRoots: ignore,
     },
     onNavigate: ignore,
     onSubmitPath: ignore,

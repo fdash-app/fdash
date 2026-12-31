@@ -62,7 +62,7 @@ export function DetachedShell(props: DetachedShellProps) {
   const { t, workspace, tab, data, status, picker, desk, outcomes, jobs, corner } = state;
   const { attach, stay, setQuestions, lists, noPanels, everyKey } = state;
   const { post } = status;
-  const { settings, roots } = data;
+  const { settings, roots, locations } = data;
   const plugins = usePluginList().data;
   const installed = plugins ?? NO_PLUGINS;
   const viewer = useDetachedViewer({
@@ -213,7 +213,7 @@ export function DetachedShell(props: DetachedShellProps) {
               <FolderPicker
                 request={picker.request}
                 openTabs={[]}
-                roots={roots}
+                locations={locations}
                 groups={[]}
                 onChoose={picker.finish}
                 onCancel={() => picker.finish(null)}

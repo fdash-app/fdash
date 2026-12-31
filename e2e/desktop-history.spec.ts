@@ -17,11 +17,11 @@ test("switching panels adds no entry; Back returns each panel to its folder and 
   await app.left.click("a.txt");
   await app.history.expectAddress("/?path=/work/src");
   await app.history.back();
-  await app.right.expectFolder("Roots");
+  await app.right.expectFolder("Locations");
   await app.left.expectFolder("src");
   await app.history.expectAddress("/");
   await app.history.back();
-  await app.left.expectFolder("Roots");
+  await app.left.expectFolder("Locations");
   await app.history.forward();
   await app.left.expectFolder("src");
   await app.history.expectAddress("/?path=/work/src");
@@ -55,7 +55,7 @@ test("Back closes an open dialog before it changes folders", async ({ page }) =>
   await expect(app.settings.dialog).toBeHidden();
   await app.left.expectFolder("src");
   await app.history.back();
-  await app.left.expectFolder("Roots");
+  await app.left.expectFolder("Locations");
 });
 
 test("an address that is loading still opens when a dialog closes meanwhile", async ({ page }) => {

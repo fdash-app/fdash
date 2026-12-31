@@ -122,6 +122,7 @@ export { LongList, type LongListProps } from "./long-list.tsx";
 export { MarkedText, type TextRange } from "./marked-text.tsx";
 export { Menu, type MenuAnchor, type MenuItem, type MenuProps, pointAnchor } from "./menu.tsx";
 export { MENU_BOUNDARY_MARK } from "./menu-boundary.tsx";
+export { MenuButton, type MenuButtonProps } from "./menu-button.tsx";
 export { Modal, type ModalProps } from "./modal.tsx";
 export { Notice, type NoticeProps, noticeRole } from "./notice.tsx";
 export { PathBar, type PathBarProps, type PathCrumb } from "./path-bar.tsx";

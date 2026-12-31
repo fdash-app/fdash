@@ -62,7 +62,7 @@ export function useShell(inputs: ShellInputs) {
   // `undefined` until the shell was measured (before the first paint): no composition is shown.
   const { layout } = shape;
   const data = useShellData(platform);
-  const { settingsQuery, settings, save, roots, jobs, jobActions } = data;
+  const { settingsQuery, settings, save, roots, locations, jobs, jobActions } = data;
   useOldDeviceSettings(deviceState, save);
   useDocumentTitle(platform, workspace, roots);
   const collator = useMemo(() => nameCollator(i18n.language), [i18n.language]);
@@ -150,6 +150,7 @@ export function useShell(inputs: ShellInputs) {
     pageSizes,
     run,
     downloadFile: shell.downloadFile,
+    showRoots: (panel) => panels.handlers(panel).onNavigate(null),
     mouse: mouseSettings(settings),
     menus,
   });
@@ -184,6 +185,7 @@ export function useShell(inputs: ShellInputs) {
     settingsQuery,
     settings,
     roots,
+    locations,
     jobs,
     collator,
     signals,

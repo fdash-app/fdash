@@ -1,6 +1,12 @@
 import { formatSegmentDisplay, type VfsPathDto } from "@fdash-app/contracts";
 import { Button, ChoiceList, FieldGroup, FormError, Modal } from "@fdash-app/ui-kit";
-import { type AppRoot, leadsToFolder, offeredRoots, parentOf, sameLocation } from "@fdash-app/web-core";
+import {
+  type AppLocation,
+  leadsToFolder,
+  offeredLocations,
+  parentOf,
+  sameLocation,
+} from "@fdash-app/web-core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,7 +21,7 @@ export interface FolderPickerProps {
   readonly request: FolderPickerRequest;
   /** Folders of the open tabs, listed first. */
   readonly openTabs: readonly VfsPathDto[];
-  readonly roots: readonly AppRoot[];
+  readonly locations: readonly AppLocation[];
   /** Groups of folders feature modules offer (the bookmarks), after the roots. */
   readonly groups: readonly FolderGroup[];
   readonly onChoose: (path: VfsPathDto) => void;
@@ -104,10 +110,10 @@ function Start(props: FolderPickerProps & { readonly onOpen: (path: VfsPathDto) 
       />
       <FolderButtons
         label={t("picker.roots")}
-        folders={offeredRoots(props.roots).map((root) => ({
-          path: root.path,
-          name: root.label,
-          secondary: root.volumeName,
+        folders={offeredLocations(props.locations).map((location) => ({
+          path: location.path,
+          name: location.label,
+          secondary: location.volumeName,
         }))}
         onOpen={props.onOpen}
       />

@@ -19,14 +19,14 @@ async function twoTabs(app: FdashApp): Promise<void> {
   await app.single.newTab();
   await app.single.goTo("/media/Music");
   await app.single.expectFolder("Music");
-  await app.single.expectTabNames(["Movies", "Music", "Roots"]);
+  await app.single.expectTabNames(["Movies", "Music", "Locations"]);
 }
 
 test("a long-press and a move drags a tab along the strip and reorders it", async ({ page }) => {
   const app = new FdashApp(page);
   await twoTabs(app);
   await app.tabMoves.touchDrag(app.single.touch, app.single.tab("Music"), app.single.tab("Movies"), "start");
-  await app.single.expectTabNames(["Music", "Movies", "Roots"]);
+  await app.single.expectTabNames(["Music", "Movies", "Locations"]);
   await expect(app.single.activeTab).toHaveAccessibleName("Music");
   await app.single.expectFolder("Music");
   await app.menus.expectClosed("Tab Music");
@@ -35,8 +35,13 @@ test("a long-press and a move drags a tab along the strip and reorders it", asyn
 test("a tab dragged past the separator moves to the other panel; the pager follows", async ({ page }) => {
   const app = new FdashApp(page);
   await twoTabs(app);
-  await app.tabMoves.touchDrag(app.single.touch, app.single.tab("Movies"), app.single.tab("Roots"), "end");
-  await app.single.expectTabNames(["Music", "Roots", "Movies"]);
+  await app.tabMoves.touchDrag(
+    app.single.touch,
+    app.single.tab("Movies"),
+    app.single.tab("Locations"),
+    "end",
+  );
+  await app.single.expectTabNames(["Music", "Locations", "Movies"]);
   await expect(app.single.activeTab).toHaveAccessibleName("Movies");
   await app.single.expectFolder("Movies");
 });
@@ -47,7 +52,7 @@ test("a tab dropped with a finger past the last tab goes to the strip's end", as
   const moves = app.tabMoves;
   const past = await moves.pastStrip(app.single.strip, await moves.windowWidth());
   await moves.touchDrag(app.single.touch, app.single.tab("Movies"), past);
-  await app.single.expectTabNames(["Music", "Roots", "Movies"]);
+  await app.single.expectTabNames(["Music", "Locations", "Movies"]);
   await expect(app.single.activeTab).toHaveAccessibleName("Movies");
   await app.single.expectFolder("Movies");
 });
@@ -60,17 +65,17 @@ test("a long-press on the shown tab's close button opens its menu or drags the t
   await app.single.touch.longPress(app.single.closeTabButton("Music"));
   await app.menus.expectOpen("Tab Music");
   await app.menus.close("Tab Music");
-  await app.single.expectTabNames(["Movies", "Music", "Roots"]);
+  await app.single.expectTabNames(["Movies", "Music", "Locations"]);
   await app.tabMoves.touchDrag(
     app.single.touch,
     app.single.closeTabButton("Music"),
     app.single.tab("Movies"),
     "start",
   );
-  await app.single.expectTabNames(["Music", "Movies", "Roots"]);
+  await app.single.expectTabNames(["Music", "Movies", "Locations"]);
   await expect(app.single.activeTab).toHaveAccessibleName("Music");
   await app.single.closeTabButton("Music").tap();
-  await app.single.expectTabNames(["Movies", "Roots"]);
+  await app.single.expectTabNames(["Movies", "Locations"]);
 });
 
 test("a long-press without moving still opens the tab menu, which moves the tab", async ({ page }) => {
@@ -78,15 +83,15 @@ test("a long-press without moving still opens the tab menu, which moves the tab"
   await twoTabs(app);
   await app.single.longPressTab("Movies");
   await app.menus.chooseIn("Tab Movies", "Move tab", "Right", "tap");
-  await app.single.expectTabNames(["Music", "Movies", "Roots"]);
+  await app.single.expectTabNames(["Music", "Movies", "Locations"]);
   await app.single.longPressTab("Movies");
   await app.menus.chooseIn("Tab Movies", "Move tab", "To other panel", "tap");
-  await app.single.expectTabNames(["Music", "Roots", "Movies"]);
+  await app.single.expectTabNames(["Music", "Locations", "Movies"]);
   await expect(app.single.activeTab).toHaveAccessibleName("Movies");
   await app.single.expectFolder("Movies");
   await app.single.longPressTab("Movies");
   await app.menus.chooseIn("Tab Movies", "Move tab", "Left", "tap");
-  await app.single.expectTabNames(["Music", "Movies", "Roots"]);
+  await app.single.expectTabNames(["Music", "Movies", "Locations"]);
 });
 
 test("more tabs than fit: the shown tab stays in view and All tabs shows a hidden one", async ({ page }) => {
@@ -113,7 +118,7 @@ test("more tabs than fit: the shown tab stays in view and All tabs shows a hidde
   await app.single.tapTab("t8");
   await moves.expectInView(app.single.tab("t8"), app.single.strip);
   await moves.touchDragToStripEnd(app.single.touch, app.single.tab("t8"), app.single.strip, "start", 2500);
-  await app.single.expectTabNames(["t8", ...names.slice(0, 7), "Roots"]);
+  await app.single.expectTabNames(["t8", ...names.slice(0, 7), "Locations"]);
 });
 
 test("a tab opened after the last one shows with the New tab button after it", async ({ page }) => {
@@ -122,7 +127,7 @@ test("a tab opened after the last one shows with the New tab button after it", a
   // The strip's last tab is the second panel's; new tabs open after it.
   await app.single.goTo("/work/dst");
   await app.single.expectFolder("dst");
-  await app.single.tapTab("Roots");
+  await app.single.tapTab("Locations");
   await app.single.goTo("/work/src");
   await app.single.expectFolder("src");
   const moves = app.tabMoves;

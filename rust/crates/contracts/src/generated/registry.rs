@@ -3,7 +3,7 @@
 
 use crate::schema::Schema;
 use crate::user_data::UserDataDefinition;
-use super::{bookmarks, folder_download, roots_manager, tab_sets};
+use super::{bookmarks, folder_download, locations, tab_sets};
 
 /// The settings of modules by their key, with what each may be.
 pub static MODULE_SETTINGS: &[(&str, &Schema)] = &[
@@ -14,7 +14,7 @@ pub static USER_DATA_DEFINITIONS: &[&UserDataDefinition] = &[
     &bookmarks::BOOKMARKS_DATA,
     &tab_sets::TAB_SETS_DATA,
     &folder_download::FOLDER_DOWNLOAD_DATA,
-    &roots_manager::ROOT_CHOICES_DATA,
+    &locations::LOCATIONS_DATA,
 ];
 
 /// JSON text.

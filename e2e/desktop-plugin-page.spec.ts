@@ -42,7 +42,7 @@ test("a command opens the page in the other panel with the marked files, and Esc
   await board.close();
   await board.expectHidden();
   await expect(app.right.tab("Board")).toHaveCount(0);
-  await app.right.expectFolder("Roots");
+  await app.right.expectFolder("Locations");
 });
 
 test("Tab past the page's last control goes to its header, from where the keys of fdash work", async ({
@@ -54,9 +54,9 @@ test("Tab past the page's last control goes to its header, from where the keys o
   await board.expectFocused();
   await new KeyboardAccess(page).tabTo(board.heading, 10);
   await app.press("Alt+F10");
-  await app.right.expectTabFocused("Roots");
+  await app.right.expectTabFocused("Locations");
   await app.press("ArrowLeft", "ArrowRight");
-  await app.right.expectTabFocused("Roots");
+  await app.right.expectTabFocused("Locations");
   await app.press("Escape");
   await board.expectFocused();
   await new KeyboardAccess(page).tabTo(board.heading, 10);
@@ -78,7 +78,7 @@ test("a page whose plugin is switched off says so and closes with its tab", asyn
   await board.expectHeaderButtons([]);
   await board.close();
   await board.expectHidden();
-  await app.right.expectFolder("Roots");
+  await app.right.expectFolder("Locations");
 });
 
 test("Tab is the page's, and Alt+F10 leads out of it to the panel's buttons", async ({ page }) => {
@@ -88,7 +88,7 @@ test("Tab is the page's, and Alt+F10 leads out of it to the panel's buttons", as
   await board.expectFocused();
   await new KeyboardAccess(page).tabTo(board.button("Save"), 3);
   await app.press("Alt+F10");
-  await app.right.expectTabFocused("Roots");
+  await app.right.expectTabFocused("Locations");
   await app.press("Escape");
   await board.expectFocused();
 });

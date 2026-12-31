@@ -1,7 +1,7 @@
 import type { PluginDto } from "@fdash-app/contracts";
 import type { TextRange } from "@fdash-app/ui-kit";
 import {
-  type AppRoot,
+  type AppLocation,
   type PluginRows,
   pluginActions,
   pluginRows,
@@ -45,7 +45,7 @@ export interface SettingsSearchSources {
   readonly plugins: readonly PluginDto[];
   readonly examples: Readonly<Record<string, string>>;
   readonly modulePages: readonly SettingsModulePage[];
-  readonly roots: readonly AppRoot[];
+  readonly locations: readonly AppLocation[];
 }
 
 /** What the user searches for in the settings, their categories, the commands and the plugins; `null` while the field is empty. */
@@ -117,10 +117,10 @@ function appEntries(
   ];
 }
 
-function moduleEntries({ modulePages, roots }: SettingsSearchSources): SettingsSearchEntry[] {
+function moduleEntries({ modulePages, locations }: SettingsSearchSources): SettingsSearchEntry[] {
   return modulePages.flatMap(({ id: category, title, hint, subtitle, items }) => [
     { id: `${PAGE}${category}`, category, label: title, texts: [hint, subtitle] },
-    ...(items?.(roots) ?? []).map(({ id, label }) => ({
+    ...(items?.(locations) ?? []).map(({ id, label }) => ({
       ...{ id: `${ITEM}${category}/${id}`, category, label },
       texts: [],
     })),

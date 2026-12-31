@@ -3,6 +3,7 @@
 export { type AllTabsEntry, allTabsEntries } from "./all-tabs.ts";
 export { type Crumb, crumbsOf, pathLabel } from "./crumbs.ts";
 export { addressOf, PATH_PARAM } from "./folder-address.ts";
+export { isRootGone } from "./gone-root.ts";
 export {
   type AddressResolution,
   type BackEntries,

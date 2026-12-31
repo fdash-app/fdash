@@ -41,14 +41,14 @@ test("a viewer moves to a new window with its place in the file, and back", asyn
   await window.viewers.expectOpen(LARGE, TEXT_VIEWER);
   await window.viewers.expectFillsWindow(LARGE);
   await expect(window.page).toHaveTitle(`${LARGE} - fdash`);
-  await app.tabMoves.expectNames(app.right.tabs, ["Roots"]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Locations"]);
   await app.viewers.expectClosed(LARGE);
   await new ViewerPlace(window.page).expectAt(left);
 
   await window.attachBack(LARGE);
   await window.expectClosed();
   // Back in the panel it left, which is not the one of its list.
-  await app.tabMoves.expectNames(app.right.tabs, ["Roots", LARGE]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Locations", LARGE]);
   await app.tabMoves.expectNames(app.left.tabs, ["texts"]);
   await app.viewers.expectOpen(LARGE, TEXT_VIEWER);
   await place.expectAt(left);
@@ -78,10 +78,10 @@ test("Escape closes the window and its tab; F3 does nothing there", async ({ pag
   await window.viewers.expectOpen(HELLO, TEXT_VIEWER);
   await window.closeWithEscape(HELLO);
   await new ViewerPlace(page).expectNoneDetached();
-  await app.tabMoves.expectNames(app.right.tabs, ["Roots"]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Locations"]);
   await app.history.reload();
   await app.left.expectFolder("texts");
-  await app.tabMoves.expectNames(app.right.tabs, ["Roots"]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Locations"]);
 });
 
 test("a window that is loaded again shows its tab again", async ({ page }) => {
@@ -91,7 +91,7 @@ test("a window that is loaded again shows its tab again", async ({ page }) => {
   await window.viewers.expectOpen(HELLO, TEXT_VIEWER);
   await window.page.reload();
   await window.viewers.expectOpen(HELLO, TEXT_VIEWER);
-  await app.tabMoves.expectNames(app.right.tabs, ["Roots"]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Locations"]);
 });
 
 test("F5 is the browser's in the window, F3 is not", async ({ page }) => {
@@ -114,10 +114,10 @@ test("the tab is back when the app's window is loaded again, and its window is c
   await view(app, HELLO);
   const window = await DetachedWindow.open(app, page, HELLO);
   await window.viewers.expectOpen(HELLO, TEXT_VIEWER);
-  await app.tabMoves.expectNames(app.right.tabs, ["Roots"]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Locations"]);
   await app.history.reload();
   await window.expectClosed();
-  await app.tabMoves.expectNames(app.right.tabs, ["Roots", HELLO]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Locations", HELLO]);
 });
 
 test("the tab stays and says why when the browser opens no window", async ({ page }) => {
@@ -127,7 +127,7 @@ test("the tab stays and says why when the browser opens no window", async ({ pag
   await DetachedWindow.ask(app, HELLO);
   await expect(app.messages.region).toContainText("The browser blocked the new window");
   await app.viewers.expectOpen(HELLO, TEXT_VIEWER);
-  await app.tabMoves.expectNames(app.right.tabs, ["Roots", HELLO]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Locations", HELLO]);
 });
 
 test("the menu of a folder's tab does not offer a window", async ({ page }) => {

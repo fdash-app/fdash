@@ -21,7 +21,7 @@ export class FolderPicker {
     await expect(this.named(title)).toBeHidden();
   }
 
-  /** Opens a starting point: a folder of a group ("Open tabs", "Roots", "Bookmarks", "Tab set Work"). */
+  /** Opens a starting point: a folder of a group ("Open tabs", "Locations", "Bookmarks", "Tab set Work"). */
   async open(title: string, group: string, name: string): Promise<void> {
     await this.named(title)
       .getByRole("group", { name: group })

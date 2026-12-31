@@ -1,6 +1,7 @@
 import type { UserSettingsDto, VfsPathDto } from "@fdash-app/contracts";
 import type { JobCardItem, JobsSection } from "@fdash-app/ui-kit";
 import type {
+  AppLocation,
   AppRoot,
   CommandRegistry,
   DeviceState,
@@ -106,6 +107,8 @@ interface WorkspaceModel {
   readonly workspace: WorkspaceState;
   readonly views: readonly [PanelView, PanelView];
   readonly roots: readonly AppRoot[];
+  /** What the places view offers. */
+  readonly locations: readonly AppLocation[];
   readonly settings: UserSettingsDto;
   /** What this device remembers of its windows (the dual layout's panel split). */
   readonly deviceState: DeviceState;

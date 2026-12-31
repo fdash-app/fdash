@@ -105,16 +105,16 @@ test("Alt+F10 goes to the panel's buttons: arrows walk them, Enter presses, Esca
   await app.press("Alt+F10");
   await app.left.expectTabFocused("src");
   // Past the strip's own buttons the path row follows.
-  await keys.tabTo(app.left.crumb("Roots"), 12, "ArrowRight");
+  await keys.tabTo(app.left.crumb("Locations"), 12, "ArrowRight");
   await app.press("Escape");
   await app.left.expectFocused();
   await app.press("Alt+F10");
-  await keys.tabTo(app.left.crumb("Roots"), 12, "ArrowRight");
+  await keys.tabTo(app.left.crumb("Locations"), 12, "ArrowRight");
   await app.press("Enter");
-  await app.left.expectFolder("Roots");
+  await app.left.expectFolder("Locations");
   await app.left.list.focus();
   await app.press("Alt+F10");
-  await app.left.expectTabFocused("Roots");
+  await app.left.expectTabFocused("Locations");
   await app.press("Shift+Tab");
   await app.right.expectFocused();
 });

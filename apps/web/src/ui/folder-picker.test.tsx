@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import type { EntryDto, RootDto, VfsPathDto } from "@fdash-app/contracts";
-import type { CoreClient } from "@fdash-app/web-core";
+import { type CoreClient, rootsView } from "@fdash-app/web-core";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { answerListing, listingItems } from "../test-support/listing.ts";
@@ -48,7 +48,7 @@ function open(overrides: Partial<FolderPickerProps> = {}) {
         { rootId: "work", segments: ["src"] },
         { rootId: "work", segments: ["src"] },
       ]}
-      roots={roots}
+      locations={rootsView(roots).locations}
       groups={[
         {
           id: "places",
@@ -74,7 +74,7 @@ describe("FolderPicker", () => {
   it("starts with open tabs (once each), roots and the groups modules offer", () => {
     const { dialog } = open();
     expect(group(dialog, "Open tabs")).toEqual(["/work/src"]);
-    expect(group(dialog, "Roots")).toEqual(["work", "archive"]);
+    expect(group(dialog, "Locations")).toEqual(["work", "archive"]);
     expect(group(dialog, "Places")).toEqual(["Drop zone"]);
     expect(within(dialog).queryByRole("button", { name: "Choose this folder" })).toBeNull();
   });

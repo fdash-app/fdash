@@ -43,7 +43,7 @@ test("Tab sets › Open opens a set as a sheet, keeps the locked tab, undoes, an
   await app.single.expectFolder("dst");
   await app.single.longPressTab("dst");
   await app.menus.choose("Tab dst", "Lock tab");
-  await app.single.expectTabNames(["dst, locked", "Roots"]);
+  await app.single.expectTabNames(["dst, locked", "Locations"]);
 
   const sets = new TabSetsMenu(page, (target) => app.single.touch.tap(target));
   await app.single.longPressTab("dst, locked");
@@ -52,22 +52,22 @@ test("Tab sets › Open opens a set as a sheet, keeps the locked tab, undoes, an
   await sets.expectSheet();
   await sets.expectItems(["Phone", "Add Phone to tabs"]);
   await sets.open("Phone");
-  await app.single.expectTabNames(["dst, locked", "src", "Roots"]);
+  await app.single.expectTabNames(["dst, locked", "src", "Locations"]);
   await expect(app.notice).toContainText("Tab set “Phone” opened.");
   await app.single.touch.tap(app.messages.action("Undo"));
-  await app.single.expectTabNames(["dst, locked", "Roots"]);
+  await app.single.expectTabNames(["dst, locked", "Locations"]);
   await expect(app.notice).toHaveText("Tabs restored.");
 
   // The + adds the set's tabs; a second time from the places drawer nothing is left to add.
   await app.single.longPressTab("dst, locked");
   await app.menus.chooseIn("Tab dst", "Tab sets", "Open…", "tap");
   await sets.add("Phone");
-  await app.single.expectTabNames(["dst, locked", "src", "Roots"]);
+  await app.single.expectTabNames(["dst, locked", "src", "Locations"]);
   await expect(app.notice).toHaveText("1 tab of “Phone” added.");
   await app.single.swipeRight();
   const places = await app.expectPlaces();
   await places.expectGroup("Saved tab sets", ["Phone"]);
   await addFromPlaces(places, "Phone");
   await expect(app.notice).toHaveText("The folders of “Phone” are open already.");
-  await app.single.expectTabNames(["dst, locked", "src", "Roots"]);
+  await app.single.expectTabNames(["dst, locked", "src", "Locations"]);
 });

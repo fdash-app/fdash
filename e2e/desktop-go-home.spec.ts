@@ -20,7 +20,7 @@ test("Go home opens the roots until a home is set, then the home from either pat
   await app.left.goTo("/work/src");
   await app.left.expectFolder("src");
   await left.press();
-  await app.left.expectFolder("Roots");
+  await app.left.expectFolder("Locations");
 
   await app.left.goTo("/work/src");
   await app.left.expectFolder("src");
@@ -39,13 +39,13 @@ test("Go home opens the roots until a home is set, then the home from either pat
   await expect(app.right.tabs).toHaveText(["Movies"]);
   // The roots overview may be home too: Set as home there makes Go home open it again.
   await app.left.goTo("/");
-  await app.left.expectFolder("Roots");
-  await app.left.openTabMenu("Roots");
-  await app.menus.choose("Tab Roots", "Set as home");
+  await app.left.expectFolder("Locations");
+  await app.left.openTabMenu("Locations");
+  await app.menus.choose("Tab Locations", "Set as home");
   await app.left.goTo("/media/Music");
   await app.left.expectFolder("Music");
   await left.press();
-  await app.left.expectFolder("Roots");
+  await app.left.expectFolder("Locations");
 });
 
 test("a home just set is home at once, while the core has not answered yet", async ({ page }) => {
@@ -73,5 +73,5 @@ test("a home that could not be saved is not home, and the app says so", async ({
   await app.menus.choose("Tab src", "Set as home");
   await expect(app.notice).toContainText("The settings could not be saved");
   await panelGoHome(app.left).press();
-  await app.left.expectFolder("Roots");
+  await app.left.expectFolder("Locations");
 });

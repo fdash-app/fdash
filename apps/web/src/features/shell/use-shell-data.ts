@@ -18,6 +18,7 @@ import { useShowTheme } from "../settings/use-show-theme.ts";
  * the window reloads the folders shown.
  */
 export function useShellData(platform: Platform) {
+  const { data: roots, locations } = useRoots();
   useReloadOnReturn(platform);
   const settingsQuery = useSettings();
   const settings: UserSettingsDto = settingsQuery.data?.settings ?? DEFAULT_SETTINGS;
@@ -28,7 +29,9 @@ export function useShellData(platform: Platform) {
     settings,
     save: useSaveSettings(),
     saving: useSavingSettings(),
-    roots: useRoots().data ?? [],
+    roots: roots ?? [],
+    /** What is offered to go to (`useRoots`). */
+    locations,
     connected: useCoreEvents(),
     /** The jobs the user sees. */
     jobs: useMemo(() => listedJobs(jobs), [jobs]),

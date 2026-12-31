@@ -4,6 +4,7 @@ import type { FolderData, Row } from "@fdash-app/web-core";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { type ReactNode, useEffect, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { CoreCallError } from "../features/core-call.ts";
 import {
   type RowDecorations,
   RowDecorationsProvider,
@@ -114,6 +115,7 @@ function largeList() {
         onFocus={nothing}
         onPageSize={nothing}
         onDownloadCurrent={nothing}
+        onShowRoots={nothing}
       />
     </RowDecorationsProvider>
   );
@@ -214,9 +216,39 @@ it("says in the overview that nothing is mounted, and what to do", () => {
       onFocus={nothing}
       onPageSize={nothing}
       onDownloadCurrent={nothing}
+      onShowRoots={nothing}
     />,
   );
   expect(screen.getByRole("status").textContent).toMatch(
     /Nothing is mounted\..*In Docker, mount your folders/,
   );
+});
+
+it("says that the storage of a folder is gone, and leads to the locations", () => {
+  let asked = 0;
+  const error = new CoreCallError({ kind: "api", code: "NOT_FOUND", message: "" });
+  renderWithApp(
+    <TabList
+      tabId="t"
+      folder={FOLDER}
+      view={{ ...VIEW, status: "error", error, rows: [] }}
+      roots={[]}
+      formats={{ dateFormat: "iso", sizeFormat: "binary" }}
+      active
+      focusToken={0}
+      variant="details"
+      onRowClick={nothing}
+      onRowOpen={nothing}
+      onSort={nothing}
+      onFocus={nothing}
+      onPageSize={nothing}
+      onDownloadCurrent={nothing}
+      onShowRoots={() => {
+        asked += 1;
+      }}
+    />,
+  );
+  expect(screen.getByRole("alert").textContent).toContain("The disk or folder of this location is not there");
+  fireEvent.click(screen.getByRole("button", { name: "Show all locations" }));
+  expect(asked).toBe(1);
 });

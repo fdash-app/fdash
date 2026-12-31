@@ -51,7 +51,7 @@ async function view(app: FdashApp, file: string, viewer: string): Promise<void> 
 /** The viewer is the last tab of the other panel; the list it came from is alone in its own. */
 async function expectBeside(app: FdashApp, file: string, folder = "texts"): Promise<void> {
   await app.tabMoves.expectNames(app.left.tabs, [folder]);
-  await app.tabMoves.expectNames(app.right.tabs, ["Roots", file]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Locations", file]);
 }
 
 test("F3 goes back to the list and leaves the viewer open; F3 on the file shows the same page", async ({
@@ -118,7 +118,7 @@ test("a viewer and the tab it covers outlast a visit to the single layout", asyn
   await expectBeside(app, HELLO);
   await app.left.expectFolder("texts");
   await app.viewers.close(HELLO);
-  await app.tabMoves.expectNames(app.right.tabs, ["Roots"]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Locations"]);
   await app.left.expectFocused();
 });
 
@@ -211,7 +211,7 @@ test("a viewer moved to the other panel keeps its page", async ({ page }) => {
   await app.viewers.markPage();
   await app.tabMoves.drag(app.right.tab(RED), app.left.tab("media"), { side: "start" });
   await app.tabMoves.expectNames(app.left.tabs, [RED, "media"]);
-  await app.tabMoves.expectNames(app.right.tabs, ["Roots"]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Locations"]);
   await app.viewers.expectOpen(RED, IMAGE_VIEWER);
   await app.viewers.expectSamePage();
 });
@@ -381,13 +381,13 @@ test("Alt+F10 goes to the buttons of a viewer's panel, which the arrows walk", a
   await openTexts(app);
   await view(app, HELLO, TEXT_VIEWER);
   await app.viewers.pressInPage(HELLO, TEXT_VIEWER, "Alt+F10");
-  await app.right.expectTabFocused("Roots");
+  await app.right.expectTabFocused("Locations");
   await app.press("ArrowLeft");
   await app.viewers.expectHeaderEndFocused(HELLO);
   await app.press("Escape");
   await app.viewers.expectPageFocused(HELLO, TEXT_VIEWER);
   await app.viewers.pressInPage(HELLO, TEXT_VIEWER, "Alt+F10");
-  await app.right.expectTabFocused("Roots");
+  await app.right.expectTabFocused("Locations");
   await app.press("Tab");
   await app.left.expectFocused();
 });
@@ -400,7 +400,7 @@ test("the walk through the buttons goes on after a dialog or a menu that one of 
   await view(app, LOG, LOG_VIEWER);
   // This test viewer hands no keys back, so from its header.
   await app.viewers.pressInHeader(LOG, "Alt+F10");
-  await app.right.expectTabFocused("Roots");
+  await app.right.expectTabFocused("Locations");
   await app.press("ArrowRight");
   await app.right.expectTabFocused(LOG);
   await app.press("Shift+F10");
@@ -464,7 +464,7 @@ test("a text that is shown goes on, however many others are read in the other pa
     await app.viewers.pressInPage(name, TEXT_VIEWER, "F3");
   }
   // From the list on the right it opens on the left, where it stays in view.
-  await app.right.tab("Roots").click();
+  await app.right.tab("Locations").click();
   await app.right.goTo("/work/texts");
   await app.right.cursorTo(HELLO);
   await app.right.list.press("F3");

@@ -13,7 +13,7 @@ test("a tap on the parent row opens the parent, and from a root the roots overvi
   await app.single.tapRow(PARENT_ROW);
   await app.single.expectFolder("work");
   await app.single.tapRowIcon(PARENT_ROW);
-  await app.single.expectFolder("Roots");
+  await app.single.expectFolder("Locations");
   await expect(app.single.parentRow).toHaveCount(0);
 });
 

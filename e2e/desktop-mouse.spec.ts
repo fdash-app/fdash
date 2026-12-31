@@ -155,7 +155,7 @@ test("a middle click on a tab closes it; the last one gives way to a new tab on 
   await app.left.expectFolder("src");
   await app.mouse.middleClick(app.left.activeTab);
   await expect(app.left.tabs).toHaveCount(1);
-  await app.left.expectFolder("Roots");
+  await app.left.expectFolder("Locations");
 });
 
 test("switching tabs moves no tab although the active title is bold", async ({ page }) => {
@@ -230,16 +230,16 @@ test("a long path scrolls sideways with the wheel and by dragging, and a drag op
   await app.left.goTo(DEEP_PATH);
   await app.left.expectFolder("fifth-level-folder");
   await app.left.expectCrumbShown("fifth-level-folder", true);
-  await app.left.expectCrumbShown("Roots", false);
+  await app.left.expectCrumbShown("Locations", false);
   await app.mouse.wheelOver(app.left.crumbs, -2000);
-  await app.left.expectCrumbShown("Roots", true);
+  await app.left.expectCrumbShown("Locations", true);
   await app.mouse.dragWithin(app.left.crumbs, 0.9, 0.1);
   await app.left.expectCrumbShown("fifth-level-folder", true);
   await app.left.expectFolder("fifth-level-folder");
 });
 
 const TRAIL = [
-  "Roots",
+  "Locations",
   "work",
   "a-rather-long-folder-name-for-the-breadcrumbs",
   "second-level",
@@ -267,7 +267,7 @@ test("going up by the path row keeps the deeper folders there until another fold
   await app.left.expectTrail(TRAIL, "work");
   // A folder off the trail starts a new one.
   await app.left.goTo("/work/src");
-  await app.left.expectTrail(["Roots", "work", "src"], "src");
+  await app.left.expectTrail(["Locations", "work", "src"], "src");
   // The root's `/` joins the first folder like the separators after it.
   await app.left.expectRootCrumbJoins("work");
 });
@@ -283,7 +283,7 @@ test("the rows of the desktop list show the icons of folders and files", async (
 test("a tab keeps its height between the roots overview's icon and a folder's name", async ({ page }) => {
   const app = new FdashApp(page);
   await app.open();
-  await app.left.expectFolder("Roots");
+  await app.left.expectFolder("Locations");
   const withIcon = await app.left.activeTabHeight();
   await app.left.goTo("/media");
   await app.left.expectFolder("media");

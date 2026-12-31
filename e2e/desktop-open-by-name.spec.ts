@@ -146,7 +146,7 @@ test("a user who went back to the list stays there when the file is open in anot
   await app.left.click("photo.txt");
   await app.left.expectFocused();
   await probe.release();
-  await app.tabMoves.expectNames(app.right.tabs, ["Roots", "photo.txt"]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Locations", "photo.txt"]);
   await app.left.expectFocused();
 });
 

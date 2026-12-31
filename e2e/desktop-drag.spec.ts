@@ -193,7 +193,7 @@ test("refuses files dropped on the roots overview, on a root row too", async ({ 
   const app = new FdashApp(page);
   await openWork(app);
   await app.right.goTo("/");
-  await app.right.expectFolder("Roots");
+  await app.right.expectFolder("Locations");
   await app.left.dropFiles(app.right.list, [{ name: "lost.txt", content: "lost" }]);
   // A root's row in the overview is refused too, though the root itself is writable (brief 11.5).
   await app.left.dropFiles(app.right.row("work"), [{ name: "on-root.txt", content: "lost" }], () =>

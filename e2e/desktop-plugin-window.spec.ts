@@ -73,7 +73,7 @@ test("a described screen moves with its changes, its cursor and a refused text, 
     await expect(library.details("Track 2")).toBeVisible();
   });
   await expect(window.page).toHaveTitle("Library - fdash");
-  await app.tabMoves.expectNames(app.right.tabs, ["Roots"]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Locations"]);
   await inWindow.expectText("1 changed, 1 ticked");
   await expect(inWindow.row(TRACKS, "Track 0")).toContainText("Somebody");
   await inWindow.expectProblem(TRACKS, "Not this one.");
@@ -84,7 +84,7 @@ test("a described screen moves with its changes, its cursor and a refused text, 
 
   await window.attachBack("Library");
   await window.expectClosed();
-  await app.tabMoves.expectNames(app.right.tabs, ["Roots", "Library"]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Locations", "Library"]);
   await expect(screen.details("Track 3")).toBeVisible();
   await screen.expectText("1 changed, 1 ticked");
   await screen.expectProblem(TRACKS, "Not this one.");
@@ -194,10 +194,10 @@ test("closing the window closes the tab", async ({ page }) => {
   const { window } = await moved(app, page, "Backup");
   await window.close();
   await new ViewerPlace(page).expectNoneDetached();
-  await app.tabMoves.expectNames(app.right.tabs, ["Roots"]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Locations"]);
   await app.history.reload();
   await app.left.expectFolder("screens");
-  await app.tabMoves.expectNames(app.right.tabs, ["Roots"]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Locations"]);
 });
 
 test("the tab is back with what it saved when the app's window is loaded again", async ({ page }) => {
@@ -207,7 +207,7 @@ test("the tab is back with what it saved when the app's window is loaded again",
   await screen.expectSaved("kept.screens");
   await app.history.reload();
   await window.expectClosed();
-  await app.tabMoves.expectNames(app.right.tabs, ["Roots", "Backup"]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Locations", "Backup"]);
   await app.right.tab("Backup").click();
   await expect(screen.field("Name of the copy")).toHaveValue("kept.screens");
 });
@@ -219,7 +219,7 @@ test("a window that is loaded again opens its screen again", async ({ page }) =>
   await screen.expectSaved("kept.screens");
   await window.page.reload();
   await expect(inWindow.field("Name of the copy")).toHaveValue("kept.screens");
-  await app.tabMoves.expectNames(app.right.tabs, ["Roots"]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Locations"]);
 });
 
 test("a plugin's own page has its state, its forms and its plans in the window, and goes back", async ({

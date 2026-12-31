@@ -187,8 +187,8 @@ export abstract class FileRows {
     expect(await secondary.evaluate(computed, "color")).not.toBe(colour);
   }
 
-  /** Waits until the list shows `folder` ("Roots" for the roots overview); it is named after it. */
+  /** Waits until the list shows `folder` ("Locations" for the roots overview); it is named after it. */
   async expectFolder(folder: string): Promise<void> {
-    await expect(this.list).toHaveAccessibleName(folder === "Roots" ? "Roots" : `Files in ${folder}`);
+    await expect(this.list).toHaveAccessibleName(folder === "Locations" ? "Locations" : `Files in ${folder}`);
   }
 }

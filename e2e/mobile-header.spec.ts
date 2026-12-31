@@ -78,7 +78,7 @@ test("tabs: no folder icon, the path's start and end where names repeat, the sho
   await looks.expectShows(shown("/work/dst"), shown("/work/dst"));
   await looks.expectShows(shown("/work/src/deep/dst"), shown("/work/…/dst"));
   await looks.expectNoIcons([shown("/work/dst"), shown("/work/src/deep/dst")]);
-  await looks.expectOneIcon("Roots");
+  await looks.expectOneIcon("Locations");
   // Only the shown tab has a close button.
   await expect(looks.closeButton(shown("/work/src/deep/dst"))).toBeVisible();
   await expect(looks.closeButton(shown("/work/dst"))).toHaveCount(0);
@@ -98,8 +98,8 @@ test("tabs: no folder icon, the path's start and end where names repeat, the sho
   await looks.expectOneIcon("dst, locked");
   await expect(looks.closeButton("dst")).toHaveCount(0);
   // The other panel's only tab has one too: closing it leaves a new tab on the roots.
-  await app.single.expectTabsStayWhenTapping("Roots");
-  await expect(looks.closeButton("Roots")).toBeVisible();
+  await app.single.expectTabsStayWhenTapping("Locations");
+  await expect(looks.closeButton("Locations")).toBeVisible();
 });
 
 test("a close button's target stops at its tab through any wrappers, and at a clipping wrapper", async ({

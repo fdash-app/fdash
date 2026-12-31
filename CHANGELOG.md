@@ -18,7 +18,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ### Added
 
-- Settings have a page "Locations": hide a folder or drive you do not want to be offered (also "Hide" in its menu) and give it a name of your own. Nothing is disconnected: bookmarks, tabs and jobs there go on working.
+- fdash finds its folders and disks by itself, and each user chooses what they see first. Settings have a page "Locations": "Add location" picks any folder, also one deep in a mounted folder or drive, and lists it under its name; rename it, hide it (also "Hide" in its menu) or remove it, which touches no file. A mounted folder or drive can be renamed and hidden the same way. A location is a link: opening it shows the real folder, and nothing can delete, move or rename that folder from the list. Hiding disconnects nothing: bookmarks, tabs and jobs go on working. Without anything to show, fdash says that nothing is mounted and what to do.
 
 ### Changed
 

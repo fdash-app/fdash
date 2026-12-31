@@ -206,7 +206,7 @@ export class FilePanel extends FileRows {
 
   /** The root crumb's `/` sits right before the crumb named `next`, with no gap of its own. */
   async expectRootCrumbJoins(next: string): Promise<void> {
-    await expectRootCrumbJoins(this.crumbs, "Roots", next);
+    await expectRootCrumbJoins(this.crumbs, "Locations", next);
   }
 
   /** Whether a crumb lies fully inside the breadcrumb row (not scrolled out of it). */

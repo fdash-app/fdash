@@ -14,10 +14,10 @@ test("tabs and the shown tab come back after a reload", async ({ page }) => {
   await app.single.newTab();
   await app.single.goTo("/media/Movies");
   await app.single.expectFolder("Movies");
-  await app.single.expectTabNames(["src", "Movies", "Roots"]);
+  await app.single.expectTabNames(["src", "Movies", "Locations"]);
 
   await app.history.reload();
-  await app.single.expectTabNames(["src", "Movies", "Roots"]);
+  await app.single.expectTabNames(["src", "Movies", "Locations"]);
   await expect(app.single.activeTab).toHaveAccessibleName("Movies");
   await app.single.expectFolder("Movies");
 });

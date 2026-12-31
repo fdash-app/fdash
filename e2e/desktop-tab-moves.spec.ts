@@ -54,9 +54,9 @@ test("drops a tab on the other panel's strip: it moves there with its folder and
 }) => {
   const app = new FdashApp(page);
   await threeTabs(app);
-  await app.tabMoves.drag(app.left.tab("Music"), app.right.tab("Roots"), { side: "start" });
+  await app.tabMoves.drag(app.left.tab("Music"), app.right.tab("Locations"), { side: "start" });
   await app.tabMoves.expectNames(app.left.tabs, ["Movies", "Documents"]);
-  await app.tabMoves.expectNames(app.right.tabs, ["Music", "Roots"]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Music", "Locations"]);
   await expect(app.right.activeTab).toHaveAccessibleName("Music");
   await app.right.expectFolder("Music");
   await app.messages.expectInfo("Tab moved to position 1 of 2 in the right panel");
@@ -65,9 +65,9 @@ test("drops a tab on the other panel's strip: it moves there with its folder and
 test("with Ctrl held the dropped tab is copied, the original stays", async ({ page }) => {
   const app = new FdashApp(page);
   await threeTabs(app);
-  await app.tabMoves.drag(app.left.tab("Music"), app.right.tab("Roots"), { side: "end", copy: true });
+  await app.tabMoves.drag(app.left.tab("Music"), app.right.tab("Locations"), { side: "end", copy: true });
   await app.tabMoves.expectNames(app.left.tabs, ["Movies", "Music", "Documents"]);
-  await app.tabMoves.expectNames(app.right.tabs, ["Roots", "Music"]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Locations", "Music"]);
   await app.right.expectFolder("Music");
   await app.messages.expectInfo("Tab copied to position 2 of 2 in the right panel");
 });
@@ -92,7 +92,7 @@ test("a tab dropped anywhere in the other panel's header goes to its end; the cu
     },
   });
   await moves.expectNames(app.left.tabs, ["Movies", "Documents"]);
-  await moves.expectNames(app.right.tabs, ["Roots", "Music"]);
+  await moves.expectNames(app.right.tabs, ["Locations", "Music"]);
   await app.right.expectFolder("Music");
   await expect(moves.marker).toHaveCount(0);
   await moves.expectDragCursorGone();
@@ -121,13 +121,13 @@ test("a panel's last tab closes and moves out too: a new tab opens on the roots,
     app.left.tab("Movies"),
     await moves.pastStrip(app.right.tabStrip, await moves.rightEdge(app.right.region)),
   );
-  await moves.expectNames(app.right.tabs, ["Roots", "Movies"]);
-  await moves.expectNames(app.left.tabs, ["Roots"]);
+  await moves.expectNames(app.right.tabs, ["Locations", "Movies"]);
+  await moves.expectNames(app.left.tabs, ["Locations"]);
   await app.left.goTo("/media/Music");
   await app.left.expectFolder("Music");
   await app.left.tabLooks.close("Music");
-  await moves.expectNames(app.left.tabs, ["Roots"]);
-  await app.left.expectFolder("Roots");
+  await moves.expectNames(app.left.tabs, ["Locations"]);
+  await app.left.expectFolder("Locations");
   // With a home folder: home.
   await app.left.goTo("/work/src");
   await app.left.expectFolder("src");
@@ -144,7 +144,7 @@ test("a panel's last tab closes and moves out too: a new tab opens on the roots,
     app.left.tab("Documents"),
     await moves.pastStrip(app.right.tabStrip, await moves.rightEdge(app.right.region)),
   );
-  await moves.expectNames(app.right.tabs, ["Roots", "Movies", "Documents"]);
+  await moves.expectNames(app.right.tabs, ["Locations", "Movies", "Documents"]);
   await moves.expectNames(app.left.tabs, ["src"]);
   await app.left.expectFolder("src");
 });
@@ -160,7 +160,7 @@ test("moves the active tab with Alt+Shift+comma, Alt+Shift+period and Alt+Shift+
   await app.tabMoves.expectNames(app.left.tabs, ["Movies", "Documents", "Music"]);
   await app.press("Alt+Shift+M");
   await app.tabMoves.expectNames(app.left.tabs, ["Movies", "Music"]);
-  await app.tabMoves.expectNames(app.right.tabs, ["Roots", "Documents"]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Locations", "Documents"]);
   await expect(app.right.activeTab).toHaveAccessibleName("Documents");
   await app.right.expectFolder("Documents");
 });

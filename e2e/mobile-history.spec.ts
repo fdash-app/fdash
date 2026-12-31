@@ -52,7 +52,7 @@ test("switching tabs adds no entry", async ({ page }) => {
   await app.goBack();
   await app.single.expectFolder("src");
   await app.goBack();
-  await app.single.expectFolder("Roots");
+  await app.single.expectFolder("Locations");
   await app.goBack();
   await app.expectLeftApp();
 });

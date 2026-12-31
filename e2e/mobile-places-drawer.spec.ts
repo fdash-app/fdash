@@ -70,7 +70,7 @@ test("the scrim, Back and Escape close the drawer and change nothing else", asyn
   await app.press("Escape");
   await app.single.places.expectOpen(false);
   await app.single.expectFolder("many");
-  await app.single.expectTabNames(["many", "src", "Roots"]);
+  await app.single.expectTabNames(["many", "src", "Locations"]);
 });
 
 test("while the drawer is open the path row, the status line and the action bar are out of reach", async ({

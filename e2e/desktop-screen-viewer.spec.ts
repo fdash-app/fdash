@@ -49,7 +49,7 @@ for (const { language, plugin, ending } of FACTS_SAMPLES) {
       const app = await openList(page);
       const facts = await view(app, page, B);
       await app.tabMoves.expectNames(app.left.tabs, [ending]);
-      await app.tabMoves.expectNames(app.right.tabs, ["Roots", B]);
+      await app.tabMoves.expectNames(app.right.tabs, ["Locations", B]);
       await facts.expectText(`${B}, 10 bytes`);
       await facts.expectText("It begins with: The second");
       await facts.expectText("File 2 of 3");
@@ -60,7 +60,7 @@ for (const { language, plugin, ending } of FACTS_SAMPLES) {
       await last.expectText("It begins with: 3rd");
       await last.expectText("File 3 of 3");
       await expect(last.button("Next")).toBeDisabled();
-      await app.tabMoves.expectNames(app.right.tabs, ["Roots", C]);
+      await app.tabMoves.expectNames(app.right.tabs, ["Locations", C]);
       await app.left.expectCursor(C);
 
       // Each press is taken, also while the step before it is on its way.

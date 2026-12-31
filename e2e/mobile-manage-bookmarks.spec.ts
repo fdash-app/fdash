@@ -56,7 +56,7 @@ test("Back and a swipe close the drawer straight to the tab shown before", async
   await app.menus.choose("Tab src", "Duplicate tab");
   await app.single.goTo("/work/dst");
   await app.single.expectFolder("dst");
-  await app.single.expectTabNames(["src", "dst", "Roots"]);
+  await app.single.expectTabNames(["src", "dst", "Locations"]);
 
   // Back closes the drawer and changes nothing else (no folder history step).
   await manageBookmarks(page, app);
@@ -65,7 +65,7 @@ test("Back and a swipe close the drawer straight to the tab shown before", async
   await app.single.places.expectOpen(false);
   await app.single.expectFolder("dst");
   await app.single.expectShownTabStays("dst");
-  await app.single.expectTabNames(["src", "dst", "Roots"]);
+  await app.single.expectTabNames(["src", "dst", "Locations"]);
 
   // Pushing the drawer away shows the tab under it, never the first tab on the way.
   await manageBookmarks(page, app);
@@ -88,7 +88,7 @@ test("a bookmark tapped in the drawer opens in the tab under it", async ({ page 
   await app.single.newTab();
   await app.single.goTo("/work/dst");
   await app.single.expectFolder("dst");
-  await app.single.expectTabNames(["src", "dst", "Roots"]);
+  await app.single.expectTabNames(["src", "dst", "Locations"]);
 
   const bookmarks = await manageBookmarks(page, app);
   await bookmarks.places.open("Bookmarks", shown("/work/src"));
@@ -96,6 +96,6 @@ test("a bookmark tapped in the drawer opens in the tab under it", async ({ page 
   await app.single.expectFolder("src");
   await expect(app.single.activeTab).toHaveAccessibleName("src");
   // The second tab now shows src; no tab was added or switched to.
-  await app.single.expectTabNames(["src", "src", "Roots"]);
+  await app.single.expectTabNames(["src", "src", "Locations"]);
   await app.single.expectActiveTabAt(1);
 });

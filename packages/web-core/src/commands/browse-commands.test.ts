@@ -8,6 +8,7 @@ import {
   viewEntries,
   withParentRow,
 } from "../listing/listing-view.ts";
+import { rootsView } from "../roots/app-root.ts";
 import { fakeBrowseContext, folderIn } from "../testing/index.ts";
 import { workspaceReducer } from "../workspace/workspace.ts";
 import {
@@ -69,9 +70,10 @@ function setup() {
   let infos = 0;
   const rowsFor = (location: TabLocation): readonly Row[] | undefined => {
     if (location === null) {
-      return rootRows([
-        { path: { rootId: "media", segments: [] }, label: "Media", capabilities: {} as never },
-      ]);
+      return rootRows(
+        rootsView([{ path: { rootId: "media", segments: [] }, label: "Media", capabilities: {} as never }])
+          .locations,
+      );
     }
     const entries = listings.get(JSON.stringify(location));
     return entries === undefined

@@ -335,7 +335,7 @@ export class PlacesList {
     await this.#press(target);
   }
 
-  /** The entries of a group ("Roots" or a module's, such as "Bookmarks"), in order (their names). */
+  /** The entries of a group ("Locations" or a module's, such as "Bookmarks"), in order (their names). */
   async expectGroup(group: string, names: readonly string[]): Promise<void> {
     await expect(this.group(group).getByRole("listitem")).toHaveText([...names]);
   }

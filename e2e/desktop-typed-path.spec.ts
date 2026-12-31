@@ -9,7 +9,7 @@ import { FdashApp } from "./pages/fdash-app.ts";
  */
 
 const DEEP = DEEP_PATH.split("/").slice(2);
-const TRAIL = ["Roots", "work", ...DEEP];
+const TRAIL = ["Locations", "work", ...DEEP];
 const SECOND_LEVEL = `/work/${DEEP.slice(0, 2).join("/")}`;
 
 async function upTheTrail(app: FdashApp): Promise<void> {
@@ -27,7 +27,7 @@ test("typing a folder on the trail drops the deeper crumbs after it", async ({ p
   await upTheTrail(app);
   await app.left.goTo("/work");
   await app.left.expectFolder("work");
-  await app.left.expectTrail(["Roots", "work"], "work");
+  await app.left.expectTrail(["Locations", "work"], "work");
 });
 
 test("typing the folder shown keeps the deeper crumbs", async ({ page }) => {
@@ -43,7 +43,7 @@ test("typing a path that does not exist opens it, shows the error and drops the 
   await upTheTrail(app);
   await app.left.goTo("/work/gone/deeper");
   await expect(app.left.listError).toContainText("does not exist");
-  await app.left.expectTrail(["Roots", "work", "gone", "deeper"], "deeper");
+  await app.left.expectTrail(["Locations", "work", "gone", "deeper"], "deeper");
   await app.history.expectAddress("/?path=/work/gone/deeper");
   // Back returns to the folder before, which still lists.
   await app.history.back();

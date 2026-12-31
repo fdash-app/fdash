@@ -2,17 +2,17 @@ import { type APIRequestContext, expect, type Locator, type Page } from "@playwr
 import type { FdashApp } from "./fdash-app.ts";
 
 /** Shows every root under its own name again: the records are stored apart from the settings. */
-export async function clearRootChoices(request: APIRequestContext): Promise<void> {
-  const current = await request.get("/api/v1/me/data/roots-manager");
-  const saved = await request.put("/api/v1/me/data/roots-manager", {
+export async function clearLocations(request: APIRequestContext): Promise<void> {
+  const current = await request.get("/api/v1/me/data/locations");
+  const saved = await request.put("/api/v1/me/data/locations", {
     headers: { "x-fdash": "1", "if-match": current.headers().etag ?? "" },
     data: { value: [] },
   });
-  if (saved.status() !== 200) throw new Error(`Root choices not cleared: ${saved.status()}`);
+  if (saved.status() !== 200) throw new Error(`Locations not cleared: ${saved.status()}`);
 }
 
 /** The settings page "Locations". */
-export class RootsManagerSettings {
+export class LocationsSettings {
   readonly #page: Page;
   readonly #app: FdashApp;
 
@@ -80,7 +80,50 @@ export class RootsManagerSettings {
     await expect(this.#dialog.getByRole("heading", { level: 2, name: "Locations" })).toBeVisible();
   }
 
-  /** The row of a root, named as the root is shown. */
+  /** Starts "Add location" and picks the folder below a root of the picker's start, one name at a time. */
+  async add(root: string, folders: readonly string[]): Promise<void> {
+    await this.#dialog.getByRole("button", { name: "Add location" }).click();
+    await this.#app.picker.open("Add location", "Locations", root);
+    for (const folder of folders) await this.#app.picker.openFolder("Add location", folder);
+    await this.#app.picker.choose("Add location");
+    await this.#app.picker.expectClosed("Add location");
+  }
+
+  /** Removes an added location through the menu of its row. */
+  async remove(name: string): Promise<void> {
+    await this.#dialog.getByRole("button", { name: `Actions of ${name}`, exact: true }).click();
+    await this.#page.getByRole("menuitem", { name: "Remove" }).click();
+  }
+
+  /** Renames an added location through the menu of its row. */
+  async renameAdded(name: string, to: string): Promise<void> {
+    await this.#dialog.getByRole("button", { name: `Actions of ${name}`, exact: true }).click();
+    await this.#page.getByRole("menuitem", { name: "Rename" }).click();
+    const dialog = this.#page.getByRole("dialog", { name: `Rename “${name}”` });
+    await dialog.getByRole("textbox", { name: "Name" }).fill(to);
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toBeHidden();
+  }
+
+  /**
+   * On the overview, with the cursor on a location: neither keys nor its menu offer anything that would act on the
+   * folder behind it.
+   */
+  async expectNoFileActions(name: string): Promise<void> {
+    await this.#app.left.click(name);
+    for (const key of ["F2", "F6", "F7", "F8", "Delete", "Shift+F6", "Control+x"])
+      await this.#page.keyboard.press(key);
+    await expect(this.#page.getByRole("dialog")).toBeHidden();
+    await expect(this.#app.left.region.getByRole("textbox")).toBeHidden();
+    await this.#app.left.row(name).click({ button: "right", modifiers: ["Control"] });
+    await expect(this.#page.getByRole("menuitem", { name: "Hide", exact: true })).toBeVisible();
+    for (const item of [/^Delete/, /^Rename/, /^Cut/, /^New folder/]) {
+      await expect(this.#page.getByRole("menuitem", { name: item })).toBeDisabled();
+    }
+    await this.#page.keyboard.press("Escape");
+  }
+
+  /** The row of a location, named as it is shown. */
   row(name: string): Locator {
     return this.#dialog.getByRole("region", { name, exact: true });
   }

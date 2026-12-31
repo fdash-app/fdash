@@ -61,6 +61,7 @@ export function FolderPanel(props: PanelContentProps) {
           onFocus={props.onFocus}
           onPageSize={props.onPageSize}
           onDownloadCurrent={props.onDownloadCurrent}
+          onShowRoots={props.onShowRoots}
           {...(props.onRowPress === undefined ? {} : { onRowPress: props.onRowPress })}
           {...(props.onListPointer === undefined ? {} : { onListPointer: props.onListPointer })}
           {...(props.onListElement === undefined ? {} : { onListElement: props.onListElement })}

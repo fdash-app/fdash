@@ -96,7 +96,7 @@ test("Close tab closes the window and its tab", async ({ page }) => {
     if (!window.page.isClosed()) throw error;
   });
   await window.expectClosed();
-  await app.tabMoves.expectNames(app.right.tabs, ["Roots"]);
+  await app.tabMoves.expectNames(app.right.tabs, ["Locations"]);
 });
 
 test("a described screen is put back to how the plugin made it", async ({ page }) => {

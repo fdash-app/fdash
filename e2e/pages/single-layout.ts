@@ -402,7 +402,7 @@ export class SingleLayout extends SinglePager {
   }
 
   /**
-   * The breadcrumbs (the first is the leading `/`, named "Roots"), "Edit path", what modules add (the bookmark button),
+   * The breadcrumbs (the first is the leading `/`, named "Locations"), "Edit path", what modules add (the bookmark button),
    * the path menu and "New tab".
    */
   /**
@@ -412,7 +412,7 @@ export class SingleLayout extends SinglePager {
   get pathRowTargets(): Locator {
     // The root crumb is tapped over its left half only (`checks.expectRootCrumbTarget`).
     return this.pathBar
-      .getByRole("button", { name: /^(?!Roots$)/ })
+      .getByRole("button", { name: /^(?!Locations$)/ })
       .or(this.main.getByRole("button", { name: "Edit path" }))
       .or(this.main.getByRole("button", { name: /^Go home/ }))
       .or(this.main.getByRole("button", { name: "Bookmarks", exact: true }))

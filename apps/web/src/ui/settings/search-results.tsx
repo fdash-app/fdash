@@ -1,5 +1,5 @@
 import { EntryRow, SettingSection } from "@fdash-app/ui-kit";
-import { type AppRoot, SETTINGS_CATEGORIES } from "@fdash-app/web-core";
+import { type AppLocation, SETTINGS_CATEGORIES } from "@fdash-app/web-core";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import type { Formatters } from "../../features/panel/format.ts";
@@ -23,7 +23,7 @@ export interface SearchResultsProps {
   readonly formats: Formatters;
   /** The pages of modules, found by their names and by what is on them. */
   readonly added: readonly SettingsModulePage[];
-  readonly roots: readonly AppRoot[];
+  readonly locations: readonly AppLocation[];
   readonly onOpen: (category: string, pluginId?: string) => void;
 }
 
@@ -35,7 +35,9 @@ export function SearchResults({ found, onOpen, ...props }: SearchResultsProps) {
   const installed = page.plugins.filter((plugin) => found.plugins.has(plugin.id));
   const ofModules = props.added
     .filter(({ id }) => found.counts.has(id))
-    .map((one) => <ModulePageResults key={one.id} page={one} {...{ found, onOpen }} roots={props.roots} />);
+    .map((one) => (
+      <ModulePageResults key={one.id} page={one} {...{ found, onOpen }} locations={props.locations} />
+    ));
   const ofApp = SETTINGS_CATEGORIES.filter(({ id }) => found.counts.has(id)).map(
     ({ id, titleKey, hintKey }) => (
       <Fragment key={id}>
@@ -94,15 +96,15 @@ export function SearchResults({ found, onOpen, ...props }: SearchResultsProps) {
 function ModulePageResults({
   page,
   found,
-  roots,
+  locations,
   onOpen,
 }: Pick<SearchResultsProps, "found" | "onOpen"> & {
   readonly page: SettingsModulePage;
-  readonly roots: SearchResultsProps["roots"];
+  readonly locations: SearchResultsProps["locations"];
 }) {
   const { t } = useTranslation();
   const open = { label: t("settings.openPage", { page: page.title }), onOpen: () => onOpen(page.id) };
-  const items = (page.items?.(roots) ?? []).filter(({ id }) => found.items.has(`${page.id}/${id}`));
+  const items = (page.items?.(locations) ?? []).filter(({ id }) => found.items.has(`${page.id}/${id}`));
   return (
     <SettingSection title={page.title}>
       <ul className="m-0 list-none p-0">

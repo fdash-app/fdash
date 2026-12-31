@@ -108,7 +108,7 @@
       "user data bookmarks": "document",
       "user data tab-sets": "collection",
       "user data folder-download": "document",
-      "user data roots-manager": "document"
+      "user data locations": "document"
     },
     "demands": {},
     "takes": {
@@ -820,11 +820,11 @@
         "required": ["defaultFormat"],
         "additionalProperties": false
       },
-      "user data roots-manager": {
+      "user data locations": {
         "maxItems": 1000,
         "type": "array",
         "items": {
-          "$ref": "#/types/RootChoice"
+          "$ref": "#/types/LocationRecord"
         }
       },
       "message of a client": {
@@ -1173,11 +1173,11 @@
         "required": ["defaultFormat"],
         "additionalProperties": false
       },
-      "user data roots-manager": {
+      "user data locations": {
         "maxItems": 1000,
         "type": "array",
         "items": {
-          "$ref": "#/types/RootChoice"
+          "$ref": "#/types/LocationRecord"
         }
       }
     },
@@ -7468,22 +7468,22 @@
         "required": ["pluginId", "operationId"],
         "additionalProperties": false
       },
-      "RootChoice": {
+      "LocationRecord": {
         "type": "object",
         "properties": {
-          "rootId": {
-            "$ref": "#/types/RootId"
-          },
-          "hidden": {
-            "type": "boolean"
+          "path": {
+            "$ref": "#/types/VfsPath"
           },
           "name": {
             "type": "string",
             "minLength": 1,
             "maxLength": 100
+          },
+          "hidden": {
+            "type": "boolean"
           }
         },
-        "required": ["rootId"],
+        "required": ["path"],
         "additionalProperties": false
       },
       "WsClientMessage": {

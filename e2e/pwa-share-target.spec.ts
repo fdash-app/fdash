@@ -46,11 +46,11 @@ test("files shared by another app are uploaded into the folder chosen in the pic
   const pwa = new Pwa(page);
   const title = await shareTwoFiles(app, pwa, new ShareTargetSharing(page));
   // A read-only root cannot take the files.
-  await app.picker.open(title, "Roots", "archive");
+  await app.picker.open(title, "Locations", "archive");
   await app.picker.expectFolder(title, shown("/archive"));
   await app.picker.expectChooseDisabled(title);
   await app.picker.up(title);
-  await app.picker.open(title, "Roots", "work");
+  await app.picker.open(title, "Locations", "work");
   await app.picker.openFolder(title, "dst");
   await app.picker.expectFolder(title, shown("/work/dst"));
   await app.picker.choose(title);
@@ -91,7 +91,7 @@ test("the folder picker asking where shared files go never makes the page overfl
   const title = sharing.pickerTitle(1);
   await app.picker.expectOpen(title);
   await atEveryWidth(app, () => app.expectNoPageOverflow());
-  await app.picker.open(title, "Roots", "work");
+  await app.picker.open(title, "Locations", "work");
   await app.picker.expectFolder(title, shown("/work"));
   await atEveryWidth(app, () => app.expectNoPageOverflow());
   await app.picker.cancel(title);

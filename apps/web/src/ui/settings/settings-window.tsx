@@ -1,6 +1,7 @@
 import { USER_SETTINGS_DEFAULTS } from "@fdash-app/contracts";
 import { Button, SettingsFrame, type SettingsFramePage } from "@fdash-app/ui-kit";
 import {
+  type AppLocation,
   type AppRoot,
   type EntryChanges,
   type InputMode,
@@ -59,6 +60,8 @@ export interface SettingsWindowProps {
   >;
   readonly input: InputMode;
   readonly roots: readonly AppRoot[];
+  /** For the pages of modules. */
+  readonly locations: readonly AppLocation[];
   readonly pickFolder: ReturnType<typeof useFolderPicker>["pick"];
   /** Lets the user choose the package to install (`Platform.pickFiles`). */
   readonly pickFiles: () => Promise<readonly UploadFile[]>;
@@ -115,9 +118,9 @@ export function SettingsWindow(props: SettingsWindowProps) {
   const sources = useMemo(
     () => ({
       ...{ commands, chordsOf: keymap.chordsOf, plugins: plugins.plugins, examples },
-      ...{ modulePages: added, roots: props.roots },
+      ...{ modulePages: added, locations: props.locations },
     }),
-    [commands, keymap, plugins.plugins, examples, added, props.roots],
+    [commands, keymap, plugins.plugins, examples, added, props.locations],
   );
   const found = useSettingsSearch(query, sources);
 
@@ -153,7 +156,7 @@ export function SettingsWindow(props: SettingsWindowProps) {
         content: (
           <SearchResults
             {...{ found, rows, shortcuts, plugins, modules, formats, saver, added }}
-            roots={props.roots}
+            locations={props.locations}
             onOpen={(to, one) => open(to, one)}
           />
         ),
@@ -173,7 +176,7 @@ export function SettingsWindow(props: SettingsWindowProps) {
     const own = added.find(({ id }) => id === category);
     if (own !== undefined) {
       const { id, title, subtitle, content } = own;
-      return { id, title, subtitle, content: content({ roots: props.roots }) };
+      return { id, title, subtitle, content: content({ locations: props.locations }) };
     }
     const shown = SETTINGS_CATEGORIES.find(({ id }) => id === category);
     const page = { id: category, title: t(shown?.titleKey ?? ""), subtitle: t(shown?.hintKey ?? "") };

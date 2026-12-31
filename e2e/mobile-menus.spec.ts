@@ -58,15 +58,15 @@ test("a long-press on a tab header opens the tab menu", async ({ page }) => {
   await app.press("Escape");
   await app.menus.expectClosed("Tab src");
 
-  await app.single.longPressTab("Roots");
+  await app.single.longPressTab("Locations");
   // The second panel's only tab can be closed too: a new tab on the roots takes its place.
-  await app.menus.choose("Tab Roots", "Close tab");
-  await app.menus.expectClosed("Tab Roots");
-  await app.single.expectTabNames(["src", "Roots"]);
+  await app.menus.choose("Tab Locations", "Close tab");
+  await app.menus.expectClosed("Tab Locations");
+  await app.single.expectTabNames(["src", "Locations"]);
 
   await app.single.longPressTab("src");
   await app.menus.choose("Tab src", "Duplicate tab");
-  await app.single.expectTabNames(["src", "src", "Roots"]);
+  await app.single.expectTabNames(["src", "src", "Locations"]);
 });
 
 test("a long-press on the path bar offers to edit or copy the path", async ({ page }) => {

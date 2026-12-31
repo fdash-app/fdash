@@ -128,7 +128,7 @@ export class SingleLayoutChecks {
    * the crumb after it lies over the right half.
    */
   async expectRootCrumbTarget(): Promise<void> {
-    const root = this.#main.getByRole("navigation").getByRole("button", { name: "Roots", exact: true });
+    const root = this.#main.getByRole("navigation").getByRole("button", { name: "Locations", exact: true });
     const box = await root.boundingBox();
     const slash = await root.evaluate(
       (element: { firstElementChild: { getBoundingClientRect(): { right: number } } | null }) =>
@@ -161,7 +161,7 @@ export class SingleLayoutChecks {
    * The root crumb's `/` sits right before the crumb named `next` (owner decision 2026-12-21).
    */
   async expectRootCrumbJoins(next: string): Promise<void> {
-    await expectRootCrumbJoins(this.#main.getByRole("navigation"), "Roots", next);
+    await expectRootCrumbJoins(this.#main.getByRole("navigation"), "Locations", next);
   }
 
   /** Whether the row lies fully inside the list's visible area. */

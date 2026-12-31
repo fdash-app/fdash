@@ -43,7 +43,7 @@ test("opens folders with Enter and returns with Backspace, cursor on the folder 
   await app.press("Alt+ArrowLeft");
   await app.left.expectFolder("media");
   await app.press("Alt+ArrowRight");
-  await app.left.expectFolder("Roots");
+  await app.left.expectFolder("Locations");
 });
 
 test("opens folders with the Enter of a macro key (no code) and of the numpad", async ({ page }) => {
@@ -83,7 +83,7 @@ test("switches panels with Tab and swaps them with Ctrl+U", async ({ page }) => 
   await app.left.expectFocused();
   await app.press("Control+u");
   await app.right.expectFolder("media");
-  await app.left.expectFolder("Roots");
+  await app.left.expectFolder("Locations");
 });
 
 test("selects with Insert, Space, Shift+arrows and Ctrl+A", async ({ page }) => {
@@ -213,7 +213,7 @@ test("switches tabs with the keyboard alone: one tab stop per strip, arrows move
   await app.left.expectTabFocused("media");
   // Tab leaves the strip for the next one (the right panel's, in the header) and Shift+Tab returns.
   await app.press("Tab");
-  await app.right.expectTabFocused("Roots");
+  await app.right.expectTabFocused("Locations");
   await app.press("Shift+Tab");
   await app.left.expectTabFocused("media");
   // The app's own tab keys still work there, and the tab stop follows the active tab.

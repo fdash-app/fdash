@@ -21,6 +21,7 @@ export * from "./edge-swipe/index.ts";
 export * from "./filter/index.ts";
 export * from "./folder-download/index.ts";
 export * from "./job-times/index.ts";
+export * from "./locations/index.ts";
 export { moduleSetting, moduleSettingName, withModuleSetting } from "./module-settings.ts";
 export * from "./plugin-repositories/index.ts";
 export * from "./pull-to-refresh/index.ts";
@@ -33,7 +34,6 @@ export {
   moduleCommandsForListing,
 } from "./registry.ts";
 export * from "./retry/index.ts";
-export * from "./roots-manager/index.ts";
 export * from "./share-target/index.ts";
 export * from "./tab-sets/index.ts";
 export * from "./thumbnails/index.ts";

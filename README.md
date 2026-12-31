@@ -259,7 +259,7 @@ Its folders and disks are found, not configured:
   letter, on Linux the whole file system.
 
 Each user chooses under Settings, Locations what they see first: folders of their own, deep in a mounted one too, and
-own names. That gives no right to anything.
+own names. That gives no right to anything, and removing one touches no file.
 
 **Updating from fdash 0.16 or older:** take `[[roots]]` (and `[desktop]`) out of `fdash.toml`, and `FDASH_ROOTS` out
 of your Compose file; a file that still has `[[roots]]` stops the start. A folder mounted at `/data/media` keeps the

@@ -16,7 +16,7 @@
 import type { JobDto, PluginDto, StagedPluginDto, VfsPathDto } from "@fdash-app/contracts";
 import type { IconName, IconSource, RowLeading } from "@fdash-app/ui-kit";
 import type {
-  AppRoot,
+  AppLocation,
   Command,
   CoreClient,
   GestureEnd,
@@ -224,10 +224,12 @@ export interface SettingsModulePage {
   /** One line under the title. */
   readonly subtitle: string;
   readonly icon: IconName;
-  /** `roots`: every root the app knows, the hidden ones included. */
-  readonly content: (props: { readonly roots: readonly AppRoot[] }) => ReactNode;
+  /** `locations`: every location of the user, the hidden ones included. */
+  readonly content: (props: { readonly locations: readonly AppLocation[] }) => ReactNode;
   /** What is on the page and has a name of its own, for the search of the settings; it opens the page. */
-  readonly items?: (roots: readonly AppRoot[]) => readonly { readonly id: string; readonly label: string }[];
+  readonly items?: (
+    locations: readonly AppLocation[],
+  ) => readonly { readonly id: string; readonly label: string }[];
 }
 
 /** A module running in the shell. */

@@ -1,6 +1,7 @@
 import type { EntryDto, RootDto } from "@fdash-app/contracts";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { rootsView } from "../roots/app-root.ts";
 import {
   entryRows,
   extensionOf,
@@ -106,11 +107,14 @@ describe("roots", () => {
   });
 
   it("keep the name of a drive's volume beside their name and are sorted by the name alone", () => {
-    const rows = viewEntries(rootRows([drive("e", "Archive"), drive("d", "data"), drive("c")]), {
-      sort: { key: "name", dir: "asc" },
-      showHidden: false,
-      collator,
-    });
+    const rows = viewEntries(
+      rootRows(rootsView([drive("e", "Archive"), drive("d", "data"), drive("c")]).locations),
+      {
+        sort: { key: "name", dir: "asc" },
+        showHidden: false,
+        collator,
+      },
+    );
     expect(rows.map((row) => [row.displayName, row.secondary])).toEqual([
       ["C:", undefined],
       ["D:", "data"],

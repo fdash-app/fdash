@@ -109,11 +109,11 @@ export function usePanelView(
   const all = useMemo(
     () =>
       folder === null
-        ? rootRows(roots.data ?? [])
+        ? rootRows(roots.locations)
         : byCore
           ? entryRows(filtered.data)
           : (listing.data?.rows ?? NO_ROWS),
-    [folder, roots.data, listing.data, filtered.data, byCore],
+    [folder, roots.locations, listing.data, filtered.data, byCore],
   );
   const sort = shown?.sort;
   const showHidden = shown?.showHidden ?? false;
@@ -128,7 +128,7 @@ export function usePanelView(
     [whole, narrowing, byCore],
   );
   if (shown === undefined) return NOTHING_LISTED;
-  const allHidden = folder === null && all.length === 0 && (roots.data?.length ?? 0) > 0;
+  const allHidden = folder === null && all.length === 0 && roots.locations.length > 0;
   const error = source.error instanceof CoreCallError ? source.error : undefined;
   return {
     status: source.isPending ? "loading" : source.isError ? "error" : "ready",

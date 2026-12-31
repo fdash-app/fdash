@@ -45,6 +45,7 @@ function Host(props: Options) {
       }}
       input="fine"
       roots={[]}
+      locations={[]}
       pickFolder={async () => null}
       pickFiles={async () => []}
       notify={() => undefined}

@@ -29,15 +29,15 @@ instance); that code is on the branch `backup/locations-in-core` and does not co
 
 ## State
 
-| Part | What                                                                                  | State                                 | Commit |
-| ---- | ------------------------------------------------------------------------------------- | ------------------------------------- | ------ |
-| 1    | The page, hiding and names                                                            | done                                  |        |
-| 2    | Storage is found: mounts in Docker, drives elsewhere; no setting                      | not begun                             |        |
-| 3    | Locations of the user: folders of one's own                                           | not begun                             |        |
-| 4    | Disks that come and go by themselves; USB disks have their own icon                   | not begun, **needs the owner's word** |        |
-| 5    | A bookmark or location belongs to the particular stick, not the letter (decided: yes) | not begun, needs the owner's word     |        |
-| 6    | Eject                                                                                 | not begun, needs the owner's word     |        |
-| 7    | Network shares as storage, without stored passwords (decided: later)                  | not begun, needs the owner's word     |        |
+| Part | What                                                                                  | State                                 | Commit                            |
+| ---- | ------------------------------------------------------------------------------------- | ------------------------------------- | --------------------------------- |
+| 1    | The page, hiding and names                                                            | done                                  |                                   |
+| 2    | Storage is found: mounts in Docker, drives elsewhere; no setting                      | done                                  | 94804ca05, 363d03619, 3f44c591b   |
+| 3    | Locations of the user: folders of one's own                                           | done                                  | 3e8720e80, d3ee39ea4 and the docs |
+| 4    | Disks that come and go by themselves; USB disks have their own icon                   | not begun, **needs the owner's word** |                                   |
+| 5    | A bookmark or location belongs to the particular stick, not the letter (decided: yes) | not begun, needs the owner's word     |                                   |
+| 6    | Eject                                                                                 | not begun, needs the owner's word     |                                   |
+| 7    | Network shares as storage, without stored passwords (decided: later)                  | not begun, needs the owner's word     |                                   |
 
 ## Pieces of parts 2 and 3
 
@@ -46,9 +46,9 @@ One commit each, each with `pnpm check` at exit 0.
 - [x] 2a: mountinfo into storage folders (pure, `adapters/src/vfs/mounts.rs`, ids from names).
 - [x] 2b: `FDASH_STORAGE` (`drives`, `mounts`, a list); `[[roots]]`, `FDASH_ROOTS`, `desktop.drives` and the `fdash.yaml` warning go; every harness sets the variable; `GET /roots` `home`; conformance.
 - [x] 2c: the app says that nothing is mounted.
-- [ ] 3a: module `locations` (was `roots-manager`): records by path, the offered list made in one place (`useRoots`).
-- [ ] 3b: the page adds, renames, removes and hides folders; a location whose storage is gone says so; e2e.
-- [ ] 3c: ADR-0064, brief, README, changelogs, docs.
+- [x] 3a: module `locations` (was `roots-manager`): records by path, the offered list made in one place (`useRoots`).
+- [x] 3b: the page adds, renames, removes and hides folders; a location whose storage is gone says so; e2e.
+- [x] 3c: ADR-0064, brief, README, changelogs, docs.
 
 On Linux a disk that is mounted gets an entry of its own beside `/`, as a drive has on Windows (decided); it belongs to part 4.
 

@@ -27,6 +27,7 @@ export function FolderNeighbour({ tab, name, model }: NeighbourProps) {
         onFocus={ignore}
         onPageSize={ignore}
         onDownloadCurrent={ignore}
+        onShowRoots={ignore}
       />
     </section>
   );

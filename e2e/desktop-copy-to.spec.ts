@@ -22,9 +22,9 @@ test("F5 without a target folder opens the folder picker, and the copy goes wher
   await app.press("F5");
   await app.picker.expectOpen("Copy to folder");
   await app.picker.expectGroup("Copy to folder", "Open tabs", [shown("/work/src")]);
-  await app.picker.expectGroup("Copy to folder", "Roots", ["media", "archive", "work"]);
+  await app.picker.expectGroup("Copy to folder", "Locations", ["media", "archive", "work"]);
 
-  await app.picker.open("Copy to folder", "Roots", "work");
+  await app.picker.open("Copy to folder", "Locations", "work");
   await app.picker.expectFolder("Copy to folder", shown("/work"));
   await app.picker.openFolder("Copy to folder", "dst");
   await app.picker.expectFolder("Copy to folder", shown("/work/dst"));
@@ -47,7 +47,7 @@ test("the folder picker can be cancelled, and read-only roots cannot be chosen",
   await app.left.goTo("/work/src");
   await app.left.click("a.txt");
   await app.press("F5");
-  await app.picker.open("Copy to folder", "Roots", "archive");
+  await app.picker.open("Copy to folder", "Locations", "archive");
   await app.picker.expectFolder("Copy to folder", shown("/archive"));
   await app.picker.expectChooseDisabled("Copy to folder");
   await app.picker.cancel("Copy to folder");

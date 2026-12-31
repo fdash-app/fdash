@@ -44,7 +44,8 @@ export function DialogFrame(props: DialogFrameProps) {
     <>
       <div
         className={cn(
-          "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-auto py-1",
+          // Below a little more than the focus ring needs (4 px): a field that ends on half a pixel would lose some of it.
+          "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-auto pt-1 pb-1.5",
           actions === undefined && "pb-[calc(var(--spacing)*4+var(--fd-safe-bottom))]",
           inset,
         )}

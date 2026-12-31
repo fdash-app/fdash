@@ -15,7 +15,7 @@ test("a tap on Go home opens the roots until a home is set, then the home", asyn
   await app.single.goTo("/work/src");
   await app.single.expectFolder("src");
   await home.press();
-  await app.single.expectFolder("Roots");
+  await app.single.expectFolder("Locations");
 
   await app.single.goTo("/work/src");
   await app.single.expectFolder("src");

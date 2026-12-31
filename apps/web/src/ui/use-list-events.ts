@@ -27,6 +27,8 @@ export interface ListEventsDeps {
   /** Rows visible at once per panel (PageUp and PageDown). */
   readonly pageSizes: RefObject<[number, number]>;
   readonly run: (commandId: string) => void;
+  /** Goes to the roots overview in a panel's active tab. */
+  readonly showRoots: (panel: PanelIndex) => void;
   /** Downloads a file (the Download button of a link to a file, whose listing fails). */
   readonly downloadFile: (path: VfsPathDto) => void;
   /** The settings "Mouse selection" and "Right button" (web-core pointer policy). */
@@ -77,7 +79,7 @@ export function useListEvents(deps: ListEventsDeps) {
   };
 
   const listEvents = (panel: PanelIndex): ListEvents => {
-    const { store, rowsRef, pageSizes, run, downloadFile } = latest.current;
+    const { store, rowsRef, pageSizes, run, downloadFile, showRoots } = latest.current;
     return {
       onFocus: () => store.dispatch({ type: "focusPanel", panel }),
       onPageSize: (rows: number) => {
@@ -126,6 +128,7 @@ export function useListEvents(deps: ListEventsDeps) {
         store.dispatch({ type: "focusPanel", panel });
         run(`view.sortBy.${column}`);
       },
+      onShowRoots: () => showRoots(panel),
       onDownloadCurrent: () => {
         const location = activeFolder(store.getState(), panel)?.location;
         if (location !== undefined && location !== null) downloadFile(location);

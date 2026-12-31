@@ -68,7 +68,7 @@ export class AnyLayout {
     return (await this.#isSingle()) ? this.#single.list : this.#left.list;
   }
 
-  /** Waits until the active tab shows `folder` ("Roots" for the roots overview). */
+  /** Waits until the active tab shows `folder` ("Locations" for the roots overview). */
   async expectFolder(folder: string): Promise<void> {
     if (await this.#isSingle()) await this.#single.expectFolder(folder);
     else await this.#left.expectFolder(folder);

@@ -161,7 +161,7 @@ test.describe("a plugin that is installed", () => {
     await installCopy(request, BOARD, "1.0.1", NEWER.board);
     await restartCore(request);
     for (const window of [screenWindow, boardWindow]) await window.expectClosed();
-    await app.tabMoves.expectNames(app.right.tabs, ["Roots", "Board", "Backup"]);
+    await app.tabMoves.expectNames(app.right.tabs, ["Locations", "Board", "Backup"]);
     await app.right.tab("Backup").click();
     await expect(screen.button("Back up now")).toBeVisible();
     await expect(screen.field(NAME)).toHaveValue("kept.screens");

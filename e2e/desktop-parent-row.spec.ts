@@ -49,7 +49,7 @@ test("a root's listing has it and it opens the roots overview, which has none", 
   await app.left.expectFolder("media");
   await expect(app.left.parentRow).toBeVisible();
   await app.left.openWithDoubleClick(PARENT_ROW);
-  await app.left.expectFolder("Roots");
+  await app.left.expectFolder("Locations");
   await app.left.expectCursor("media");
   await expect(app.left.parentRow).toHaveCount(0);
 });
