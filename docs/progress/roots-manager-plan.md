@@ -45,6 +45,10 @@ fdash has no login; whoever gets through the proxy is the owner. If a server let
 
 ## Questions for the owner before the start
 
+Answered on 2026-12-31: yes to the last three. In addition, USB disks must look different from ordinary disks, with an icon of their own on both
+systems. The first question is open: the owner points out that a container already shows only what is mounted. The proposal now is one setting that the image
+presets to a folder such as `/mnt`, and that is empty, so off, on a server without Docker.
+
 | Question                                       | Proposal                                                                                                                                          |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | May a server connect folders from the app?     | Only below places the administrator named; off by default                                                                                         |
