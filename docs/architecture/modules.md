@@ -45,6 +45,7 @@ switched off or removed without touching the rest (AGENTS.md "Features are modul
   `listGesture` (`move(state)` and `end(kind)`: the finger's gestures on the shown list of the
   single layout's pages, `useTouchGestures` `onGesture`/`onEnd`; `Modules.listGesture` hands them
   to every module), `listOverlay({ fetching })` (drawn over the shown list without moving it),
+  `settingsPage()` (a page of the settings of the module's own, listed before the plugins; it gets every root),
   `fileTypesSection()` (a read-only section of the "File types" page after the file types; folder
   download lists its formats there, `DownloadFormatsCard`), `pluginsTab(page)` (a tab of the plugins page beside "Installed"; without one
   the page has no tabs), `pluginsHeading(page)` (above the installed plugins) and `installedPlugin({ ...page, plugin })` (in the
@@ -184,6 +185,15 @@ switched off or removed without touching the rest (AGENTS.md "Features are modul
   adapter and the service worker's share route are core; the worker is built with the share route
   of the generated manifest, so without the module the phone no longer offers fdash as a share
   target and the worker receives nothing (see [PWA](pwa.md)).
+- Locations (`roots-manager`, [plan](../progress/roots-manager-plan.md)): contracts `modules/roots-manager/` declares what the
+  user chose per root id (`ROOT_CHOICES_DATA`, a `document` of records `{ rootId, hidden?, name? }`, schema version 1); web-core
+  `modules/roots-manager/` holds the rules (`presentRoots`, `withRootHidden`, `withRootName`: a record that says nothing is
+  removed, so a new root is shown with its own name) and the command `rootChoice.hide` (the file menu of a root in the roots
+  overview); apps/web `modules/roots-manager/` holds the settings page (`settingsPage`) with its rename dialog. The list of roots
+  enters the app in one place, `useRoots` (`features/panel/use-roots.ts`), which applies the modules' `rootPresentations` and
+  hands out `AppRoot`s (web-core `roots/`): `label` is the name to show, `hidden` the mark. Names are looked up in the whole
+  list; only a choice of roots (the overview's rows, the places view, the folder picker) asks `offeredRoots`. Hiding
+  disconnects nothing, and ids, paths and the core never see the user's names.
 - Command categories (`command-categories`): assigns plugin commands to groups through
   `commandGroups` (see [Command categories](plugin-commands.md)); its app half holds only the
   well-known titles.

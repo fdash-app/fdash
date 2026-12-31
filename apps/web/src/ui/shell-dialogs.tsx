@@ -1,6 +1,7 @@
-import type { ConflictPolicyDto, RootDto, VfsPathDto } from "@fdash-app/contracts";
+import type { ConflictPolicyDto, VfsPathDto } from "@fdash-app/contracts";
 import { Menu, Modal } from "@fdash-app/ui-kit";
 import {
+  type AppRoot,
   activeTab,
   allTabs,
   type CommandRegistry,
@@ -46,9 +47,12 @@ export interface ShellDialogsProps {
   readonly files: ReturnType<typeof useFileActions>;
   readonly defaultPolicy: ConflictPolicyDto;
   readonly picker: ReturnType<typeof useFolderPicker>;
-  readonly roots: readonly RootDto[];
+  readonly roots: readonly AppRoot[];
   /** What modules add to the places view and the folder picker, and the menus they have open. */
-  readonly modules: Pick<Modules, "placesSections" | "folderGroups" | "overlays" | "fileTypesSections"> &
+  readonly modules: Pick<
+    Modules,
+    "placesSections" | "folderGroups" | "overlays" | "fileTypesSections" | "settingsPages"
+  > &
     PluginsPageModules;
   readonly onOpenFolder: (path: VfsPathDto) => void;
   /** The settings and About. */

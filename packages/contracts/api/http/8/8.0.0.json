@@ -107,7 +107,8 @@
       "DELETE /system/restart": "a change, answers JSON",
       "user data bookmarks": "document",
       "user data tab-sets": "collection",
-      "user data folder-download": "document"
+      "user data folder-download": "document",
+      "user data roots-manager": "document"
     },
     "demands": {},
     "takes": {
@@ -819,6 +820,13 @@
         "required": ["defaultFormat"],
         "additionalProperties": false
       },
+      "user data roots-manager": {
+        "maxItems": 1000,
+        "type": "array",
+        "items": {
+          "$ref": "#/types/RootChoice"
+        }
+      },
       "message of a client": {
         "$ref": "#/types/WsClientMessage"
       }
@@ -1161,6 +1169,13 @@
         },
         "required": ["defaultFormat"],
         "additionalProperties": false
+      },
+      "user data roots-manager": {
+        "maxItems": 1000,
+        "type": "array",
+        "items": {
+          "$ref": "#/types/RootChoice"
+        }
       }
     },
     "events": {
@@ -7448,6 +7463,24 @@
           }
         },
         "required": ["pluginId", "operationId"],
+        "additionalProperties": false
+      },
+      "RootChoice": {
+        "type": "object",
+        "properties": {
+          "rootId": {
+            "$ref": "#/types/RootId"
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": ["rootId"],
         "additionalProperties": false
       },
       "WsClientMessage": {

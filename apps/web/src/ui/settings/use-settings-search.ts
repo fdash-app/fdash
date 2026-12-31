@@ -1,6 +1,7 @@
 import type { PluginDto } from "@fdash-app/contracts";
 import type { TextRange } from "@fdash-app/ui-kit";
 import {
+  type AppRoot,
   type PluginRows,
   pluginActions,
   pluginRows,
@@ -18,6 +19,7 @@ import { useDeferredValue, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useCoreClient } from "../../features/core-client-context.tsx";
 import { allPluginSettingsQuery } from "../../features/plugins/plugin-settings-query.ts";
+import type { SettingsModulePage } from "../../modules/web-module.ts";
 import { settingText } from "./setting-item.tsx";
 
 type Marks = ReadonlyMap<string, TextRange | undefined>;
@@ -25,9 +27,11 @@ type Marks = ReadonlyMap<string, TextRange | undefined>;
 /** What the search found, each kind by its own ids, with the part of the name to mark. */
 export interface SettingsFound {
   readonly count: number;
-  readonly counts: ReadonlyMap<SettingsCategoryId, number>;
-  /** Categories found by their own name. */
+  readonly counts: ReadonlyMap<SettingsSearchEntry["category"], number>;
+  /** Categories and pages of modules found by their own name. */
   readonly pages: Marks;
+  /** What has a name of its own on a module's page, as `<page>/<id>`. */
+  readonly items: Marks;
   readonly rows: Marks;
   readonly commands: Marks;
   readonly plugins: Marks;
@@ -40,6 +44,8 @@ export interface SettingsSearchSources {
   readonly chordsOf: (commandId: string) => readonly string[];
   readonly plugins: readonly PluginDto[];
   readonly examples: Readonly<Record<string, string>>;
+  readonly modulePages: readonly SettingsModulePage[];
+  readonly roots: readonly AppRoot[];
 }
 
 /** What the user searches for in the settings, their categories, the commands and the plugins; `null` while the field is empty. */
@@ -58,13 +64,18 @@ export function useSettingsSearch(query: string, sources: SettingsSearchSources)
       const settings = stored?.find(({ pluginId }) => pluginId === plugin.id)?.settings;
       return settings === undefined ? [] : [{ plugin, rows: pluginRows(plugin.id, settings, "everywhere") }];
     });
-    const entries = [...appEntries(t, sources), ...pluginEntries(t, plugins, ofPlugins)];
+    const entries = [
+      ...appEntries(t, sources),
+      ...moduleEntries(sources),
+      ...pluginEntries(t, plugins, ofPlugins),
+    ];
     return found(searchSettings(entries, wanted, i18n.language), ofPlugins);
   }, [searching, wanted, t, i18n.language, sources, plugins, stored]);
 }
 
 const PAGE = "page:";
 const COMMAND = "command:";
+const ITEM = "item:";
 const PLUGIN = "plugin:";
 
 function rowTexts(t: TFunction, row: SettingRowModel, examples: Readonly<Record<string, string>>): string[] {
@@ -106,6 +117,16 @@ function appEntries(
   ];
 }
 
+function moduleEntries({ modulePages, roots }: SettingsSearchSources): SettingsSearchEntry[] {
+  return modulePages.flatMap(({ id: category, title, hint, subtitle, items }) => [
+    { id: `${PAGE}${category}`, category, label: title, texts: [hint, subtitle] },
+    ...(items?.(roots) ?? []).map(({ id, label }) => ({
+      ...{ id: `${ITEM}${category}/${id}`, category, label },
+      texts: [],
+    })),
+  ]);
+}
+
 function pluginEntries(
   t: TFunction,
   plugins: readonly PluginDto[],
@@ -137,7 +158,7 @@ function found(
   hits: ReturnType<typeof searchSettings>,
   withRows: readonly { readonly plugin: PluginDto; readonly rows: PluginRows }[],
 ): SettingsFound {
-  const counts = new Map<SettingsCategoryId, number>();
+  const counts = new Map<SettingsSearchEntry["category"], number>();
   for (const { category } of hits) counts.set(category, (counts.get(category) ?? 0) + 1);
   const all = new Map(hits.map((hit) => [hit.id, hit.found]));
   const of = (prefix: string): Marks =>
@@ -149,7 +170,7 @@ function found(
     .map(({ plugin }) => plugin.id);
   return {
     ...{ count: hits.length, counts, rows: all },
-    ...{ pages: of(PAGE), commands: of(COMMAND), plugins: of(PLUGIN) },
+    ...{ pages: of(PAGE), commands: of(COMMAND), plugins: of(PLUGIN), items: of(ITEM) },
     pluginsWithRows: new Set(pluginsWithRows),
   };
 }

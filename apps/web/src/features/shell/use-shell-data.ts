@@ -2,8 +2,8 @@ import type { UserSettingsDto } from "@fdash-app/contracts";
 import { listedJobs, type Platform } from "@fdash-app/web-core";
 import { useMemo } from "react";
 import { useCoreEvents, useJobActions, useJobs } from "../jobs/use-jobs.ts";
-import { useRoots } from "../panel/use-panel-view.ts";
 import { useReloadOnReturn } from "../panel/use-reload-on-return.ts";
+import { useRoots } from "../panel/use-roots.ts";
 import {
   DEFAULT_SETTINGS,
   useSaveSettings,

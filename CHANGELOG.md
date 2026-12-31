@@ -14,6 +14,10 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 - For programs that use the API of fdash: its version is 8.0. `POST /jobs/drafts/:id/add` is gone, and `POST /jobs/drafts` removes your earlier copy or cut that was not pasted; make one draft that holds all the items.
 
+### Added
+
+- Settings have a page "Locations": hide a folder or drive you do not want to be offered (also "Hide" in its menu) and give it a name of your own. Nothing is disconnected: bookmarks, tabs and jobs there go on working.
+
 ### Changed
 
 - A new Copy or Cut replaces the last one, as in other programs: fdash no longer asks "New clipboard" or "Add to existing", and at most one copy or cut waits to be pasted.

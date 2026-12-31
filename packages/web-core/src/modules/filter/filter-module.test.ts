@@ -25,6 +25,7 @@ describe("the type-to-filter module", () => {
       keymap: {},
       actionBar: [],
       menus: [],
+      rootPresentations: [],
       jobActions: [],
       commandGroups: [],
       drawerSwipes: [],

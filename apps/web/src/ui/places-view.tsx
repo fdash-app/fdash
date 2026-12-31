@@ -1,10 +1,11 @@
-import type { RootDto, VfsPathDto } from "@fdash-app/contracts";
+import type { VfsPathDto } from "@fdash-app/contracts";
 import { type Choice, ChoiceList, FieldGroup } from "@fdash-app/ui-kit";
+import { type AppRoot, offeredRoots } from "@fdash-app/web-core";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 export interface PlacesViewProps {
-  readonly roots: readonly RootDto[];
+  readonly roots: readonly AppRoot[];
   /** Shows a root in the shown tab. */
   readonly onOpen: (path: VfsPathDto) => void;
   /** What feature modules add after the roots (`placesSection`: bookmarks, saved tab sets). */
@@ -21,7 +22,7 @@ export function PlacesView(props: PlacesViewProps) {
     <div className="grid content-start gap-2 overflow-auto px-3 py-2">
       <Group
         label={t("places.roots")}
-        choices={props.roots.map((root) => ({
+        choices={offeredRoots(props.roots).map((root) => ({
           id: root.path.rootId,
           label: root.label,
           secondary: root.volumeName,

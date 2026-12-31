@@ -1,0 +1,42 @@
+["RootChoiceSchema",{"hidden":true,"rootId":"9i_ul-_3"},{"rootId":"9i_ul-_3","hidden":true}]
+["RootChoiceSchema",{"rootId":"3a","hidden":true,"name":"/"}]
+["RootChoiceSchema",{"rootId":"t8","hidden":false}]
+["RootChoiceSchema",{"rootId":"b-3q36b_","name":""},null,[["name","Too small: expected string to have >=1 characters"]]]
+["RootChoiceSchema",{"hidden":true,"rootId":"1-4-6d3_"},{"rootId":"1-4-6d3_","hidden":true}]
+["RootChoiceSchema",{"rootId":"6-09\n"},null,[["rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"]]]
+["RootChoiceSchema",{"hidden":false,"rootId":"1-e_a"},{"rootId":"1-e_a","hidden":false}]
+["RootChoiceSchema",false,null,[["","Invalid input: expected object, received boolean"]]]
+["RootChoiceSchema",{"rootId":"51zd--","hidden":false}]
+["RootChoiceSchema",{"hidden":false,"rootId":"94___25-2"},{"rootId":"94___25-2","hidden":false}]
+["RootChoiceSchema",{"hidden":false},null,[["rootId","Invalid input: expected string, received undefined"]]]
+["RootChoiceSchema",{"rootId":"b-3q 36b_","hidden":false},null,[["rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"]]]
+["RootChoiceSchema",{"rootId":"1-4-6d3_","hidden":true}]
+["RootChoiceSchema",{"name":" a","rootId":1.5},null,[["rootId","Invalid input: expected string, received number"]]]
+["RootChoiceSchema",{"rootId":"9i_ul-_3","é\ud800":1.5},null,[["","Unrecognized key: \"é�\""]]]
+["RootChoiceSchema",{"rootId":"3"}]
+["RootChoiceSchema",{"name":"-a -00","rootId":"51zd--"},{"rootId":"51zd--","name":"-a -00"}]
+["RootChoiceSchema",{"rootId":"1-4-6d3_"}]
+["RootChoiceSchema",{"name":"😀﻿﻿/","rootId":"6-😀09"},null,[["rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"]]]
+["RootChoiceSchema",{"rootId":"3a"}]
+["RootChoiceSchema",{"rootId":"o_62t"}]
+["RootChoiceSchema",{"rootId":"ijp-206-5-","name":" 0/ -a "}]
+["data.RootChoicesDataValue",[{"rootId":"94___25-2","hidden":true},{"hidden":false,"rootId":"g__72ou8---"},{"rootId":"g__72ou8---"}],[{"rootId":"94___25-2","hidden":true},{"rootId":"g__72ou8---","hidden":false},{"rootId":"g__72ou8---"}]]
+["data.RootChoicesDataValue",[{"rootId":"o_62t","hidden":true},{"rootId":"6-09","hidden":false,"name":"\\\n\udcff\n/-é\" \n0\u0000\ud800-\u0000\\  é-\ud800é\ud800é\ud800/中0 a\udcff 0\"中\\𐂀\"﻿a\"中a中\udcff a é  \udc80\n\\ é0  é\n/\na\"﻿\n\n \n\ud800😀\\Z/\\aé\u0000//\\/é\ud800 \udcff\\é😀😀/\udc80 中中"},{"rootId":"2w-_-","name":"a"}],null,[["1.name","Too big: expected string to have <=100 characters"]]]
+["data.RootChoicesDataValue",[]]
+["data.RootChoicesDataValue",[{"rootId":"b-3q 36b_","hidden":true,"name":"-Z"},"7"],null,[["0.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["1","Invalid input: expected object, received string"]]]
+["data.RootChoicesDataValue",[{"rootId":"51zd--","hidden":false,"name":"/-Z/"}]]
+["data.RootChoicesDataValue",[{"another":1,"hidden":false,"rootId":"😀"},{"name":"ZZZ 0a","hidden":false,"rootId":"p--9-_"},{"rootId":"b-3q36b_","hidden":true}],null,[["0.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"],["0","Unrecognized key: \"another\""]]]
+["data.RootChoicesDataValue",[{"rootId":"ijp-206-5-","name":"-"},{"rootId":"2w-_-"},{"rootId":"3","hidden":false,"name":"0-/"}]]
+["data.RootChoicesDataValue",[{"rootId":"9vfdlleref","hidden":true},{"rootId":"51zd--","name":"\\a\ud800"}]]
+["data.RootChoicesDataValue",[{"rootId":"o_62t","hidden":false}]]
+["data.RootChoicesDataValue",9007199254740992,null,[["","Invalid input: expected array, received number"]]]
+["data.RootChoicesDataValue",[{"rootId":"4-__3-_","hidden":false,"name":"a0a/-0"},{"rootId":"9vfdlleref","hidden":false},{"rootId":"6-09","hidden":true,"name":""}],null,[["2.name","Too small: expected string to have >=1 characters"]]]
+["data.RootChoicesDataValue",[{"rootId":"4-__3-_","hidden":"","name":"  /"},{"rootId":"7","hidden":false}],null,[["0.hidden","Invalid input: expected boolean, received string"]]]
+["data.RootChoicesDataValue",[{"name":"中😀\" -","hidden":false,"rootId":"6-09"},{"rootId":"😀","hidden":false,"name":"- -///"}],null,[["1.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"]]]
+["data.RootChoicesDataValue",[{"name":"中","hidden":false,"rootId":"1-e_a"},{"rootId":"p--9-_","hidden":false,"name":"😀/\udcff"},{"rootId":"o_62t","hidden":true,"name":"\\Za "}],[{"rootId":"1-e_a","hidden":false,"name":"中"},{"rootId":"p--9-_","hidden":false,"name":"😀/\udcff"},{"rootId":"o_62t","hidden":true,"name":"\\Za "}]]
+["data.RootChoicesDataValue",[{"rootId":"1-e_a","hidden":true,"name":"-"},{"rootId":"b-3q😀36b_","hidden":false,"name":"0-- 0-"}],null,[["1.rootId","Invalid string: must match pattern /^[a-z0-9][a-z0-9_-]{0,31}$/"]]]
+["data.RootChoicesDataValue",[{"name":"é\na 中0\udcffé\ud800 \\ \n/﻿ \\中𐂀﻿﻿é/\udcff\" \"0﻿Zaé😀\ud800 中/aé\udcff😀\u0000 Z﻿ \"\u0000-\\0-\udc800中 \\éZ\"0中é 中0-Zé\ud800Za\u0000é\\/-\n中-﻿éé-0😀\udcff\udc80 a\n\ud800\ud800--﻿ ","rootId":"2w-_-"},{"name":" ","hidden":false,"rootId":"4-__3-_"}],null,[["0.name","Too big: expected string to have <=100 characters"]]]
+["data.RootChoicesDataValue",[{"rootId":"a__0o_02","name":"- 中Z😀"},{"rootId":"3a","name":"0Z"}]]
+["data.RootChoicesDataValue",[{"name":"0  ","hidden":false,"rootId":"g__72ou8---"}],[{"rootId":"g__72ou8---","hidden":false,"name":"0  "}]]
+["data.RootChoicesDataValue",[{"rootId":"t8","name":"-é\udcff/"},{"hidden":true},{"x-other":[],"rootId":"p--9-_"}],null,[["1.rootId","Invalid input: expected string, received undefined"],["2","Unrecognized key: \"x-other\""]]]
+["data.RootChoicesDataValue",null,null,[["","Invalid input: expected array, received null"]]]

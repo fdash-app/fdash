@@ -14,8 +14,9 @@
  * app manifest come from the web-core half, read when the app is built).
  */
 import type { JobDto, PluginDto, StagedPluginDto, VfsPathDto } from "@fdash-app/contracts";
-import type { IconSource, RowLeading } from "@fdash-app/ui-kit";
+import type { IconName, IconSource, RowLeading } from "@fdash-app/ui-kit";
 import type {
+  AppRoot,
   Command,
   CoreClient,
   GestureEnd,
@@ -213,6 +214,22 @@ export interface InstalledPluginParts {
   readonly details?: ReactNode;
 }
 
+/** A page of the settings that a module adds, listed before the plugins. */
+export interface SettingsModulePage {
+  /** Unique among the settings' categories. */
+  readonly id: string;
+  readonly title: string;
+  /** What it holds, in a few words (the list of categories). */
+  readonly hint: string;
+  /** One line under the title. */
+  readonly subtitle: string;
+  readonly icon: IconName;
+  /** `roots`: every root the app knows, the hidden ones included. */
+  readonly content: (props: { readonly roots: readonly AppRoot[] }) => ReactNode;
+  /** What is on the page and has a name of its own, for the search of the settings; it opens the page. */
+  readonly items?: (roots: readonly AppRoot[]) => readonly { readonly id: string; readonly label: string }[];
+}
+
 /** A module running in the shell. */
 export interface ModuleInstance {
   /**
@@ -253,6 +270,8 @@ export interface ModuleInstance {
   readonly rowDecorator?: (props: RowDecoratorProps) => ReactNode;
   /** What the module adds to the "File types" page after the file types, read only (`null`: nothing). */
   readonly fileTypesSection?: () => ReactNode;
+  /** The module's page of the settings. */
+  readonly settingsPage?: () => SettingsModulePage;
   /** A tab of the plugins page; without any the page shows the installed plugins alone. */
   readonly pluginsTab?: (props: PluginsPageProps) => PluginsTab;
   /** One line under the title of the plugins page. */

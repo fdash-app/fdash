@@ -12,6 +12,7 @@ import type { UserDataDefinition } from "../user-data/define-user-data.ts";
 import { BOOKMARKS_DATA } from "./bookmarks/index.ts";
 import { FOLDER_DOWNLOAD_DATA } from "./folder-download/index.ts";
 import { pluginRepositoryRoutes } from "./plugin-repositories/index.ts";
+import { ROOT_CHOICES_DATA } from "./roots-manager/index.ts";
 import { TAB_SETS_DATA } from "./tab-sets/index.ts";
 import { THUMBNAILS_SETTINGS } from "./thumbnails/index.ts";
 import { undoRoutes } from "./undo/index.ts";
@@ -20,6 +21,7 @@ export const USER_DATA_REGISTRY: Readonly<Record<string, UserDataDefinition>> = 
   bookmarks: BOOKMARKS_DATA,
   "tab-sets": TAB_SETS_DATA,
   "folder-download": FOLDER_DOWNLOAD_DATA,
+  "roots-manager": ROOT_CHOICES_DATA,
 };
 
 /** Every declared key, in registry order. */

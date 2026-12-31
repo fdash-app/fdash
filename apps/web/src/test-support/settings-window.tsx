@@ -50,7 +50,12 @@ function Host(props: Options) {
       notify={() => undefined}
       formats={createFormatters({ sizeFormat: "binary", dateFormat: "iso" })}
       {...props}
-      modules={{ ...NO_PLUGIN_MODULES, fileTypesSections: () => null, ...props.modules }}
+      modules={{
+        ...NO_PLUGIN_MODULES,
+        fileTypesSections: () => null,
+        settingsPages: () => [],
+        ...props.modules,
+      }}
     />
   );
 }

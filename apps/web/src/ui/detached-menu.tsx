@@ -1,6 +1,7 @@
-import type { PluginDto, RootDto } from "@fdash-app/contracts";
+import type { PluginDto } from "@fdash-app/contracts";
 import { type FrameMenu, Menu, type MenuAnchor } from "@fdash-app/ui-kit";
 import {
+  type AppRoot,
   type CommandRegistry,
   commandLook,
   DETACHED_MENU_STATE,
@@ -18,7 +19,7 @@ import { drawnMenu } from "./drawn-menu.ts";
 export interface DetachedMenuDeps {
   readonly tab: TabState;
   readonly plugins: readonly PluginDto[];
-  readonly roots: readonly RootDto[];
+  readonly roots: readonly AppRoot[];
   readonly registry: CommandRegistry<DetachedContext>;
   readonly context: () => DetachedContext;
   readonly keymap: Keymap;

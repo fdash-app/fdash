@@ -39,6 +39,14 @@ export interface UserDataAccess {
   collection<D extends UserCollectionDefinition>(definition: D): UserCollection<D>;
 }
 
+/** The query of a document: what a module keeps current and what the app reads of it elsewhere. */
+export function userDocumentQuery<D extends UserDocumentDefinition>(client: CoreClient, definition: D) {
+  return {
+    queryKey: userDataQueryKey(definition.key),
+    queryFn: (): Promise<StoredDocument<UserDataValue<D>>> => callValue(readDocument(client, definition)),
+  };
+}
+
 /** Watches one query while it has listeners (the query loads on the first one). */
 class Watched<T> {
   readonly #observer: QueryObserver<T>;
@@ -68,9 +76,7 @@ class UserDocumentSync<D extends UserDocumentDefinition> implements UserDocument
     this.#client = client;
     this.#queryClient = queryClient;
     this.#definition = definition;
-    this.#watched = new Watched(queryClient, definition.key, () =>
-      callValue(readDocument(client, definition)),
-    );
+    this.#watched = new Watched(queryClient, definition.key, userDocumentQuery(client, definition).queryFn);
   }
 
   readonly subscribe = (listener: () => void): (() => void) => this.#watched.subscribe(listener);

@@ -3,7 +3,8 @@ import type { SettingsCategoryId } from "./setting-category.ts";
 /** Something the search of the settings can find, in the words of the app's language. */
 export interface SettingsSearchEntry {
   readonly id: string;
-  readonly category: SettingsCategoryId;
+  /** A category of the app, or the id of a module's page. */
+  readonly category: SettingsCategoryId | (string & {});
   readonly label: string;
   /** What else it is found by: its explanation, choices, section, plugin. */
   readonly texts: readonly string[];
@@ -11,7 +12,7 @@ export interface SettingsSearchEntry {
 
 export interface SettingsSearchHit {
   readonly id: string;
-  readonly category: SettingsCategoryId;
+  readonly category: SettingsSearchEntry["category"];
   /** The part of the label that matches, in UTF-16 units; absent when only another text does. */
   readonly found?: { readonly start: number; readonly end: number };
 }

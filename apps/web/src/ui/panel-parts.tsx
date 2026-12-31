@@ -304,7 +304,7 @@ export function PanelCount({ folder, view, label, message, ...props }: PanelCoun
                 })
             : items === 0 && view.status === "ready"
               ? folder.location === null
-                ? t("panel.noRoots")
+                ? t(view.allHidden === true ? "panel.allRootsHidden" : "panel.noRoots")
                 : t("panel.empty")
               : t("panel.items", {
                   count: items,

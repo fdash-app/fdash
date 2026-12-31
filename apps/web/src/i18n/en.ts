@@ -45,6 +45,7 @@ export const EN = {
     loadingItems_other: "Loading… {{formatted}} items",
     cannotList: "Cannot show this folder",
     empty: "This folder is empty.",
+    allRootsHidden: "Every location is hidden. The settings show them again.",
     noRoots: "No roots are configured.",
     readOnly: "read-only",
     parentRow: "Parent folder",

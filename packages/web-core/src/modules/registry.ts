@@ -18,6 +18,7 @@ import type {
   MenuContribution,
   ModuleEntry,
   ModuleSetting,
+  RootPresentation,
   WebManifestMembers,
 } from "./core-module.ts";
 import { EDGE_SWIPE_MODULE } from "./edge-swipe/index.ts";
@@ -27,6 +28,7 @@ import { JOB_TIMES_MODULE } from "./job-times/index.ts";
 import { PLUGIN_REPOSITORIES_MODULE } from "./plugin-repositories/index.ts";
 import { PULL_TO_REFRESH_MODULE } from "./pull-to-refresh/index.ts";
 import { RETRY_MODULE } from "./retry/index.ts";
+import { ROOTS_MANAGER_MODULE } from "./roots-manager/index.ts";
 import { SHARE_TARGET_MODULE } from "./share-target/index.ts";
 import { TAB_SETS_MODULE } from "./tab-sets/index.ts";
 import { THUMBNAILS_MODULE } from "./thumbnails/index.ts";
@@ -48,6 +50,7 @@ export const MODULE_REGISTRY: Readonly<Record<string, ModuleEntry>> = {
   "folder-download": { module: FOLDER_DOWNLOAD_MODULE, enabled: true },
   "share-target": { module: SHARE_TARGET_MODULE, enabled: true },
   thumbnails: { module: THUMBNAILS_MODULE, enabled: true },
+  "roots-manager": { module: ROOTS_MANAGER_MODULE, enabled: true },
   "plugin-repositories": { module: PLUGIN_REPOSITORIES_MODULE, enabled: true },
 };
 
@@ -61,6 +64,7 @@ export interface ComposedModules {
   readonly jobActions: readonly JobActionContribution[];
   readonly commandGroups: readonly CommandGroups[];
   readonly drawerSwipes: readonly DrawerSwipe[];
+  readonly rootPresentations: readonly RootPresentation[];
   /** The modules' settings, with the module's id, in module order. */
   readonly settings: readonly (ModuleSetting & { readonly moduleId: string })[];
   /** The members the modules add to the web app manifest, merged in module order. */
@@ -81,6 +85,7 @@ export function composeModules(registry: Readonly<Record<string, ModuleEntry>>):
       module.commandGroups === undefined ? [] : [module.commandGroups],
     ),
     drawerSwipes: enabled.flatMap((module) => (module.drawerSwipe === undefined ? [] : [module.drawerSwipe])),
+    rootPresentations: enabled.flatMap((module) => module.rootPresentations ?? []),
     settings: enabled.flatMap((module) =>
       (module.settings ?? []).map((setting) => ({ ...setting, moduleId: module.id })),
     ),

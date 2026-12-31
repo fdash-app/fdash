@@ -1,4 +1,4 @@
-import { formatPathText, type RootDto } from "@fdash-app/contracts";
+import { formatPathText } from "@fdash-app/contracts";
 import {
   activeTab,
   allTabs,
@@ -29,7 +29,7 @@ import {
   folderListingQuery,
   listingCountQueryKey,
 } from "./listing-queries.ts";
-import { rootsQuery } from "./roots-query.ts";
+import { useRoots } from "./use-roots.ts";
 
 export interface PanelView {
   readonly status: "loading" | "error" | "ready";
@@ -48,6 +48,8 @@ export interface PanelView {
    * 340 items"), `null` while the whole listing has not arrived. `null` when nothing narrows it.
    */
   readonly narrowed: { readonly of: number | null } | null;
+  /** The roots overview lists nothing because the user hid every root. */
+  readonly allHidden?: boolean;
 }
 
 /** How a tab's view is narrowed (a module such as the filter decides), `null` for no narrowing. */
@@ -65,11 +67,6 @@ const NOTHING_LISTED: PanelView = {
 };
 
 const NO_NARROWING: NarrowingOf = () => null;
-
-export function useRoots() {
-  const client = useCoreClient();
-  return useQuery({ ...rootsQuery(client), select: (answer): readonly RootDto[] => answer.roots });
-}
 
 /**
  * What a tab lists: the roots overview, or a folder's entries; a tab without a folder of its own
@@ -131,6 +128,7 @@ export function usePanelView(
     [whole, narrowing, byCore],
   );
   if (shown === undefined) return NOTHING_LISTED;
+  const allHidden = folder === null && all.length === 0 && (roots.data?.length ?? 0) > 0;
   const error = source.error instanceof CoreCallError ? source.error : undefined;
   return {
     status: source.isPending ? "loading" : source.isError ? "error" : "ready",
@@ -141,6 +139,7 @@ export function usePanelView(
     total: source.isPending && folder !== null ? (arrived.data ?? 0) : all.length,
     fetching: source.isFetching,
     narrowed: narrowing === null ? null : { of: byCore ? null : itemCount(whole) },
+    ...(allHidden ? { allHidden } : {}),
   };
 }
 

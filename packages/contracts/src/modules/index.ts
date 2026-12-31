@@ -8,6 +8,7 @@ export {
   USER_DATA_REGISTRY,
   USER_SETTINGS_DEFAULTS,
 } from "./registry.ts";
+export * from "./roots-manager/index.ts";
 export * from "./tab-sets/index.ts";
 export * from "./thumbnails/index.ts";
 export * from "./undo/index.ts";

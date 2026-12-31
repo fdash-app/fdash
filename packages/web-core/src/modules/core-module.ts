@@ -9,12 +9,13 @@
  * The keymap and action bar shapes are written out here instead of imported from `keymap/` and
  * `commands/action-bar-order.ts`, which read the registry: the module types stay free of cycles.
  */
-import type { JobDto, PluginDto } from "@fdash-app/contracts";
+import type { JobDto, PluginDto, RootDto, UserDocumentDefinition } from "@fdash-app/contracts";
 import type { BrowseContext } from "../commands/browse-context.ts";
 import type { CategoryGroups } from "../commands/command-group.ts";
 import type { CommandIcon } from "../commands/command-icons.ts";
 import type { Command } from "../commands/command-registry.ts";
 import type { MenuPart, MenuPlace } from "../commands/menu-layout.ts";
+import type { AppRoot } from "../roots/app-root.ts";
 
 /** A command the module adds to one of the phone's action bar lists, placed after another one. */
 export interface ActionBarContribution {
@@ -98,6 +99,16 @@ export interface ModuleSetting {
   readonly section: string;
 }
 
+/**
+ * How the module shows the roots: with the per-user data `data` declares, `present` marks and renames them. Applied
+ * once, where the list of roots enters the app.
+ */
+export interface RootPresentation {
+  readonly data: UserDocumentDefinition;
+  /** `value` is the document of `data` (`never` so that any declared type fits). */
+  readonly present: (roots: readonly RootDto[], value: never) => readonly AppRoot[];
+}
+
 /** Top-level members of a web app manifest, as plain JSON. */
 export type WebManifestMembers = Readonly<Record<string, unknown>>;
 
@@ -111,6 +122,7 @@ export interface CoreModule {
   readonly jobActions?: readonly JobActionContribution[];
   readonly commandGroups?: CommandGroups;
   readonly drawerSwipe?: DrawerSwipe;
+  readonly rootPresentations?: readonly RootPresentation[];
   /** The module's settings (shown among the app's). */
   readonly settings?: readonly ModuleSetting[];
   /**

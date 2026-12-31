@@ -1,6 +1,7 @@
-import { type RootDto, USER_SETTINGS_DEFAULTS } from "@fdash-app/contracts";
-import { Button, SettingsFrame, type SettingsFrameItem, type SettingsFramePage } from "@fdash-app/ui-kit";
+import { USER_SETTINGS_DEFAULTS } from "@fdash-app/contracts";
+import { Button, SettingsFrame, type SettingsFramePage } from "@fdash-app/ui-kit";
 import {
+  type AppRoot,
   type EntryChanges,
   type InputMode,
   type Keymap,
@@ -19,7 +20,6 @@ import {
 } from "@fdash-app/web-core";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useAboutVersions } from "../../features/about/use-about.ts";
 import type { useFolderPicker } from "../../features/folder-picker/use-folder-picker.ts";
 import type { Formatters } from "../../features/panel/format.ts";
 import { useDeviceKind } from "../../features/settings/device-kind-context.tsx";
@@ -41,6 +41,7 @@ import { SearchResults } from "./search-results.tsx";
 import { SaveStatus, StripProblem } from "./settings-strip.tsx";
 import { ShortcutsPage } from "./shortcuts-page.tsx";
 import { useAppSettings } from "./use-app-settings.ts";
+import { useCategoryItems } from "./use-category-items.ts";
 import { usePluginsPage } from "./use-plugins-page.ts";
 import { type SaveProblem, useSettingsSaver } from "./use-settings-saver.ts";
 import { useSettingsSearch } from "./use-settings-search.ts";
@@ -57,12 +58,12 @@ export interface SettingsWindowProps {
     "order" | "changed" | "difference" | "resetText" | "onReset" | "onSave"
   >;
   readonly input: InputMode;
-  readonly roots: readonly RootDto[];
+  readonly roots: readonly AppRoot[];
   readonly pickFolder: ReturnType<typeof useFolderPicker>["pick"];
   /** Lets the user choose the package to install (`Platform.pickFiles`). */
   readonly pickFiles: () => Promise<readonly UploadFile[]>;
   readonly notify: PostMessage;
-  readonly modules: PluginsPageModules & Pick<Modules, "fileTypesSections">;
+  readonly modules: PluginsPageModules & Pick<Modules, "fileTypesSections" | "settingsPages">;
   readonly formats: Formatters;
   readonly desktopVersion?: string | undefined;
 }
@@ -78,9 +79,8 @@ const NOT_LOADED: StoredUserSettings = { revision: 0, settings: USER_SETTINGS_DE
 export function SettingsWindow(props: SettingsWindowProps) {
   const { t } = useTranslation();
   const { keymap, formats, modules, notify } = props;
-  const [category, setCategory] = useState<SettingsCategoryId>(
-    props.startsWith === undefined ? "appearance" : "plugins",
-  );
+  // A module's page is named by its own id.
+  const [category, setCategory] = useState<string>(props.startsWith === undefined ? "appearance" : "plugins");
   const [pluginId, setPluginId] = useState<string | null>(props.startsWith ?? null);
   // Where the window is one column wide: whether it shows the page or the list.
   const [onPage, setOnPage] = useState(props.startsWith !== undefined);
@@ -111,13 +111,17 @@ export function SettingsWindow(props: SettingsWindowProps) {
     ],
     [props.commands, ofPlugins, asked],
   );
+  const added = modules.settingsPages();
   const sources = useMemo(
-    () => ({ commands, chordsOf: keymap.chordsOf, plugins: plugins.plugins, examples }),
-    [commands, keymap, plugins.plugins, examples],
+    () => ({
+      ...{ commands, chordsOf: keymap.chordsOf, plugins: plugins.plugins, examples },
+      ...{ modulePages: added, roots: props.roots },
+    }),
+    [commands, keymap, plugins.plugins, examples, added, props.roots],
   );
   const found = useSettingsSearch(query, sources);
 
-  const open = (to: SettingsCategoryId, plugin: string | null = null) => {
+  const open = (to: string, plugin: string | null = null) => {
     setCategory(to);
     setPluginId(plugin);
     setOnPage(true);
@@ -148,7 +152,8 @@ export function SettingsWindow(props: SettingsWindowProps) {
         scope: scoped.scope,
         content: (
           <SearchResults
-            {...{ found, rows, shortcuts, plugins, modules, formats, saver }}
+            {...{ found, rows, shortcuts, plugins, modules, formats, saver, added }}
+            roots={props.roots}
             onOpen={(to, one) => open(to, one)}
           />
         ),
@@ -165,9 +170,15 @@ export function SettingsWindow(props: SettingsWindowProps) {
         content: <PluginPage {...{ plugin, parts, scope, saver }} page={plugins} />,
       };
     }
+    const own = added.find(({ id }) => id === category);
+    if (own !== undefined) {
+      const { id, title, subtitle, content } = own;
+      return { id, title, subtitle, content: content({ roots: props.roots }) };
+    }
     const shown = SETTINGS_CATEGORIES.find(({ id }) => id === category);
     const page = { id: category, title: t(shown?.titleKey ?? ""), subtitle: t(shown?.hintKey ?? "") };
-    switch (category) {
+    // Every category of the app has its case below.
+    switch (category as SettingsCategoryId) {
       case "shortcuts":
         return { ...page, ...scoped, content: <ShortcutsPage {...shortcuts} /> };
       case "actionBar":
@@ -222,42 +233,15 @@ export function SettingsWindow(props: SettingsWindowProps) {
       case "appearance":
       case "files":
       case "input":
-        return { ...page, ...scoped, content: <AppSettingRows {...rows} category={category} /> };
+        return {
+          ...page,
+          ...scoped,
+          content: <AppSettingRows {...rows} category={category as "appearance" | "files" | "input"} />,
+        };
     }
   };
 
-  const versions = useAboutVersions();
-  const hints: Partial<Record<SettingsCategoryId, string>> = {
-    plugins: [
-      t("plugins.installedCount", { count: plugins.plugins.length }),
-      ...(plugins.offers.updates.length === 0
-        ? []
-        : [t("plugins.updateCount", { count: plugins.offers.updates.length })]),
-    ].join(", "),
-    ...(versions.core === undefined ? {} : { about: t("plugins.version", { version: versions.core }) }),
-  };
-  const attention = restartAttention(plugins.restart)
-    ? t("plugins.restart.notice")
-    : plugins.offers.updates.length > 0
-      ? t("plugins.updateCount", { count: plugins.offers.updates.length })
-      : undefined;
-  const unsaved = new Set(saver.problems.map(({ place }) => place.category));
-  const items = SETTINGS_CATEGORIES.map((one): SettingsFrameItem => {
-    const count = found?.counts.get(one.id);
-    return {
-      id: one.id,
-      label: t(one.titleKey),
-      hint: hints[one.id] ?? t(one.hintKey),
-      icon: one.icon,
-      ...("separated" in one ? { separated: true } : {}),
-      ...(count === undefined ? {} : { found: { count, label: t("settings.resultCount", { count }) } }),
-      ...(unsaved.has(one.id)
-        ? { attention: t("settings.notSaved") }
-        : one.id === "plugins"
-          ? { attention }
-          : {}),
-    };
-  });
+  const items = useCategoryItems({ found, plugins, problems: saver.problems, added });
   const isHere = ({ place }: SaveProblem) =>
     found === null &&
     place.category === category &&
@@ -290,8 +274,7 @@ export function SettingsWindow(props: SettingsWindowProps) {
         items={items}
         current={category}
         onSelect={(id) => {
-          const chosen = SETTINGS_CATEGORIES.find((one) => one.id === id);
-          if (chosen !== undefined) open(chosen.id);
+          if (items.some((one) => one.id === id)) open(id);
         }}
         pageOpen={onPage}
         list={{ label: t("settings.back"), onShow: () => setOnPage(false) }}

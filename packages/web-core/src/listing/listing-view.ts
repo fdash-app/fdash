@@ -5,7 +5,8 @@
  * order is total. A folder's view starts with its parent row (`..`, owner decision 2026-12-20),
  * whatever the sort. Cursor moves, ranges and the type-to-filter narrowing work on this view.
  */
-import type { EntryDto, LinkTargetKindDto, RootDto, VfsPathDto } from "@fdash-app/contracts";
+import type { EntryDto, LinkTargetKindDto, VfsPathDto } from "@fdash-app/contracts";
+import { type AppRoot, offeredRoots } from "../roots/app-root.ts";
 import type { SortSpec } from "../tab-kinds/folder/index.ts";
 import { type EntryNameDto, sameName } from "../workspace/tab-location.ts";
 import { PARENT_ROW_NAME } from "./parent-row-name.ts";
@@ -67,8 +68,8 @@ function linkOf(path: VfsPathDto | undefined, kind: LinkTargetKindDto | undefine
   return path === undefined || kind === undefined ? {} : { link: { kind, path } };
 }
 
-export function rootRows(roots: readonly RootDto[]): readonly Row[] {
-  return roots.map((root) => ({
+export function rootRows(roots: readonly AppRoot[]): readonly Row[] {
+  return offeredRoots(roots).map((root) => ({
     name: root.path.rootId,
     displayName: root.label,
     secondary: root.volumeName,

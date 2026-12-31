@@ -47,6 +47,7 @@ import type {
   PluginsPageProps,
   PluginsTab,
   PluginsWatchProps,
+  SettingsModulePage,
   WebModule,
 } from "./web-module.ts";
 
@@ -106,6 +107,8 @@ export interface Modules {
   readonly overlays: () => ReactNode;
   /** What the modules add to the "File types" page. */
   readonly fileTypesSections: () => ReactNode;
+  /** The pages the modules add to the settings, in module order. */
+  readonly settingsPages: () => readonly SettingsModulePage[];
   /** The tabs the modules add to the plugins page. */
   readonly pluginsTabs: (props: PluginsPageProps) => readonly PluginsTab[];
   /** The modules' lines under the title of the plugins page; `null` without one. */
@@ -217,6 +220,7 @@ export function useModules(
     folderGroups: () => instances.flatMap((instance) => instance.folderGroups?.() ?? []),
     overlays: () => each((instance) => instance.overlay?.()),
     fileTypesSections: () => each((instance) => instance.fileTypesSection?.()),
+    settingsPages: () => instances.flatMap((instance) => instance.settingsPage?.() ?? []),
     pluginsTabs: (props) => instances.flatMap((instance) => instance.pluginsTab?.(props) ?? []),
     pluginsSubtitles: (props) => {
       const some = instances.some((instance) => instance.pluginsSubtitle !== undefined);

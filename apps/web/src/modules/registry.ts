@@ -15,6 +15,7 @@ import { JOB_TIMES_WEB_MODULE } from "./job-times/index.ts";
 import { PLUGIN_REPOSITORIES_WEB_MODULE } from "./plugin-repositories/index.ts";
 import { PULL_TO_REFRESH_WEB_MODULE } from "./pull-to-refresh/index.ts";
 import { RETRY_WEB_MODULE } from "./retry/index.ts";
+import { ROOTS_MANAGER_WEB_MODULE } from "./roots-manager/index.ts";
 import { SHARE_TARGET_WEB_MODULE } from "./share-target/index.ts";
 import { TAB_SETS_WEB_MODULE } from "./tab-sets/index.ts";
 import { THUMBNAILS_WEB_MODULE } from "./thumbnails/index.ts";
@@ -37,6 +38,7 @@ const WEB_MODULES: Readonly<Record<string, WebModule>> = {
   "folder-download": FOLDER_DOWNLOAD_WEB_MODULE,
   "share-target": SHARE_TARGET_WEB_MODULE,
   thumbnails: THUMBNAILS_WEB_MODULE,
+  "roots-manager": ROOTS_MANAGER_WEB_MODULE,
   "plugin-repositories": PLUGIN_REPOSITORIES_WEB_MODULE,
 };
 

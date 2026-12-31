@@ -1,7 +1,31 @@
-# Plan: a manager of folders and disks
+# Plan: a manager of locations (folders and disks)
+
+The owner named the settings page "Locations" (2026-12-31): new texts for users say "location" for what is connected or a drive; the code
+keeps "root" and the module its id `roots-manager`. The button that part 3 adds is "Add location".
 
 **Wanted by the owner (2026-12-30), not begun. Building it needs the owner's word.** The owner asked for a manager of the connected folders and disks, with disks that come and go, such as USB. The rest here is a proposal.
 What is said of today was read in the code and the documents; nothing was tried.
+
+## State
+
+The owner approved building it part by part; each part is finished and committed before the next.
+
+| Part | What                                                        | State     | Commit    |
+| ---- | ----------------------------------------------------------- | --------- | --------- |
+| 1    | The page, hiding and own names, of the roots that exist     | done      | 385b06f4c |
+| 2    | Brief, ADR, the core connects folders while it runs         | not begun |           |
+| 3    | Connecting a folder on the page                             | not begun |           |
+| 4    | Disks that come and go by themselves, an icon for USB disks | not begun |           |
+| 5    | Identity of a removable disk                                | not begun |           |
+| 6    | Eject                                                       | not begun |           |
+| 7    | Mounted folders of a server on offer                        | not begun |           |
+
+**How part 1 is built.** Not done in it: "Hide" has no menu on a phone (a long press on a root opens none) and a root
+that is not reachable is listed like any other (the API does not say so). Module `roots-manager` (contracts: the per-user document `roots-manager`, one record per root id with
+`hidden` and `name`; web-core: the rules and the command that hides; apps/web: the settings page). The core has two generic
+extension points and nothing of the feature: `CoreModule.rootPresentations` (applied once, where the list of roots enters the
+app, `useRoots`, giving `AppRoot`s with the shown name and a `hidden` mark) and `ModuleInstance.settingsPage`. Views that offer
+a choice of roots ask `offeredRoots`; names are looked up in the whole list.
 
 ## What is missing today
 
@@ -14,7 +38,7 @@ What is said of today was read in the code and the documents; nothing was tried.
 
 ## What the user gets
 
-A page "Folders and disks" in the settings, and a way to it from the choice of a root:
+A page "Locations" in the settings, and a way to it from the choice of a root:
 
 | Part                  | What it offers                                                                                                         |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
