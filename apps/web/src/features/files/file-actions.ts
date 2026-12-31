@@ -1,4 +1,4 @@
-import type { ConflictPolicyDto, JobDto, PathSegmentDto, VfsPathDto } from "@fdash-app/contracts";
+import type { ConflictPolicyDto, JobDto, PathSegmentDto, PlanDto, VfsPathDto } from "@fdash-app/contracts";
 import type { CallOptions, ClientResult, CoreClient, FileAction } from "@fdash-app/web-core";
 
 /** What the user filled in the dialog of an action. */
@@ -24,7 +24,15 @@ export async function executeFileAction(
   input: ActionInput,
   options: CallOptions = {},
 ): Promise<ClientResult<JobDto>> {
-  const plan = await preparePlan(client, action, input, options);
+  return submitPlanned(client, await preparePlan(client, action, input, options), options);
+}
+
+/** Submits a plan the core has made as a job; see {@link executeFileAction}. */
+export async function submitPlanned(
+  client: CoreClient,
+  plan: ClientResult<PlanDto>,
+  options: CallOptions = {},
+): Promise<ClientResult<JobDto>> {
   if (!plan.ok) return plan;
   if (options.signal?.aborted === true) {
     await client.discardPlan({ params: { id: plan.value.id } });

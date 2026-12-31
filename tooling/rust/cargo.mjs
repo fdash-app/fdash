@@ -42,12 +42,14 @@ export const debugExecutable = (repo) =>
 
 /**
  * Builds the core for development and tests and answers whether that worked; cargo says why not. `options`:
- * `locked` (true unless told) refuses a `Cargo.lock` that does not match, `signal` ends the build.
+ * `locked` (true unless told) refuses a `Cargo.lock` that does not match, `signal` ends the build, `also` names
+ * more packages of the workspace to build.
  */
-export async function buildDebug(repo, { locked = true, signal } = {}) {
+export async function buildDebug(repo, { locked = true, signal, also = [] } = {}) {
   if (builtElsewhere()) return isDelivered(debugExecutable(repo));
   if (cargoVersion() === undefined) return false;
   const args = ["build", ...(locked ? ["--locked"] : []), "--package", "fdash-server"];
+  args.push(...also.flatMap((name) => ["--package", name]));
   const cargo = spawn("cargo", args, { cwd: join(repo, "rust"), stdio: "inherit", windowsHide: true });
   const end = () => cargo.kill();
   signal?.addEventListener("abort", end, { once: true });
@@ -59,6 +61,8 @@ export async function buildDebug(repo, { locked = true, signal } = {}) {
   }
 }
 
-// `node tooling/rust/cargo.mjs`: the build alone, for the commands that need the executable.
-if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url))
-  process.exitCode = (await buildDebug(fileURLToPath(new URL("../..", import.meta.url)))) ? 0 : 1;
+// `node tooling/rust/cargo.mjs [package ...]`: the build alone, for the commands that need the executables.
+if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const repo = fileURLToPath(new URL("../..", import.meta.url));
+  process.exitCode = (await buildDebug(repo, { also: process.argv.slice(2) })) ? 0 : 1;
+}

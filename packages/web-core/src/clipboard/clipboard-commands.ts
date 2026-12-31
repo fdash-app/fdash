@@ -48,7 +48,7 @@ export const CLIPBOARD_COMMANDS: readonly ClipboardCommand[] = [
     id: "clipboard.clear",
     titleKey: "commands.clipboard.clear",
     icon: "discard",
-    isEnabled: (context) => context.clipboard.canPaste,
+    isEnabled: (context) => context.clipboard.canClear,
     run: async (context) => {
       await context.clipboard.clear();
     },

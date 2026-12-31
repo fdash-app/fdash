@@ -65,6 +65,11 @@ export class StatusMessages {
     await expect(this.region).toHaveText(text);
   }
 
+  /** A message shows that begins with `start`, where what follows depends on the system (a path). */
+  async expectStartsWith(start: string): Promise<void> {
+    await expect.poll(async () => (await this.region.innerText()).startsWith(start)).toBe(true);
+  }
+
   /** No message shows (the line shows its count again). */
   async expectNone(timeout?: number): Promise<void> {
     await expect(this.region).toHaveText("", timeout === undefined ? {} : { timeout });

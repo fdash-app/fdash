@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { appendFile } from "node:fs/promises";
+import { appendFile, readFile, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -29,7 +29,9 @@ import { DesktopLog, errorFields } from "./logging/desktop-log.ts";
 import { failureDetail } from "./logging/failure-report.ts";
 import { RotatingLogFile } from "./logging/rotating-log-file.ts";
 import { installPermissionPolicy } from "./permissions.ts";
+import { clipboardFiles } from "./system/clipboard-files.ts";
 import { openItem } from "./system/open-item.ts";
+import { takeOtherCopy } from "./system/other-copy.ts";
 import { systemActionsOf } from "./system/system-actions-of.ts";
 import { systemClipboardOf } from "./system/system-clipboard-of.ts";
 import { TITLE_BAR_COLORS } from "./title-bar-colors.ts";
@@ -156,7 +158,6 @@ async function start(): Promise<void> {
     spawn: (program, args, options) => spawn(program, args, options),
     append: (file, line) => appendFile(file, line),
   });
-  // The page does not ask for it yet (docs/progress/system-menu-plan.md, step 5).
   const clipboard = systemClipboardOf({
     platform: process.platform,
     packaged: app.isPackaged,
@@ -165,8 +166,23 @@ async function start(): Promise<void> {
     spawn: (executable) => spawn(executable, [], { stdio: ["pipe", "pipe", "ignore"], windowsHide: true }),
     append: (file, line) => appendFile(file, line),
     onProblem: (problem) => log.error(problem),
+    asked: process.argv.includes("--fdash-use-clipboard"),
+    fromOtherProgram: (file) => takeOtherCopy(file, { readFile, rm }),
   });
   app.on("will-quit", () => clipboard?.dispose());
+  const askClipboard =
+    clipboard === undefined
+      ? undefined
+      : clipboardFiles({
+          clipboard,
+          locate: (path) => core.locate(path),
+          identify: (osPaths) => core.identify(osPaths),
+          run: () => core.run,
+        });
+  // As for items to open: only the app's own page.
+  ipcMain.handle("fdash:clipboard", (event, message: unknown) =>
+    askClipboard !== undefined && isAppFrame(event.senderFrame, event.sender) ? askClipboard(message) : null,
+  );
   // Only the app's own page: a plugin's page is a frame below it, and has no bridge either (ADR-0062).
   ipcMain.handle("fdash:open-item", (event, message: unknown) =>
     isAppFrame(event.senderFrame, event.sender)
@@ -184,6 +200,7 @@ async function start(): Promise<void> {
     preload: fileURLToPath(new URL("../preload/preload.cjs", import.meta.url)),
     desktopVersion: DESKTOP_VERSION,
     controls: TITLE_BAR_COLORS[dark ? "dark" : "light"],
+    clipboardFiles: askClipboard !== undefined,
   });
   let quitting = false;
   app.on("before-quit", (event) => {

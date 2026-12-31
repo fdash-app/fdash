@@ -16,6 +16,7 @@ export * from "./http/text-scans.ts";
 export * from "./ipc/clipboard-link.ts";
 export * from "./ipc/compiler-protocol.ts";
 export * from "./ipc/desktop-channel.ts";
+export * from "./ipc/desktop-clipboard.ts";
 export * from "./ipc/desktop-link.ts";
 export * from "./ipc/desktop-open.ts";
 export * from "./ipc/link-frames.ts";

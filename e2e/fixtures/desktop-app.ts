@@ -16,6 +16,21 @@ export const LISTING_ENTRIES = 10_000;
  */
 const systemRecord = (dataDir: string): string => join(dataDir, "system-record.jsonl");
 
+/** What the app has asked of its clipboard so far, which the record stands in for. */
+export function clipboardAsked(dataDir: string): Record<string, unknown>[] {
+  return systemAsked(dataDir).filter(({ how }) => String(how).startsWith("clipboard."));
+}
+
+/** Each time the app asked to empty its clipboard, and whether it did. */
+export function clipboardClears(dataDir: string): Record<string, unknown>[] {
+  return clipboardAsked(dataDir).filter(({ how }) => how === "clipboard.clear");
+}
+
+/** Another program puts files into the clipboard: the app takes them with its next read. */
+export function otherProgramCopies(dataDir: string, mode: "copy" | "cut", paths: readonly string[]): void {
+  writeFileSync(`${systemRecord(dataDir)}.other`, JSON.stringify({ mode, paths }));
+}
+
 /** What the app has asked of the system so far. */
 export function systemAsked(dataDir: string): Record<string, unknown>[] {
   const file = systemRecord(dataDir);
@@ -69,7 +84,12 @@ export async function launchDesktopApp(
   const electron = createRequire(resolve("apps/desktop/package.json"))("electron") as string;
   const app = await _electron.launch({
     executablePath: executable ?? electron,
-    env: { ...(env as Record<string, string>), FDASH_DESKTOP_SYSTEM_RECORD: systemRecord(dataDir) },
+    // The record stands in for the system's programs and its clipboard: no test may reach the real ones.
+    env: {
+      ...(env as Record<string, string>),
+      FDASH_DESKTOP_SYSTEM_RECORD: systemRecord(dataDir),
+      FDASH_DESKTOP_CLIPBOARD_EXECUTABLE: "",
+    },
     args: [
       "--no-sandbox",
       "--lang=en-US",

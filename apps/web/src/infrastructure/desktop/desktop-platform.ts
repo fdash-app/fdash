@@ -2,6 +2,7 @@ import { DesktopOpenResultSchema } from "@fdash-app/contracts";
 import type { Platform, PlatformInfo } from "@fdash-app/web-core";
 import { browserPlatform } from "../browser-platform.ts";
 import type { DesktopBridge, WindowControlsColors } from "./desktop-bridge.ts";
+import { desktopClipboardFiles } from "./desktop-clipboard-files.ts";
 
 const DESKTOP_PLATFORM: PlatformInfo = {
   host: "desktop",
@@ -29,6 +30,9 @@ export function desktopPlatform(bridge: DesktopBridge): Platform {
   bridge.onSystemThemeChange(() => requestAnimationFrame(sync));
   return {
     ...browserPlatform,
+    ...(bridge.clipboard === undefined
+      ? {}
+      : { clipboardFiles: desktopClipboardFiles(bridge.clipboard.bind(bridge)) }),
     desktopVersion: bridge.desktopVersion,
     info: DESKTOP_PLATFORM,
     revealsInExplorer: bridge.explorer,

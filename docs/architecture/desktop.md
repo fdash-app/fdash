@@ -80,11 +80,17 @@ renderer (apps/web build, sandboxed, context isolation)
   `IdentifyItems`, `ItemLocator::item_at`): for each path an item, or why none (in no root, gone, denied, unsupported). The app does not send it yet.
   `SystemActions` (`src/main/system/`, one implementation for each system, chosen in `system-actions-of.ts`) opens, shows or starts. The app of
   the repository writes what it would ask into the file of `FDASH_DESKTOP_SYSTEM_RECORD` instead, for tests.
-- **The system's clipboard (ADR-0063), not used yet.** `SystemClipboard` (`src/main/system/`, chosen in `system-clipboard-of.ts`): on
-  Windows the helper `fdash-clipboard.exe` (crate `fdash-clipboard`, calls in `fdash-os`), started at the first use, over its stdin and
-  stdout with the frames of the process links (`contracts/src/ipc/clipboard-link.ts`); in tests a recorder; none on Linux. A packaged app
-  has the helper beside the core in `resources/core`; from source it is cargo's debug build (`cargo build -p fdash-clipboard`) or
-  `FDASH_DESKTOP_CLIPBOARD_EXECUTABLE`.
+- **The system's clipboard (ADR-0063).** `SystemClipboard` (`src/main/system/`, chosen in `system-clipboard-of.ts`): on Windows the
+  helper `fdash-clipboard.exe` (crate `fdash-clipboard`, calls in `fdash-os`), started at the first use, over its stdin and stdout
+  with the frames of the process links (`contracts/src/ipc/clipboard-link.ts`); none on Linux. A packaged app has the helper beside
+  the core in `resources/core`. From source there is one only when asked: `pnpm --filter @fdash-app/desktop start` builds the debug
+  helper and passes `--fdash-use-clipboard` (or `FDASH_DESKTOP_CLIPBOARD_EXECUTABLE` names it); in tests a recorder stands in.
+- **Who asks for it.** Where there is a clipboard, the preload has `clipboard` in the bridge, and the page's platform
+  `clipboardFiles`, which makes `ClipboardActions` the computer's instead of the core's drafts
+  (`apps/web/src/features/clipboard/`). The page sends and gets `VfsPath` only (`contracts/src/ipc/desktop-clipboard.ts`); the
+  main process (`clipboard-files.ts`) checks `isAppFrame`, translates with `item.locate` and `item.identify`, writes the paths
+  without `\\?\` where the short form holds them, and answers one question after another. A paste is a transfer plan and job like a
+  drop; a cut is not given twice while it is pasted, and the clipboard is emptied only after the core took the job.
 - **Permissions.** `installPermissionPolicy` (`src/main/permissions.ts`) installs request and
   check handlers on the default session that grant only what the app uses
   (`GRANTED_PERMISSIONS` in `permission-policy.ts`: `clipboard-sanitized-write` for copying a

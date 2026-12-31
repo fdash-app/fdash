@@ -67,6 +67,7 @@ export function nativeCoreLauncher(options: NativeCoreOptions): LaunchCore {
         onReport: (report) => {
           if (report.type === "scheme.head") relay.answer(report);
           else if (report.type === "item.located" || report.type === "item.refused") relay.located(report);
+          else if (report.type === "item.identified") relay.identified(report);
           else events.onStatus(report);
         },
         onClosed: (problem) => {
@@ -83,6 +84,7 @@ export function nativeCoreLauncher(options: NativeCoreOptions): LaunchCore {
       openWindow: (windowId, port) => relay.openWindow(windowId, electronChannel(port)),
       fetch: (request) => relay.fetch(request),
       locate: (path) => relay.locate(path),
+      identify: (osPaths) => relay.identify(osPaths),
       shutdown: () => link.send({ type: "shutdown" }),
       kill: () => void child.kill("SIGKILL"),
     };

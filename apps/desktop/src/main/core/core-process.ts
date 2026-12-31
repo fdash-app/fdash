@@ -1,9 +1,10 @@
+import { randomUUID } from "node:crypto";
 import type { CoreStatusMessage, VfsPathDto } from "@fdash-app/contracts";
 import type { ElectronPortLike } from "../../shared/channel-port.ts";
 import type { DesktopLog } from "../logging/desktop-log.ts";
 import { exitCodeText } from "../logging/failure-report.ts";
 import { LineSplitter } from "../logging/line-splitter.ts";
-import type { CoreStart, ItemAnswer, LaunchCore, RunningCore } from "./running-core.ts";
+import type { CoreStart, IdentifiedItem, ItemAnswer, LaunchCore, RunningCore } from "./running-core.ts";
 
 /** A page's `webContents`, as far as its channel needs it. */
 export interface PageContents {
@@ -44,6 +45,7 @@ export class CoreProcess<Contents extends PageContents> {
   readonly #options: CoreProcessOptions<Contents>;
   readonly #windows = new Set<Contents>();
   #core: RunningCore | undefined;
+  #run: string = randomUUID();
   #ready = false;
   #stopping = false;
   #crashes: number[] = [];
@@ -55,8 +57,14 @@ export class CoreProcess<Contents extends PageContents> {
     this.#options = options;
   }
 
+  /** Names the core that runs: another one after each start, as its roots may be others. */
+  get run(): string {
+    return this.#run;
+  }
+
   start(): void {
     this.#ready = false;
+    this.#run = randomUUID();
     let core: RunningCore;
     try {
       core = this.#options.launch(this.#options.start, {
@@ -127,6 +135,12 @@ export class CoreProcess<Contents extends PageContents> {
   async locate(path: VfsPathDto): Promise<ItemAnswer | undefined> {
     const core = (await this.#whenReady()) ? this.#core : undefined;
     return core?.locate(path);
+  }
+
+  /** Which items paths of the system are; `undefined` when no core answers. */
+  async identify(osPaths: readonly string[]): Promise<readonly IdentifiedItem[] | undefined> {
+    const core = (await this.#whenReady()) ? this.#core : undefined;
+    return core?.identify(osPaths);
   }
 
   /** Asks the core to shut down (jobs stop, the database closes); resolves when it exited. */

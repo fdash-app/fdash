@@ -14,7 +14,7 @@
     "stage": "cd ../.. && node tooling/desktop/stage-desktop.mjs apps/desktop/stage",
     "package": "electron-builder --config electron-builder.config.cjs --publish never",
     "package:local": "cd ../.. && node tooling/desktop/package-desktop.mjs",
-    "start": "node ../../tooling/rust/cargo.mjs && electron ."
+    "start": "node ../../tooling/rust/cargo.mjs fdash-clipboard && electron . --fdash-use-clipboard"
   },
   "dependencies": {
     "@fdash-app/contracts": "workspace:*"

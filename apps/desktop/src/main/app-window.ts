@@ -13,6 +13,8 @@ const TITLE_BAR_HEIGHT = 32;
 export interface AppWindowOptions {
   readonly preload: string;
   readonly desktopVersion: string;
+  /** The app uses the system's clipboard for files (ADR-0063). */
+  readonly clipboardFiles: boolean;
   /** The window buttons' colours until the page reports its theme's. */
   readonly controls: { readonly color: string; readonly symbolColor: string };
 }
@@ -58,7 +60,10 @@ function windowOptions(options: AppWindowOptions): BrowserWindowConstructorOptio
       contextIsolation: true,
       nodeIntegration: false,
       spellcheck: false,
-      additionalArguments: [`--fdash-desktop-version=${options.desktopVersion}`],
+      additionalArguments: [
+        `--fdash-desktop-version=${options.desktopVersion}`,
+        ...(options.clipboardFiles ? ["--fdash-clipboard-files"] : []),
+      ],
     },
   };
 }

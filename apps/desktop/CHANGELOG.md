@@ -9,6 +9,7 @@ features and may break things, which "Breaking changes" then names first; a new 
 
 ### Added
 
+- On Windows, copy and cut in fdash paste in Explorer and other programs, and what you copied or cut there pastes in fdash, as a job with progress, questions about existing names and undo. In the desktop app on Windows no copy waits with the jobs any more: a message says what was copied, and Ctrl+V pastes the files copied last, wherever that was. Files inside an archive can be pasted only in fdash for now.
 - "Show in Explorer" ("Show in file manager" on Linux) in the menu of a file or folder shows it in the system's file manager. "Open in the default program" opens a file in the program of the system, also an archive, and "Open with…" offers it too.
 
 ### Changed

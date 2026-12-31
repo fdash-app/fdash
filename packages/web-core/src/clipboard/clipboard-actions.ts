@@ -12,8 +12,10 @@ export interface ClipboardActions {
   readonly copy: (sources: readonly VfsPathDto[]) => void | Promise<void>;
   /** Takes `sources` to be moved, in place of what the clipboard held. */
   readonly cut: (sources: readonly VfsPathDto[]) => void | Promise<void>;
-  /** Whether Paste can be offered (and there is something to clear). */
+  /** Whether Paste can be offered. */
   readonly canPaste: boolean;
   readonly paste: (targetDir: VfsPathDto) => void | Promise<void>;
+  /** Whether fdash holds something that Clear throws away. */
+  readonly canClear: boolean;
   readonly clear: () => void | Promise<void>;
 }

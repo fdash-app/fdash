@@ -80,7 +80,7 @@ export function useShell(inputs: ShellInputs) {
   const actionBar = useActionBar(settings.actionBar, shape.width);
   const picker = useFolderPicker();
   const notices = useShellNotices({ t, store, save, now: platform.now, size: formatters.size });
-  const clipboard = useClipboard(notices.clipboardEvents, jobs);
+  const clipboard = useClipboard(notices.clipboardEvents, jobs, platform);
   const { canPaste } = clipboard;
   const startWaitingJob = useStartWaitingJob(notices.clipboardEvents);
   const dialogs = useShellDialogActions(notices.setNotice, platform);

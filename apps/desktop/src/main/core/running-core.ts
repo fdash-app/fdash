@@ -20,6 +20,9 @@ interface CoreEvents {
 /** The core's answer to where an item is on this machine. */
 export type ItemAnswer = Extract<DesktopLinkCoreMessage, { type: "item.located" | "item.refused" }>;
 
+/** What a path of the system is in fdash, or why it is none. */
+export type IdentifiedItem = Extract<DesktopLinkCoreMessage, { type: "item.identified" }>["items"][number];
+
 /**
  * One run of a core and how the app talks to it. What a kind of core needs (its process, its link, the
  * relay of windows and requests) is behind this; `CoreProcess` knows nothing of it.
@@ -33,6 +36,8 @@ export interface RunningCore {
   fetch(request: Request): Promise<Response>;
   /** Where an item is on this machine; `undefined` when the core is gone. */
   locate(path: VfsPathDto): Promise<ItemAnswer | undefined>;
+  /** Which items paths of the system are, one answer each; `undefined` when the core is gone. */
+  identify(osPaths: readonly string[]): Promise<readonly IdentifiedItem[] | undefined>;
   /** Asks the core to end (jobs stop, the database closes). */
   shutdown(): void;
   kill(): void;

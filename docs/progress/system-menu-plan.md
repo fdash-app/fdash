@@ -104,7 +104,7 @@ Steps 1 and 2 need nothing of Windows and are worth having alone. Step 5 is the 
 | 2    | done      | `job.discard` is now a job action, so its failure is said as that of a job, not of the clipboard                                                           |
 | 3    | done      | `item.identify` on the desktop link only; no conformance cases, as `item.locate` has none (adapter and link tests); the app does not send it before step 5 |
 | 4    | done      | ADR-0063; nothing calls the port yet. The real calls are tested in CI alone                                                                                |
-| 5    | not begun |                                                                                                                                                            |
+| 5    | done      | Windows only; 10,000 items: copy 1.4 s, paste to job 2.9 s (from source, 2026-12-31). The real clipboard is still to be tried by hand                      |
 | 6    | not begun |                                                                                                                                                            |
 | 7    | not begun |                                                                                                                                                            |
 

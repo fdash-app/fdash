@@ -1,30 +1,28 @@
-import type { JobDto, JobLabelDto } from "@fdash-app/contracts";
+import type { JobDto } from "@fdash-app/contracts";
 import {
   type ClipboardActions,
-  type ClipboardMode,
-  type CoreClientError,
   type DraftCalls,
   draftClipboard,
+  type Platform,
+  systemClipboard,
 } from "@fdash-app/web-core";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef } from "react";
 import { useCoreClient } from "../core-client-context.tsx";
 import { rememberJob, rememberStarted, useJobActions } from "../jobs/use-jobs.ts";
-
-export interface ClipboardEvents {
-  /** Items went to the clipboard: the selection did its job. */
-  readonly onStored: (mode: ClipboardMode, count: number) => void;
-  /** A paste started as a job (its label, which the app renders). */
-  readonly onPasted: (label: JobLabelDto) => void;
-  readonly onFailed: (error: CoreClientError) => void;
-}
+import type { ClipboardEvents } from "./clipboard-events.ts";
+import { useSystemClipboard } from "./use-system-clipboard.ts";
 
 /**
- * The clipboard (brief 11.5) that `ClipboardActions` is: here alone one is chosen, the core's drafts.
- * A paste asks about existing names in the job (conflict policy `ask`); clearing discards the draft
- * job.
+ * The clipboard (brief 11.5) that `ClipboardActions` is: here alone one is chosen, the computer's where the
+ * platform has it, else the core's drafts. A paste asks about existing names in the job (conflict policy `ask`);
+ * clearing discards the draft job.
  */
-export function useClipboard(events: ClipboardEvents, jobs: readonly JobDto[]): ClipboardActions {
+export function useClipboard(
+  events: ClipboardEvents,
+  jobs: readonly JobDto[],
+  platform: Pick<Platform, "clipboardFiles">,
+): ClipboardActions {
   const client = useCoreClient();
   const queryClient = useQueryClient();
   const { run } = useJobActions();
@@ -54,5 +52,9 @@ export function useClipboard(events: ClipboardEvents, jobs: readonly JobDto[]): 
     }),
     [client, queryClient, run],
   );
-  return useMemo(() => draftClipboard(jobs, calls), [jobs, calls]);
+  const system = useSystemClipboard(platform.clipboardFiles, events);
+  return useMemo(
+    () => (system === undefined ? draftClipboard(jobs, calls) : systemClipboard(system)),
+    [system, jobs, calls],
+  );
 }

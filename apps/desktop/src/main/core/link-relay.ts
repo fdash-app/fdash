@@ -8,7 +8,7 @@ import {
 import type { ChannelPort } from "../../shared/channel-port.ts";
 import type { CoreLink } from "../../shared/core-link/core-link.ts";
 import type { OutgoingLinkStream } from "../../shared/core-link/outgoing-stream.ts";
-import type { ItemAnswer } from "./running-core.ts";
+import type { IdentifiedItem, ItemAnswer } from "./running-core.ts";
 import { Slots } from "./slots.ts";
 
 /**
@@ -42,6 +42,7 @@ export class LinkRelay {
   readonly #listings = new Slots(MAX_OPEN_LISTINGS);
   #nextRequest = 1;
   readonly #questions = new Map<number, (answer: ItemAnswer | undefined) => void>();
+  readonly #identifications = new Map<number, (items: readonly IdentifiedItem[] | undefined) => void>();
   #nextQuestion = 1;
   #closed = false;
 
@@ -144,6 +145,23 @@ export class LinkRelay {
     this.#questions.delete(answer.id);
   }
 
+  /** Asks the core which items paths of the system are; `undefined` when the core is gone (ADR-0062). */
+  identify(osPaths: readonly string[]): Promise<readonly IdentifiedItem[] | undefined> {
+    if (this.#closed) return Promise.resolve(undefined);
+    const id = this.#nextQuestion++;
+    const answered = new Promise<readonly IdentifiedItem[] | undefined>((resolve) =>
+      this.#identifications.set(id, resolve),
+    );
+    this.#link.send({ type: "item.identify", id, osPaths: [...osPaths] });
+    return answered;
+  }
+
+  /** The core answered which items they are. */
+  identified(answer: { readonly id: number; readonly items: readonly IdentifiedItem[] }): void {
+    this.#identifications.get(answer.id)?.(answer.items);
+    this.#identifications.delete(answer.id);
+  }
+
   /** The link has ended: the pages see their channels close, and their requests fail. */
   close(): void {
     this.#closed = true;
@@ -153,6 +171,8 @@ export class LinkRelay {
     this.#requests.clear();
     for (const answered of this.#questions.values()) answered(undefined);
     this.#questions.clear();
+    for (const answered of this.#identifications.values()) answered(undefined);
+    this.#identifications.clear();
   }
 }
 

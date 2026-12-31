@@ -61,6 +61,8 @@ function setup(answers: readonly Answer[], overrides: Partial<SystemClipboardDep
     spawn,
     append,
     onProblem,
+    asked: false,
+    fromOtherProgram: async () => undefined,
     ...overrides,
   });
   return { clipboard, helpers, spawn, append, onProblem };
@@ -149,6 +151,19 @@ describe("the clipboard of Windows", () => {
     });
     await unpacked.clipboard?.write(files);
     expect(unpacked.spawn).toHaveBeenCalledWith("elsewhere");
+  });
+});
+
+describe("the app from source", () => {
+  const from = (overrides: Partial<SystemClipboardDeps>) =>
+    setup([], { packaged: false, ...overrides }).clipboard;
+
+  it("has no helper unless it was started to use the clipboard", () => {
+    // A test with a forgotten record reaches no clipboard.
+    expect(from({})).toBeUndefined();
+    expect(from({ env: { FDASH_DESKTOP_SYSTEM_RECORD: "" } })).toBeUndefined();
+    expect(from({ env: { FDASH_DESKTOP_CLIPBOARD_EXECUTABLE: "" } })).toBeUndefined();
+    expect(from({ asked: true })).toBeDefined();
   });
 });
 

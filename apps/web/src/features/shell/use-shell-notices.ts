@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import { useCallback, useMemo } from "react";
-import type { ClipboardEvents } from "../clipboard/use-clipboard.ts";
+import type { ClipboardEvents } from "../clipboard/clipboard-events.ts";
 import { errorText } from "../errors/error-text.ts";
 import type { FileActionEvents } from "../files/use-file-actions.ts";
 import { jobName } from "../jobs/job-label-text.ts";
@@ -58,9 +58,18 @@ export function useShellNotices(options: {
   );
 
   const clipboardEvents: ClipboardEvents = {
-    onStored: (mode, count) => {
+    onStored: (mode, count, onlyHere = 0) => {
       clearSelection();
-      setNotice(t(mode === "copy" ? "clipboard.copied" : "clipboard.cut", { count }));
+      const stored = t(mode === "copy" ? "clipboard.copied" : "clipboard.cut", { count });
+      setNotice(onlyHere === 0 ? stored : `${stored} ${t("clipboard.onlyHere", { count: onlyHere })}`);
+    },
+    onUnavailable: (problem) => setNotice(t(`clipboard.problem.${problem}`), "error"),
+    onNothingToPaste: (reason) => setNotice(t(`clipboard.nothing.${reason}`)),
+    onNotItems: (counts) => {
+      const kinds = (["outside", "gone", "denied", "unsupported", "failed"] as const)
+        .filter((kind) => counts[kind] > 0)
+        .map((kind) => t(`clipboard.notItems.${kind}`, { count: counts[kind] }));
+      setNotice(t("clipboard.nothingPasted", { problems: kinds.join(", ") }), "error");
     },
     onPasted: (label) => setNotice(t("jobs.started", { label: jobName(t, paths, label) })),
     onFailed: (error) => setNotice(t("clipboard.failed", { message: errorText(t, error) }), "error"),

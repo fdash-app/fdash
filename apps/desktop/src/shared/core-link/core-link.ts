@@ -24,7 +24,7 @@ export interface CoreLinkEnds {
 /** What the link does not handle itself: the core's reports and the answers to what the app asked. */
 export type CoreReport = Extract<
   DesktopLinkCoreMessage,
-  { type: "ready" | "failed" | "scheme.head" | "item.located" | "item.refused" }
+  { type: "ready" | "failed" | "scheme.head" | "item.located" | "item.refused" | "item.identified" }
 >;
 
 export interface CoreLinkHandlers {
@@ -75,7 +75,7 @@ export class CoreLink {
   send(
     message: Extract<
       DesktopLinkClientMessage,
-      { type: "start" | "shutdown" | "item.locate" | `scheme.${string}` }
+      { type: "start" | "shutdown" | "item.locate" | "item.identify" | `scheme.${string}` }
     >,
   ): void {
     this.#send(message);
@@ -204,10 +204,8 @@ export class CoreLink {
       case "scheme.head":
       case "item.located":
       case "item.refused":
-        this.#handlers.onReport(message);
-        return;
-      // The app asks nothing yet that this answers.
       case "item.identified":
+        this.#handlers.onReport(message);
         return;
     }
   }

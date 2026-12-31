@@ -36,6 +36,11 @@ a program that hands it over late or wrongly must stop neither the window nor th
 - **In the app** a port `SystemClipboard` beside `SystemActions`, with the helper's client for Windows and a recorder for
   tests, chosen in one place by the same variable as for the system's programs. Linux has none yet.
 
+- **From source only when asked:** an app that is not packaged starts the helper only with `--fdash-use-clipboard`, which
+  the `start` script passes, so that no test which forgot its recorder can reach the clipboard of who runs it.
+- **A cut is used once:** the main process remembers the state of the clipboard it gave for a paste, gives it no second time
+  while it is pasted or after it was, and empties the clipboard only when the core took the job.
+
 ## Alternatives considered
 
 - A native module in Electron: an error in it or a slow program would stop the window, and it has to be built for each

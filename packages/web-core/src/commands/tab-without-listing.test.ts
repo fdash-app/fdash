@@ -98,6 +98,7 @@ function context(active: 0 | 1, dispatched: WorkspaceAction[] = []): Everything 
       copy: ignore,
       cut: ignore,
       canPaste: true,
+      canClear: true,
       paste: ignore,
       clear: ignore,
     },

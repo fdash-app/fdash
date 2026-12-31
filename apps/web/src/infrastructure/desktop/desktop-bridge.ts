@@ -1,4 +1,4 @@
-import type { DesktopOpenItem } from "@fdash-app/contracts";
+import type { DesktopClipboardAsk, DesktopOpenItem } from "@fdash-app/contracts";
 
 /** The colours of the window buttons the desktop app draws over the header (ADR-0028). */
 export interface WindowControlsColors {
@@ -27,6 +27,8 @@ export interface DesktopBridge {
   readonly explorer: boolean;
   /** Asks the main process to open or show an item; the answer is checked by the caller. */
   openItem(asked: DesktopOpenItem): Promise<unknown>;
+  /** Asks for the computer's clipboard (ADR-0063), where the app has it; the answer is checked by the caller. */
+  clipboard?(asked: DesktopClipboardAsk): Promise<unknown>;
   /** Calls `listener` whenever the operating system's colour scheme changes. */
   onSystemThemeChange(listener: () => void): void;
 }

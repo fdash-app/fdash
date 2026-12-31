@@ -38,6 +38,11 @@ contextBridge.exposeInMainWorld("fdashDesktop", {
   explorer: process.platform === "win32",
   // The main process checks the message (`DesktopOpenItemSchema`) and answers `DesktopOpenResultSchema`.
   openItem: (asked: unknown) => ipcRenderer.invoke("fdash:open-item", asked),
+  // There only where the app uses the system's clipboard. The main process checks the message
+  // (`DesktopClipboardAskSchema`); the page checks the answer.
+  ...(process.argv.includes("--fdash-clipboard-files")
+    ? { clipboard: (asked: unknown) => ipcRenderer.invoke("fdash:clipboard", asked) }
+    : {}),
   onSystemThemeChange: (listener: unknown) => {
     if (typeof listener === "function") systemThemeListeners.push(() => listener());
   },

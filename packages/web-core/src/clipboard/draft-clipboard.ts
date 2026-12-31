@@ -29,6 +29,7 @@ export function draftClipboard(jobs: readonly JobDto[], calls: DraftCalls): Clip
     cut: (sources) => calls.create("cut", sources),
     canPaste: draft !== undefined,
     paste: (targetDir) => (draft === undefined ? undefined : calls.paste(draft.id, targetDir)),
+    canClear: draft !== undefined,
     clear: () => (draft === undefined ? undefined : calls.discard(draft.id)),
   };
 }

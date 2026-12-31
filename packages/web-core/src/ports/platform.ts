@@ -1,4 +1,11 @@
-import type { DesktopOpenItem, DesktopOpenResult, UserSettingsDto, VfsPathDto } from "@fdash-app/contracts";
+import type {
+  DesktopClipboardRead,
+  DesktopClipboardWritten,
+  DesktopOpenItem,
+  DesktopOpenResult,
+  UserSettingsDto,
+  VfsPathDto,
+} from "@fdash-app/contracts";
 import type { PlatformInfo } from "../commands/platform-info.ts";
 import type { DeviceScreen } from "../settings/device-kind.ts";
 import type { PanelIndex } from "../workspace/workspace-state.ts";
@@ -25,6 +32,11 @@ export interface Platform {
    * act of the user may lead here, never a plugin. A browser answers `unsupported`.
    */
   openItem(path: VfsPathDto, how: DesktopOpenItem["how"]): Promise<DesktopOpenResult>;
+  /**
+   * The computer's clipboard for files (ADR-0063), where the app has it: the desktop app on Windows. A capability:
+   * without it the clipboard is the core's.
+   */
+  readonly clipboardFiles?: ClipboardFiles;
   /** The file manager is Windows' Explorer, which the title of "Show in Explorer" names. */
   readonly revealsInExplorer: boolean;
   /** Starts a download of `url` (the server sends `Content-Disposition: attachment`). */
@@ -119,6 +131,14 @@ export interface Platform {
   followTheme(element: object | null): void;
   /** Shows the theme of the settings on the whole page, also around the app. */
   showTheme(theme: ThemeSetting): void;
+}
+
+/** The files in the computer's clipboard; items are named by `VfsPath` alone. */
+export interface ClipboardFiles {
+  write(mode: "copy" | "cut", sources: readonly VfsPathDto[]): Promise<DesktopClipboardWritten>;
+  read(): Promise<DesktopClipboardRead>;
+  /** What a read gave was pasted; `accepted`, when the core took the job. */
+  pasted(token: number, accepted: boolean): Promise<void>;
 }
 
 /** The theme a user chose; "system" follows the operating system. */
