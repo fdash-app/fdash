@@ -26,6 +26,10 @@ A page "Folders and disks" in the settings, and a way to it from the choice of a
 
 All of it applies at once, without a restart.
 
+**Hiding is simple** (the owner asked for it on 2026-12-31). Proposal: a switch beside every disk and folder on the page, and "Hide" in the menu of an item where a
+root is chosen. It only leaves the item out of the choice: nothing is disconnected, and bookmarks, open tabs and jobs there go on working. The page always lists the
+hidden ones, so they can be shown again. It is a setting of the user, kept by the id of the root; a new disk is shown.
+
 ## Decided by what exists
 
 1. A root is known by its id, which addresses, bookmarks, tabs and jobs keep. The id of a connected folder never changes when it is renamed, and an id is never given again to another folder.
@@ -35,23 +39,22 @@ All of it applies at once, without a restart.
 5. What differs between systems lives in adapters behind the port `Drives`: letters and volumes on Windows, mounts on Linux.
 6. Nothing is written to a disk to find out what it can do.
 
-## The important question: servers
+## Servers
 
-fdash has no login; whoever gets through the proxy is the owner. If a server let the app connect any folder, whoever reaches it could read all that the user of the process can. So the proposal is:
+Decided by the owner on 2026-12-31: **fdash does not limit which folders may be connected**, on a server as in the desktop app. What it can reach is
+decided by the rights it runs with, and in Docker, where a server practically always runs, by what is mounted. Checking that is not the job of fdash.
 
-- **Desktop app:** the manager is on, as the app can reach the whole disk already.
-- **Server:** off by default. The administrator allows it in `fdash.toml` by naming the places below which folders may be connected, for example `/mnt`. Links that lead out of them are refused.
-- **In Docker** only what is mounted into the container can be connected. A stick plugged in later is seen only when its parent was mounted with propagation, which the documentation has to say; it needs a trial.
+- The user mounts folders in Docker, works in them freely as far as the rights go, and names them in the app as the configuration can today.
+- Proposal: the page offers the folders mounted into the container by itself, as it offers disks elsewhere, so that no path has to be typed.
+- The documentation says plainly that whoever gets through the proxy can connect everything the process may read, which matters most without Docker.
+- A stick plugged in later is seen in a container only when its parent was mounted with propagation, which the documentation has to say; it needs a trial.
 
 ## Questions for the owner before the start
 
-Answered on 2026-12-31: yes to the last three. In addition, USB disks must look different from ordinary disks, with an icon of their own on both
-systems. The first question is open: the owner points out that a container already shows only what is mounted. The proposal now is one setting that the image
-presets to a folder such as `/mnt`, and that is empty, so off, on a server without Docker.
+Answered on 2026-12-31: yes to all three. In addition, USB disks must look different from ordinary disks, with an icon of their own on both systems.
 
 | Question                                       | Proposal                                                                                                                                          |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| May a server connect folders from the app?     | Only below places the administrator named; off by default                                                                                         |
 | Does a bookmark follow the disk or the letter? | The disk, for removable ones: with another disk in the letter it says which one is missing. Costs a change of stored paths or a field beside them |
 | Network shares (`\\server\share`)              | A later step: as a connected folder on Windows with the rights the user has there; fdash stores no passwords                                      |
 | Disks on Linux in the desktop app              | Mounts below `/media`, `/run/media` and `/mnt` as roots of their own, beside `/`                                                                  |
@@ -65,7 +68,7 @@ presets to a folder such as `/mnt`, and that is empty, so off, on a server witho
 4. **Disks that come and go:** the system tells of changes instead of being asked, on Windows by its device messages, on Linux by its list of mounts. Without polling. The same event as in step 2.
 5. **Identity of a removable disk** and, if wanted, bookmarks that follow it.
 6. **Eject:** fdash first lets go of what it holds there (listings, viewers, watched folders, jobs), then asks the system. On Linux through the desktop's service for disks.
-7. **Servers:** the allowed places, the documentation for Docker, and pasted Windows paths that lie in a connected folder.
+7. **Servers:** the mounted folders on offer, the documentation for Docker, and pasted Windows paths that lie in a connected folder.
 8. **Network shares,** if wanted.
 
 Steps 1 to 3 are useful alone; 4 and 6 are what makes sticks comfortable.

@@ -42,8 +42,8 @@ The trial of typing on real phones needs the owner; only step 8b waits for it.
 1. Step 13: the image viewer as a screen, with one placeholder component. The trial is done. The image viewer's row of step 14 goes with it.
 2. The core divided by domain, steps 3 to 8 of [core-modules-plan.md](core-modules-plan.md).
 3. Undo of copies and a call for plugins, steps 6 and 7 of [undo-jobs-plan.md](undo-jobs-plan.md).
-4. The native app, a prototype on branches of its own ([HANDOFF.md](HANDOFF.md#the-native-app)).
-5. A manager of connected folders and disks, with USB disks that come and go ([roots-manager-plan.md](roots-manager-plan.md)): wanted by the owner (2026-12-30), missing today.
+4. fdash's own screens from our components, as many as possible **before** the native app, so that both share more ([own-screens-plan.md](own-screens-plan.md)): wanted by the owner (2026-12-31), not begun. Then the native app, a prototype on branches of its own ([HANDOFF.md](HANDOFF.md#the-native-app)).
+5. A manager of connected folders and disks, with USB disks that come and go ([roots-manager-plan.md](roots-manager-plan.md)): approved on 2026-12-31 and built part by part; its state stands in the plan.
 6. One clipboard with the system, and the menu of Windows beside ours, in the desktop app ([system-menu-plan.md](system-menu-plan.md)): the clipboard was approved on 2026-12-31 and is built in small steps, their state stands in the plan; the menu is a proposal.
 7. Anything of [later.md](later.md).
 

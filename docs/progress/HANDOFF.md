@@ -63,6 +63,8 @@ The numbers 0054 and 0059 of ADRs are taken by these branches: a new ADR gets an
 
 ## The native app
 
+**Before it** come fdash's own screens from our components ([own-screens-plan.md](own-screens-plan.md), owner 2026-12-31).
+
 A prototype of a desktop app without Electron, drawn with GPUI, in Rust, over the unchanged core as a child process. Its code is public since 2026-12-28, on five branches of this repository, with the licence of fdash
 (AGPL-3.0-or-later). Nothing that ships depends on it. **Going on with it needs the owner's yes.**
 
