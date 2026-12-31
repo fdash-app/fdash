@@ -29,15 +29,15 @@ instance); that code is on the branch `backup/locations-in-core` and does not co
 
 ## State
 
-| Part | What                                                                                  | State                                 | Commit                            |
-| ---- | ------------------------------------------------------------------------------------- | ------------------------------------- | --------------------------------- |
-| 1    | The page, hiding and names                                                            | done                                  |                                   |
-| 2    | Storage is found: mounts in Docker, drives elsewhere; no setting                      | done                                  | 94804ca05, 363d03619, 3f44c591b   |
-| 3    | Locations of the user: folders of one's own                                           | done                                  | 3e8720e80, d3ee39ea4 and the docs |
-| 4    | Disks that come and go by themselves; USB disks have their own icon                   | not begun, **needs the owner's word** |                                   |
-| 5    | A bookmark or location belongs to the particular stick, not the letter (decided: yes) | not begun, needs the owner's word     |                                   |
-| 6    | Eject                                                                                 | not begun, needs the owner's word     |                                   |
-| 7    | Network shares as storage, without stored passwords (decided: later)                  | not begun, needs the owner's word     |                                   |
+| Part | What                                                                                  | State                                 | Commit |
+| ---- | ------------------------------------------------------------------------------------- | ------------------------------------- | ------ |
+| 1    | The page, hiding and names                                                            | done                                  |        |
+| 2    | Storage is found: mounts in Docker, drives elsewhere; no setting                      | done                                  |        |
+| 3    | Locations of the user: folders of one's own                                           | done                                  |        |
+| 4    | Disks that come and go by themselves; USB disks have their own icon                   | not begun, **needs the owner's word** |        |
+| 5    | A bookmark or location belongs to the particular stick, not the letter (decided: yes) | not begun, needs the owner's word     |        |
+| 6    | Eject                                                                                 | not begun, needs the owner's word     |        |
+| 7    | Network shares as storage, without stored passwords (decided: later)                  | not begun, needs the owner's word     |        |
 
 ## Pieces of parts 2 and 3
 

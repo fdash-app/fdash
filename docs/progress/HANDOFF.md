@@ -1,18 +1,18 @@
 # Handoff: going on without the conversation
 
-Written on 2026-12-28 for a new coding session, or a person, that knows only this repository. It says what to read, how the owner wants the work done, where things
+Written on 2026-12-28, brought up to date on 2026-12-31, for a new coding session, or a person, that knows only this repository. It says what to read, how the owner wants the work done, where things
 stand and what must not be lost. What is done and what is next stands in [STATUS.md](STATUS.md); correct both when they are no longer true.
 
-**Nothing new starts before the owner's yes.** What was begun is finished and released first (owner, 2026-12-28). The yes to the editors and the category "New" came on 2026-12-29.
+**Nothing new starts before the owner's yes.** What was begun is finished and released first (owner, 2026-12-28).
 
 ## Read in this order
 
 1. `AGENTS.md`: the hard rules. [brief.md](../brief.md) goes before it.
 2. [STATUS.md](STATUS.md): what is released, what is in work, what waits for a yes.
 3. [architecture.md](../architecture.md), then the topic file of the part you touch.
-4. [ADR-0060](../adr/0060-viewers-are-plugins-composed-of-elements.md) and [viewers-as-plugins-plan.md](viewers-as-plugins-plan.md): the work of the last days. The plan says for each step whether it is done. Then [ADR-0061](../adr/0061-editors-are-plugins-over-a-changed-file.md) and [editors-plan.md](editors-plan.md): the work of now.
+4. The plan of what you go on with: STATUS links them. The last one worked on is [roots-manager-plan.md](roots-manager-plan.md) (storage and Locations): parts 1 to 3 are done, part 4 waits for the owner. Every plan has such a table or says at each step whether it is done; correct it in the same commit as the code.
 5. [later.md](later.md): ideas and known gaps. [open-questions.md](open-questions.md): what only the owner decides.
-6. When needed: [testing.md](../testing.md), [releasing.md](../releasing.md), [plugins.md](../plugins.md), the end of [decisions-log.md](../decisions-log.md).
+6. When needed: [testing.md](../testing.md), [releasing.md](../releasing.md), [plugins.md](../plugins.md), the end of [decisions-log.md](../decisions-log.md); for viewers and editors [ADR-0060](../adr/0060-viewers-are-plugins-composed-of-elements.md), [ADR-0061](../adr/0061-editors-are-plugins-over-a-changed-file.md) and their plans.
 
 Plans that begin with **Finished** or **History** are background.
 
@@ -27,16 +27,18 @@ Plans that begin with **Finished** or **History** are background.
 - **Maintainability first:** a change touches one component, token, port or module. One source of truth held by a check is better than a convention. Rules, no exceptions that a user or an author has to know.
 - One thing is written in one way. A second way needs a reason and a use of its own.
 - What the user sees is shown to the owner before it is merged: pictures, or something to try.
+- **No differences between Windows and Linux** unless they are needed or of great use (owner, 2026-12-31).
+- Finished things go to `dev` together, in one round of CI, first on `ci/next`, then the same commit to `dev`.
 - Fix flaky tests at their cause. After every push look at CI and mend a red one first.
-- Files for tests and trials are invented ones below `.test-tmp/`; files of the owner are never touched.
+- Files for tests and trials are invented ones below `.test-tmp/`; files of the owner are never touched. No test opens the clipboard of who runs it, starts a program of the system or shows a window on their screen ([testing.md](../testing.md)).
 - The repository is public: nothing private about the owner, their machine or network, and nothing about the inside of the plugin that lives outside this repository.
 
 ## Where things stand
 
-- **Released:** the server 0.9.0 to 0.15.0, the desktop app 0.1.0 to 0.6.0 (previews), [CHANGELOG.md](../../CHANGELOG.md).
-- **`dev`** is 0.15.0; the next change that ships runs `pnpm release:raise` first. 0.14.0 broke two things: the addresses without a login (`/api/v1/public/`), and plugins made for plugin API 0.6.
-- **0.15.0** brought the menu of a window of its own and plugin API 0.7.1: words for what things mean, and fewer refusals ([semantic-types-plan.md](semantic-types-plan.md)). CI is faster, and moving `main` is the release ([releasing.md](../releasing.md)).
-- **In work:** the editors, by [editors-plan.md](editors-plan.md) in its order. The text editor with find and replace (steps 9 and 9b) is in the betas of 0.16.0; the release waits for the owner, who tries it first. The trial of typing (step 6) did not pass yet: step 8b needs faster drawing and a second trial. Next without a phone: 4, 10, 12, 13. All else needs a new yes.
+What is released, what waits in `dev` and what comes next stands in [STATUS.md](STATUS.md), and only there. Three things that are easy to miss:
+
+- **HTTP 8.0.0 is open** until 0.17.0 is released: it may change without a new number, 7.1.0 and plugin API 0.7.2 may not.
+- **`dev` publishes betas** of itself whenever what ships has changed; moving `main` is the release ([releasing.md](../releasing.md)).
 - **Neither SDK is published**, and this release does not change that (owner, 2026-12-28); [releasing.md](../releasing.md) "SDKs" says what the Rust crate still needs.
 
 ## Branches
@@ -46,11 +48,14 @@ cannot always tell: compare the content before you take one for unfinished work.
 
 **Unfinished work**
 
-| Branch                                                                                                                            | What it holds                                                                                     |
-| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `spike/image-element` (local)                                                                                                     | The trial of step 13. Never to be merged; the plan has what it found                              |
-| `feat/viewer-made-ahead`, `docs/page-toolbars` (local)                                                                            | ADR-0059: components of fdash in pages of plugins, and one viewer page loaded ahead. Not in `dev` |
-| `proto/gpui-desktop`, `feat/shared-logic`, `feat/shared-screens`, `proto/pdf-on-wayland`, `proto/shared-viewer-logic` (on GitHub) | The native app, see [below](#the-native-app). Has ADR-0054                                        |
+| Branch                                                                                                                            | What it holds                                                                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `feat/large-edit` (local)                                                                                                         | Step 8b of the editors, paused, [large-edit-handover.md](large-edit-handover.md). Its last commit is work in progress |
+| `spike/typing-trial` (local)                                                                                                      | The page with which typing was tried on a phone                                                                       |
+| `backup/locations-in-core` (local)                                                                                                | Folders connected in the core: given up on 2026-12-31, not to be taken up again                                       |
+| `spike/image-element` (local)                                                                                                     | The trial of step 13. Never to be merged; the plan has what it found                                                  |
+| `feat/viewer-made-ahead`, `docs/page-toolbars` (local)                                                                            | ADR-0059: components of fdash in pages of plugins, and one viewer page loaded ahead. Not in `dev`                     |
+| `proto/gpui-desktop`, `feat/shared-logic`, `feat/shared-screens`, `proto/pdf-on-wayland`, `proto/shared-viewer-logic` (on GitHub) | The native app, see [below](#the-native-app). Has ADR-0054                                                            |
 
 The numbers 0054 and 0059 of ADRs are taken by these branches: a new ADR gets another one.
 
@@ -114,6 +119,8 @@ Say so when you report, and do not take a green CI for it:
 - real screen readers (NVDA, TalkBack, VoiceOver)
 - real keyboards other than US ones, a real keypad, a Mac
 - the desktop app with the newest batches used by hand; Wayland
+- the clipboard with Explorer itself, and files opened by the shell of Windows: CI tries the calls with a program of its own, nobody has yet used it by hand
+- the desktop app on a real Linux computer: files opened with `xdg-open`, the file manager
 - the text viewer as a plugin: its killed process and a cut connection in end-to-end tests, changed shortcuts and the order of the menu on a phone, Linux, `pnpm measure:startup`
 - a select in the header of a tab in Firefox and Safari
 - network shares (SMB), exFAT on Linux, a power cut. FAT32 and exFAT were measured on Windows for moves only ([file-jobs.md](../architecture/file-jobs.md))
@@ -123,6 +130,6 @@ Say so when you report, and do not take a green CI for it:
 ## Traps
 
 - After a rebase or a merge run `pnpm gen:rust-contracts` and `pnpm api:update`, also without a conflict: git joins the generated vectors without a word, and wrongly. Never merge them by hand.
-- A released fingerprint in `packages/contracts/api/` never changes. Plugin API 0.7.1 can still change until a release marks it (`pnpm api:update --release`).
+- A released fingerprint in `packages/contracts/api/` never changes. HTTP 8.0.0 can still change until a release marks it (`pnpm api:update --release`).
 - `pnpm check` leaves out the plugins in Rust and the end-to-end tests: `pnpm test:rust-plugins`, `pnpm test:e2e`.
 - Several heavy runs at once make timing tests fail: run them one after another before you look for a fault.

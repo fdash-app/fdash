@@ -41,7 +41,7 @@ is said. Questions with options stand in [open-questions.md](open-questions.md),
 
 ## Plugins
 
-- **Editors for texts and bytes** are in work ([editors-plan.md](editors-plan.md)); what comes after them stands there under "Later".
+- **Editors:** what comes after the steps of [editors-plan.md](editors-plan.md) stands there under "Later".
 - **A page in a frame fills its header too** (PDF, SVG, pages of other plugins). Proposed, not decided: it hands over the same description of a header as a screen. Until then fdash writes the name above it. What it takes stands in
   [viewers-as-plugins-plan.md](viewers-as-plugins-plan.md), "What has to be settled in a step".
 - **Encodings in the SDK,** found by the plugin outside this repository: there is no way to decode bytes, `openText` does not say that its encoding was guessed (only a view does), and the test harness lacks other encodings.
@@ -76,15 +76,17 @@ is said. Questions with options stand in [open-questions.md](open-questions.md),
 ## The code and the release
 
 - **The release builds the image twice:** the tag builds and checks it, publishing builds and checks it again. Publishing the checked one would save about 10 minutes and be surer. Proposed, not decided.
-- **The daily workflow "Advisories" fails on `main`** since 2026-12-26 (seen on 2026-12-28): `setup-node` looks for pnpm, which the job does not install. So the step that checks the support of wasmtime is skipped; the advisories of the crates are checked and are fine.
+- **Packages are built on every push to `dev`,** also when only texts changed: about 4 minutes beside the tests. Taking the last ones would need another way to name the commit in them (seen on 2026-12-31).
+- **`e2e/electron/desktop-drives.spec.ts` fails now and then:** the message is "The item does not exist (any more)" instead of "This drive or folder is not connected." (seen in CI on 2026-12-31). The cause is not known.
+- **On a phone the settings page "Locations" cuts off** a long path with the original name behind it, and the overview has no "Hide" there; the page does it.
+- **A paste in Explorer of files from an archive that fdash refuses** shows nothing in fdash.
+- **The caches of CI are over the 10 GB** that GitHub keeps (11.2 GB on 2026-12-31), so old ones go.
 - **The core divided by domain,** steps 3 to 8 of [core-modules-plan.md](core-modules-plan.md): about 900 moved files, no new function. The trial with two modules is done; the owner decides about the rest.
 - **What 1.0 needs:** saved data of each release, migrations, a backup before them ([ADR-0048](../adr/0048-the-apis-are-guarded-by-fingerprints-and-cases.md) "Before 1.0").
 - **Publishing the SDKs:** the Rust crate reads the interface from outside its folder ([releasing.md](../releasing.md) "SDKs").
 - **wasmtime 60,** the next release with long support, due in August 2027 (decisions log, 2026-12-24).
 - **Several users:** access checks for plans with many sources have to be done together then (G28 of the first review).
 - **Moving tabs between windows by dragging** and moving a running page without loading it: step 11 of [viewer-tabs-plan.md](viewer-tabs-plan.md).
-- **fdash's own user interface in our described components,** so that its look is written once for the web and the native app. An idea of the owner of 2026-12-28, not tried, and **not to be begun without a new yes.**
-  - Step by step: the settings and the plugin manager as a trial, then dialogs and jobs. The shell (file panels, tabs, drag and drop, splitters, gestures, large lists) last or never.
-  - It needs a named place in a description where each app puts a part written by hand, such as the file panel; the logic in Rust; and descriptions made in the app itself, not through the server.
+- **fdash's own user interface in our components** has a plan now: [own-screens-plan.md](own-screens-plan.md).
 - **The desktop app:** signing, the other Electron fuses (M6-28), a hint of the deployment for plugins (OQ-13).
 - **Accessibility:** the lines marked "Later" in [m6-accessibility.md](m6-accessibility.md), and the checks with real screen readers.

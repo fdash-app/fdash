@@ -1,53 +1,53 @@
 # Status
 
-State of 2026-12-28. A new session begins with [HANDOFF.md](HANDOFF.md).
+State of 2026-12-31. A new session begins with [HANDOFF.md](HANDOFF.md).
 
 ## Now
 
-| What            | State                                                                                                                                       |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Released server | 0.9.0 (2026-12-25), 0.10.0, 0.11.0, 0.12.0, 0.12.1, 0.13.0, 0.13.1, 0.14.0, 0.14.1, 0.15.0 (2026-12-29), [CHANGELOG.md](../../CHANGELOG.md) |
-| Released app    | desktop 0.1.0 to 0.6.0, previews; 0.6.0 has fdash 0.15.0 inside, [its changelog](../../apps/desktop/CHANGELOG.md)                           |
-| APIs            | HTTP 7.0.0, released with 0.14.0, and plugin API 0.7.1, an addition released with 0.15.0. fdash loads plugins for 0.7 alone                 |
-| SDKs            | TypeScript and Rust 0.7.1, not published                                                                                                    |
-| Milestones      | M0 to M5 are done, M6 is built and reviewed. One point of its acceptance is open: a person follows the README on a clean machine            |
+| What            | State                                                                                                                              |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Released server | 0.16.0 (2026-12-30), before it 0.9.0 to 0.15.0, [CHANGELOG.md](../../CHANGELOG.md)                                                 |
+| Released app    | desktop 0.7.0 with fdash 0.16.0 inside, before it 0.1.0 to 0.6.0, all previews, [its changelog](../../apps/desktop/CHANGELOG.md)   |
+| `dev`           | 0.17.0 and desktop 0.8.0, in betas, **not released**                                                                               |
+| APIs            | Released: HTTP 7.1.0 and plugin API 0.7.2, frozen. Open: HTTP 8.0.0, which takes the place of 7. fdash loads plugins for 0.7 alone |
+| SDKs            | TypeScript and Rust 0.7.1, for plugin API 0.7, not published                                                                       |
+| Milestones      | M0 to M5 are done, M6 is built and reviewed. One point of its acceptance is open: a person follows the README on a clean machine   |
 
-**The last release is 0.15.0,** with the desktop app 0.6.0. It brought the menu of a window with one tab, and plugin API 0.7.1 with the words for what things mean ([semantic-types-plan.md](semantic-types-plan.md)). It is the first one made by moving `main`. The SDKs are not published yet (owner, 2026-12-28).
+**The last release is 0.16.0.** It brought the editor for texts up to 256 KiB, the category "New", the setting "Size of items", links that behave as what they lead to, and hidden files on Windows.
 
-0.14 has the steps 0 to 12 but 9a, and 14 but the image viewer, of [viewers-as-plugins-plan.md](viewers-as-plugins-plan.md).
+`dev` has the version of the coming release and publishes betas, and moving `main` is the release (owner, 2026-12-29). Each release needs the owner's yes ([releasing.md](../releasing.md)).
 
-| Part                       | What it brought                                                                                                                                                                      |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Screens (batches 14 to 17) | Screens in Rust as the viewer of a file, texts of any size as an element, shortcuts that act only on what is in front, sample screens kept and used in a browser                     |
-| Addresses                  | One prefix without a login (`/api/v1/public/`), a breaking change for everybody behind one                                                                                           |
-| Text viewer                | A plugin in Rust with a described screen ([text-viewer-plugin.md](text-viewer-plugin.md)); more encodings and their choice; the length from which a long line is broken is a setting |
-| Plugin API 0.7.0           | The old ways of screens and of reading files are gone, every plugin here was gone through, and tests keep the old ways out                                                           |
-| Headers and menus          | A plugin fills the header of its tab (`ui.header`), and what may hide is a part of its own (`ui.menu`)                                                                               |
-| Jobs                       | A job whose plugin does not run waits for it, and a clipboard keeps its place                                                                                                        |
-| Menu of a tab              | It has groups and submenus, and opens the settings of the plugin of the tab                                                                                                          |
-| Selected text              | "Select all" of the browser and the handles of a phone stay in the text; selected text has colours of its own                                                                        |
-| Shared files               | A share that was cancelled or uploaded is not asked for again                                                                                                                        |
+### What 0.17.0 and desktop 0.8.0 will bring
 
-`dev` has the version of the coming release and publishes betas, and moving `main` is the release (owner, 2026-12-29). Nothing waits to be released: the next change that ships runs `pnpm release:raise` first. Each release needs the owner's yes ([releasing.md](../releasing.md)).
+| Part                                                                 | State                   | Where                                                    |
+| -------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------- |
+| Paths written as Windows writes them                                 | on `dev`                | [addresses.md](../architecture/addresses.md)             |
+| Files open in the system's program, "Show in Explorer" (desktop)     | on `dev`                | [system-open-plan.md](system-open-plan.md), ADR-0062     |
+| A new copy replaces the last one                                     | on `dev`                | [system-menu-plan.md](system-menu-plan.md), step 1       |
+| One clipboard with Windows, also for files in archives (desktop)     | on `dev`                | the same, steps 2 to 6, ADR-0063                         |
+| CI takes builds and passes of other runs                             | on `dev`                | [testing.md](../testing.md) "CI"                         |
+| Storage is found by fdash and set nowhere; Locations are each user's | on `dev` (parts 1 to 3) | [roots-manager-plan.md](roots-manager-plan.md), ADR-0064 |
+
+**Before the release** the owner tries the beta, then says yes. `[[roots]]` has to be taken out of an old `fdash.toml` first. To try by hand on Windows, as no test does it: copy and paste
+between fdash and Explorer both ways, files from inside an archive pasted in Explorer with its progress and a cancel, a file opened by Enter, "Show in Explorer", and a stick or a second drive.
 
 ## Next work
 
-**First after the release, approved by the owner on 2026-12-28, is built and not released:** a window of its own has the menu of its tab; what the SDK and the contract forbid to plugins was gone through, and the semantic types are complete ([semantic-types-plan.md](semantic-types-plan.md)).
+**All of it needs the owner's yes.** The order is a proposal, agreed in talks on 2026-12-31 where it says so.
 
-**In work since 2026-12-29:** editors for texts and bytes, and the category "New" (owner: begin, do not wait for answers), [editors-plan.md](editors-plan.md), [ADR-0061](../adr/0061-editors-are-plugins-over-a-changed-file.md). Steps 1 to 3 (New, changes without the preview, New text file), F4 (5), the crate of steps (7a), changed files in the core (7b) the editable text (8a) the text editor (9) and its find and replace (9b) are built and in the betas of 0.16.0. The owner has seen pictures and tries it in a beta.
-The trial of typing on real phones needs the owner; only step 8b waits for it.
+1. Release 0.17.0 and desktop 0.8.0.
+2. Storage and Locations, parts 4 to 7 of [roots-manager-plan.md](roots-manager-plan.md): USB disks that come and go, eject, network shares. The owner said to stop before part 4 until they say go on.
+3. Texts up to 2 MiB in the editor, step 8b of [editors-plan.md](editors-plan.md). Begun and **paused** by the owner on 2026-12-30: [large-edit-handover.md](large-edit-handover.md) says what is done, the code is on `feat/large-edit`.
+4. fdash's own screens from our components, as many as possible **before** the native app, so that both share more ([own-screens-plan.md](own-screens-plan.md)). Wanted by the owner, not begun.
+5. Then the native app, which will one day replace Electron ([HANDOFF.md](HANDOFF.md#the-native-app)). No new work that only Electron needs. The clipboard of Linux comes with it (step 7 of [system-menu-plan.md](system-menu-plan.md)).
+6. The menu of Windows beside ours, part B of [system-menu-plan.md](system-menu-plan.md): a proposal.
+7. Step 13 of [viewers-as-plugins-plan.md](viewers-as-plugins-plan.md), the image viewer as a screen, with one placeholder component. The trial is done. The image viewer's row of step 14 goes with it.
+8. The editor for bytes and what it needs, steps 4, 10, 12 and 13 of [editors-plan.md](editors-plan.md). The owner said "not now".
+9. The core divided by domain, steps 3 to 8 of [core-modules-plan.md](core-modules-plan.md).
+10. Undo of copies and a call for plugins, steps 6 and 7 of [undo-jobs-plan.md](undo-jobs-plan.md).
+11. Anything of [later.md](later.md).
 
-**All else needs the owner's yes.** The order is a proposal.
-
-1. Step 13: the image viewer as a screen, with one placeholder component. The trial is done. The image viewer's row of step 14 goes with it.
-2. The core divided by domain, steps 3 to 8 of [core-modules-plan.md](core-modules-plan.md).
-3. Undo of copies and a call for plugins, steps 6 and 7 of [undo-jobs-plan.md](undo-jobs-plan.md).
-4. fdash's own screens from our components, as many as possible **before** the native app, so that both share more ([own-screens-plan.md](own-screens-plan.md)): wanted by the owner (2026-12-31), not begun. Then the native app, a prototype on branches of its own ([HANDOFF.md](HANDOFF.md#the-native-app)).
-5. A manager of connected folders and disks, with USB disks that come and go ([roots-manager-plan.md](roots-manager-plan.md)): approved on 2026-12-31 and built part by part; its state stands in the plan.
-6. One clipboard with the system, and the menu of Windows beside ours, in the desktop app ([system-menu-plan.md](system-menu-plan.md)): the clipboard was approved on 2026-12-31 and is built in small steps, their state stands in the plan; the menu is a proposal.
-7. Anything of [later.md](later.md).
-
-The state of the plugin outside this repository (step 9a of the plan) cannot be seen here.
+The state of the plugin outside this repository (step 9a of the viewers' plan) cannot be seen here.
 
 Before 1.0, which only the owner calls: "Before 1.0" of [ADR-0048](../adr/0048-the-apis-are-guarded-by-fingerprints-and-cases.md). ADRs still `Proposed`: 0040, 0044, 0048. OQ-18 is open.
 
