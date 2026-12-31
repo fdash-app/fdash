@@ -1,6 +1,6 @@
 name: Build files of a release
 description: >-
-  What is compiled for a release, once for all that ships it: `core` is the executable for the system of the runner, `shared`
+  What is compiled for a release, once for all that ships it: `core` is the executables for the system of the runner (on Windows the core and the clipboard helper), `shared`
   what is the same on every platform (the plugins in Rust, the text logic and the licence texts). On Linux the stages
   `release-core` and `release-shared` of the Dockerfile make them, so the desktop app has what `docker build .` makes. The
   artifact holds a tar of them at the places of the repository where the scripts look for them with FDASH_BUILT=1.
@@ -65,7 +65,7 @@ runs:
         [ "$WHAT" = core ] || { echo "Only Linux makes the shared files" >&2; exit 64; }
         node tooling/rust/build-release.mjs
         mkdir -p .test-tmp/release-files
-        tar -cf .test-tmp/release-files/core.tar rust/target/ship/release/fdash-server.exe
+        tar -cf .test-tmp/release-files/core.tar rust/target/ship/release/fdash-server.exe rust/target/ship/release/fdash-clipboard.exe
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: ${{ steps.names.outputs.name }}

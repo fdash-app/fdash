@@ -4,6 +4,7 @@
 mod bookmarks;
 mod changed_files;
 mod checked_json;
+mod clipboard_link;
 mod command_categories;
 mod common;
 mod compiler_protocol;
@@ -81,6 +82,7 @@ mod ws;
 pub use bookmarks::*;
 pub use changed_files::*;
 pub use checked_json::*;
+pub use clipboard_link::*;
 pub use command_categories::*;
 pub use common::*;
 pub use compiler_protocol::*;

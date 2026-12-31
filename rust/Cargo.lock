@@ -674,6 +674,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "fdash-clipboard"
+version = "0.0.0"
+dependencies = [
+ "fdash-contracts",
+ "fdash-json",
+ "fdash-os",
+]
+
+[[package]]
 name = "fdash-contracts"
 version = "0.0.0"
 dependencies = [

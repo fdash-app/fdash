@@ -103,7 +103,7 @@ Steps 1 and 2 need nothing of Windows and are worth having alone. Step 5 is the 
 | 1    | done      | HTTP API 8.0.0: the route that added to a draft is gone, so the line 7 is dropped                                                                          |
 | 2    | done      | `job.discard` is now a job action, so its failure is said as that of a job, not of the clipboard                                                           |
 | 3    | done      | `item.identify` on the desktop link only; no conformance cases, as `item.locate` has none (adapter and link tests); the app does not send it before step 5 |
-| 4    | not begun |                                                                                                                                                            |
+| 4    | done      | ADR-0063; nothing calls the port yet. The real calls of the clipboard are untested: a window station of the test's own refused `OpenClipboard`             |
 | 5    | not begun |                                                                                                                                                            |
 | 6    | not begun |                                                                                                                                                            |
 | 7    | not begun |                                                                                                                                                            |

@@ -26,11 +26,16 @@ export const MAX_BYTES = 62_000_000;
  * megabyte. What may raise it is in docs/releasing.md, "When the core gets larger".
  */
 const MAX_EXECUTABLE_BYTES = 37_500_000;
+/** The budget of the clipboard helper of the Windows desktop app, by the same rule (ADR-0063). */
+const MAX_HELPER_BYTES = 1_500_000;
 const executableName = (platform: NodeJS.Platform): string =>
   platform === "win32" ? "fdash-server.exe" : "fdash-server";
+const helperNames = (platform: NodeJS.Platform): readonly string[] =>
+  platform === "win32" ? ["fdash-clipboard.exe"] : [];
 /** What every runtime starts: the core, one executable built on the system it is for, and its plugin hosts. */
 const runtimeEntries = (platform: NodeJS.Platform): readonly string[] => [
   executableName(platform),
+  ...helperNames(platform),
   "apps/plugin-host/dist/main.js",
 ];
 /** Where the Node core was: its folders come back with old build output, but must not ship. */
@@ -112,11 +117,12 @@ export async function entryProblems(root: string, platform: NodeJS.Platform): Pr
   return problems;
 }
 
-/** Whether the core's executable keeps its budget and starts on every promised Linux; one that is missing is the problem of `entryProblems`. */
+/** Whether the core's executable and the helper keep their budgets and the core starts on every promised Linux; one that is missing is the problem of `entryProblems`. */
 export async function executableProblems(
   root: string,
   platform: NodeJS.Platform,
   maxBytes = MAX_EXECUTABLE_BYTES,
+  maxHelperBytes = MAX_HELPER_BYTES,
 ): Promise<readonly string[]> {
   const executable = executableName(platform);
   const bytes = await readFile(join(root, executable)).catch(() => Buffer.alloc(0));
@@ -125,6 +131,11 @@ export async function executableProblems(
     problems.push(`${executable} has ${megabytes(bytes.length)}, over ${megabytes(maxBytes)}`);
   const glibc = platform === "linux" ? glibcProblem(executable, bytes) : undefined;
   if (glibc !== undefined) problems.push(glibc);
+  for (const helper of helperNames(platform)) {
+    const size = (await lstat(join(root, helper)).catch(() => undefined))?.size ?? 0;
+    if (size > maxHelperBytes)
+      problems.push(`${helper} has ${megabytes(size)}, over ${megabytes(maxHelperBytes)}`);
+  }
   return problems;
 }
 

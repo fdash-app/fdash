@@ -70,6 +70,7 @@ Statuses: `Proposed`, `Accepted`, `Superseded by ADR-NNNN`, `Rejected`.
 | [0060](0060-viewers-are-plugins-composed-of-elements.md)         | Viewers are plugins composed of fdash's elements                              | Accepted (owner, 2026-12-27)                                                               |
 | [0061](0061-editors-are-plugins-over-a-changed-file.md)          | Editors are plugins over a changed file that fdash keeps                      | Accepted (owner 2026-12-29)                                                                |
 | [0062](0062-files-open-in-the-systems-programs.md)               | Files open in the system's programs in the desktop app                        | Accepted (owner 2026-12-30)                                                                |
+| [0063](0063-the-clipboard-of-the-system.md)                      | The clipboard of the system through a helper process                          | Accepted (owner 2026-12-31)                                                                |
 
 ADRs required in milestone M0 (brief section 15.5):
 

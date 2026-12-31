@@ -31,6 +31,7 @@ import { RotatingLogFile } from "./logging/rotating-log-file.ts";
 import { installPermissionPolicy } from "./permissions.ts";
 import { openItem } from "./system/open-item.ts";
 import { systemActionsOf } from "./system/system-actions-of.ts";
+import { systemClipboardOf } from "./system/system-clipboard-of.ts";
 import { TITLE_BAR_COLORS } from "./title-bar-colors.ts";
 import { isAppFrame, windowControlsColors } from "./window-controls.ts";
 import { bringToFront } from "./window-of-tab.ts";
@@ -155,6 +156,17 @@ async function start(): Promise<void> {
     spawn: (program, args, options) => spawn(program, args, options),
     append: (file, line) => appendFile(file, line),
   });
+  // The page does not ask for it yet (docs/progress/system-menu-plan.md, step 5).
+  const clipboard = systemClipboardOf({
+    platform: process.platform,
+    packaged: app.isPackaged,
+    appDir,
+    env: process.env,
+    spawn: (executable) => spawn(executable, [], { stdio: ["pipe", "pipe", "ignore"], windowsHide: true }),
+    append: (file, line) => appendFile(file, line),
+    onProblem: (problem) => log.error(problem),
+  });
+  app.on("will-quit", () => clipboard?.dispose());
   // Only the app's own page: a plugin's page is a frame below it, and has no bridge either (ADR-0062).
   ipcMain.handle("fdash:open-item", (event, message: unknown) =>
     isAppFrame(event.senderFrame, event.sender)

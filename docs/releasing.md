@@ -185,7 +185,7 @@ What is compiled for a release is made by the first stages of the Dockerfile, on
 
 They lie in a tar at the places of the repository where the scripts look for them with `FDASH_BUILT=1`, so unpacking it is all it takes
 (`.github/actions/build-release-files` makes them, `.github/actions/release-files` takes them, from the same run only). The core for Windows is built
-on Windows (`pnpm build:rust`).
+on Windows (`pnpm build:rust`), with the clipboard helper of the desktop app beside it (`fdash-clipboard.exe`).
 
 The startup measurement, the image and the desktop packages of a run take the same files, for the coming release and for the beta. So the
 provenance of an image names its run and commit, and the steps that compiled its files stand in the log of that run.
@@ -307,6 +307,10 @@ The core's executable has a limit of its own (`MAX_EXECUTABLE_BYTES` in `staged-
    reached. The same holds for an update of one.
 4. It is never raised for symbols left in, a second version of a crate, an unused Cargo feature of a dependency, or a size nobody can explain.
 5. After a release it may also go down by the same formula.
+
+The clipboard helper of the Windows desktop app (`fdash-clipboard.exe`, ADR-0063) has a limit by the same rules
+(`MAX_HELPER_BYTES`, 1.5 MB). On 2026-12-31 it had 1.36 MB, as the release build made it on a Windows 11 machine; it is a file of
+`resources/core`, and nothing of it is in `fdash-server.exe`, which was 1 KB smaller with it than before.
 
 ### Node of the desktop app
 

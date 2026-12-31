@@ -80,6 +80,11 @@ renderer (apps/web build, sandboxed, context isolation)
   `IdentifyItems`, `ItemLocator::item_at`): for each path an item, or why none (in no root, gone, denied, unsupported). The app does not send it yet.
   `SystemActions` (`src/main/system/`, one implementation for each system, chosen in `system-actions-of.ts`) opens, shows or starts. The app of
   the repository writes what it would ask into the file of `FDASH_DESKTOP_SYSTEM_RECORD` instead, for tests.
+- **The system's clipboard (ADR-0063), not used yet.** `SystemClipboard` (`src/main/system/`, chosen in `system-clipboard-of.ts`): on
+  Windows the helper `fdash-clipboard.exe` (crate `fdash-clipboard`, calls in `fdash-os`), started at the first use, over its stdin and
+  stdout with the frames of the process links (`contracts/src/ipc/clipboard-link.ts`); in tests a recorder; none on Linux. A packaged app
+  has the helper beside the core in `resources/core`; from source it is cargo's debug build (`cargo build -p fdash-clipboard`) or
+  `FDASH_DESKTOP_CLIPBOARD_EXECUTABLE`.
 - **Permissions.** `installPermissionPolicy` (`src/main/permissions.ts`) installs request and
   check handlers on the default session that grant only what the app uses
   (`GRANTED_PERMISSIONS` in `permission-policy.ts`: `clipboard-sanitized-write` for copying a

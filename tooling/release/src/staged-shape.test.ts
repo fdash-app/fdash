@@ -59,6 +59,7 @@ describe("shape of a staged runtime", () => {
     await rm(join(root, "apps/plugin-host/dist/main.js"));
     expect(await entryProblems(root, "win32")).toEqual([
       "fdash-server.exe is missing",
+      "fdash-clipboard.exe is missing",
       "apps/plugin-host/dist/main.js is missing",
     ]);
   });
@@ -125,6 +126,10 @@ describe("shape of a staged runtime", () => {
     ]);
     // Its absence is another check's problem.
     expect(await executableProblems(root, "win32", 0)).toEqual([]);
+    await writeFile(join(root, "fdash-clipboard.exe"), "x".repeat(200_000));
+    expect(await executableProblems(root, "win32", 0, 100_000)).toEqual([
+      "fdash-clipboard.exe has 0.2 MB, over 0.1 MB",
+    ]);
   });
 
   it("refuses a core that needs a newer glibc than the desktop app promises", async () => {

@@ -29,6 +29,8 @@ pub(crate) const SCHEMAS: &[(&str, &Schema, Normalize)] = &[
     ("ChoiceQuestionSchema", &CHOICE_QUESTION_SCHEMA, rewrite::<ChoiceQuestion>),
     ("ClaimChangedFileRequestSchema", &CLAIM_CHANGED_FILE_REQUEST_SCHEMA, rewrite::<ClaimChangedFileRequest>),
     ("ClearFinishedJobsResponseSchema", &CLEAR_FINISHED_JOBS_RESPONSE_SCHEMA, rewrite::<ClearFinishedJobsResponse>),
+    ("ClipboardLinkAppMessageSchema", &CLIPBOARD_LINK_APP_MESSAGE_SCHEMA, rewrite::<ClipboardLinkAppMessage>),
+    ("ClipboardLinkHelperMessageSchema", &CLIPBOARD_LINK_HELPER_MESSAGE_SCHEMA, rewrite::<ClipboardLinkHelperMessage>),
     ("ClosePluginScreenQuery", &CLOSE_PLUGIN_SCREEN_QUERY, rewrite::<ClosePluginScreenQuery>),
     ("CommandFormSchemaSchema", &COMMAND_FORM_SCHEMA_SCHEMA, rewrite::<CommandFormSchema>),
     ("CompileAnswerSchema", &COMPILE_ANSWER_SCHEMA, rewrite::<CompileAnswer>),

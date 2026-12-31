@@ -13,6 +13,7 @@ export * from "./http/rendition-routes.ts";
 export * from "./http/route.ts";
 export * from "./http/routes.ts";
 export * from "./http/text-scans.ts";
+export * from "./ipc/clipboard-link.ts";
 export * from "./ipc/compiler-protocol.ts";
 export * from "./ipc/desktop-channel.ts";
 export * from "./ipc/desktop-link.ts";

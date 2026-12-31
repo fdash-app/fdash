@@ -29,6 +29,7 @@ exceptions = [
   # Our own crates.
   { crate = "fdash-adapters", allow = ["AGPL-3.0-or-later"] },
   { crate = "fdash-application", allow = ["AGPL-3.0-or-later"] },
+  { crate = "fdash-clipboard", allow = ["AGPL-3.0-or-later"] },
   { crate = "fdash-core-api", allow = ["AGPL-3.0-or-later"] },
   { crate = "fdash-domain", allow = ["AGPL-3.0-or-later"] },
   { crate = "fdash-encodings", allow = ["AGPL-3.0-or-later"] },

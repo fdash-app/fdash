@@ -1,5 +1,6 @@
 // `pnpm build:rust`: the release build of `fdash-server` for this machine, as the image ships it and
 // the benchmark measures it (profile `release` in rust/Cargo.toml). Prints the path of the executable.
+// On Windows the clipboard helper of the desktop app (`fdash-clipboard`, ADR-0063) is built beside it.
 //
 // On Windows the C runtime is linked in, so the executable runs without the Visual C++ package. The
 // setting stands here and not in rust/.cargo, because it is of no use to a debug build, and it has a
@@ -17,16 +18,22 @@ const WINDOWS = process.platform === "win32";
 export const releaseExecutable = (repo) =>
   join(repo, "rust/target/ship/release", WINDOWS ? "fdash-server.exe" : "fdash-server");
 
+/** The other executables of the release build: the clipboard helper on Windows, none elsewhere. */
+export const releaseHelpers = (repo) =>
+  WINDOWS ? [join(repo, "rust/target/ship/release", "fdash-clipboard.exe")] : [];
+
 /** Builds the executable and answers its path. */
 export async function buildRelease(repo) {
   const executable = releaseExecutable(repo);
+  const files = [executable, ...releaseHelpers(repo)];
   if (builtElsewhere()) {
-    if (!isDelivered(executable)) throw new Error("The release build of the core is missing");
+    if (!files.every(isDelivered)) throw new Error("The release build of the core is missing");
     return executable;
   }
   if (cargoVersion() === undefined) throw new Error("The Rust core cannot be built without cargo");
   const target = join(repo, "rust/target/ship");
   const args = ["build", "--release", "--locked", "--package", "fdash-server", "--target-dir", target];
+  if (WINDOWS) args.push("--package", "fdash-clipboard");
   const flags = WINDOWS ? { RUSTFLAGS: "-C target-feature=+crt-static" } : {};
   const cargo = spawn("cargo", args, {
     cwd: join(repo, "rust"),
@@ -35,7 +42,7 @@ export async function buildRelease(repo) {
   });
   const [code] = await once(cargo, "exit");
   if (code !== 0) throw new Error(`cargo build ended with ${code}`);
-  await access(executable);
+  for (const file of files) await access(file);
   return executable;
 }
 
