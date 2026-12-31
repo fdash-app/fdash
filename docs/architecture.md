@@ -97,7 +97,8 @@ What each crate and package contains in detail: [architecture/packages.md](archi
    (`IdentityProvider`), calls the use case `ListRoots` and maps domain `Root` to `RootDto`. The HTTP layer
    only turns the outcome into a status and a body. Answers are checked against the contract in debug
    builds and with `FDASH_VALIDATE_RESPONSES=1`.
-4. `ListRoots` reads `RootRegistry`; `LocalRootRegistry` holds roots from configuration. OS paths
+4. `ListRoots` reads `RootRegistry`; `LocalRootRegistry` holds the roots of the storage, which
+   `open_storage.rs` finds at the start (mounted folders or drives, ADR-0064). OS paths
    never leave the adapter.
 5. A listing (`GET /fs/list?path=<encodeQuery of the text form, /media/a/b>`) is parsed strictly
    (canonical text form only), then `ListDirectory` asks the `AccessPolicy`,

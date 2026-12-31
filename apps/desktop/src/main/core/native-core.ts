@@ -21,11 +21,12 @@ export interface NativeCoreOptions {
 }
 
 /**
- * What the core may see of the environment: the log level, and what the system's own libraries need. Windows has
+ * What the core may see of the environment: the log level, where the storage comes from (tests give a list), and what the system's own libraries need. Windows has
  * no case in these names, and neither has Node's `process.env` there.
  */
 const CORE_VARIABLES = [
   "FDASH_LOG_LEVEL",
+  "FDASH_STORAGE",
   "RUST_BACKTRACE",
   "SystemRoot",
   "SystemDrive",

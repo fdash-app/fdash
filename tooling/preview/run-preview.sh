@@ -22,7 +22,6 @@ mkdir -p .preview-data/config
 docker network inspect fdash-preview-net >/dev/null 2>&1 || docker network create fdash-preview-net >/dev/null
 docker run -d --name fdash-preview --restart unless-stopped --user "$(id -u):$(id -g)" \
   --network fdash-preview-net -p "$BIND:8080" \
-  -e FDASH_ROOTS="media=/data/media,backup=/data/backup:ro" \
   -e FDASH_LOG_LEVEL=info \
   -v "$PWD/.preview-data/media:/data/media" \
   -v "$PWD/.preview-data/backup:/data/backup:ro" \

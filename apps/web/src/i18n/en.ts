@@ -46,7 +46,9 @@ export const EN = {
     cannotList: "Cannot show this folder",
     empty: "This folder is empty.",
     allRootsHidden: "Every location is hidden. The settings show them again.",
-    noRoots: "No roots are configured.",
+    noStorage: "Nothing is mounted.",
+    noStorageDetail:
+      "fdash found no folder and no drive. In Docker, mount your folders into the container, for example -v /srv/media:/data/media, and start fdash again.",
     readOnly: "read-only",
     parentRow: "Parent folder",
     /** Part of a hidden row's accessible description: the pale icon says it to the eye. */

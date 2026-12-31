@@ -22,6 +22,7 @@ import { join, resolve } from "node:path";
 import { launch } from "../bench/src/core-target.ts";
 import { freePort } from "../bench/src/free-port.ts";
 import { repositoryServer } from "../dev/src/repository-core.ts";
+import { storageEnv } from "../dev/src/storage.ts";
 import { buildRelease } from "../rust/build-release.mjs";
 import { openWebMeter } from "./measure-web.mjs";
 
@@ -76,7 +77,11 @@ async function measureOnce(run, web) {
       command,
       cwd: repo,
       port: await freePort(),
-      extraEnv: { ...env, FDASH_ROOTS: `media=${mediaDir}:ro`, FDASH_WEB_DIR: webDir },
+      extraEnv: {
+        ...env,
+        ...storageEnv([{ id: "media", dir: mediaDir, readOnly: true }]),
+        FDASH_WEB_DIR: webDir,
+      },
     },
     configDir,
     [],

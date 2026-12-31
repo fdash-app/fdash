@@ -3,22 +3,19 @@
 
 mod app_link;
 mod app_server;
-mod first_config;
 mod identify;
 mod locate;
 mod scheme;
 mod window;
 
 use std::io::Write as _;
-use std::path::{self, PathBuf};
+use std::path::{self, Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Duration;
 use std::{env, io};
 
-use fdash_adapters::config::unread_yaml;
 use fdash_adapters::process::connect_to_parent;
-use fdash_adapters::vfs::SystemDrives;
 use fdash_application::ports::{IncomingStream, LinkEvent, LinkEvents, MessageTransport};
 use fdash_contracts::{
     Contract as _, DesktopLinkClientMessage, DesktopLinkClientMessageStart, DesktopLinkCoreMessage,
@@ -32,7 +29,6 @@ use tokio::time::timeout;
 
 use self::app_link::AppLink;
 use self::app_server::AppServer;
-use self::first_config::ensure_config;
 use crate::composition::{
     StartCoreOptions, StartedCore, StopSignals, end_core, run_async, start_core,
 };
@@ -55,9 +51,6 @@ pub(crate) fn run_desktop(environment: &Environment) -> ExitCode {
             "The files of the app stay open in its core: {error}"
         ));
     }
-    // The app shows the drives, and one may be empty. The workers inherit it.
-    #[cfg(windows)]
-    fdash_os::process::no_error_dialogs();
     let (transport, events) = match connect_to_parent() {
         Ok(connected) => connected,
         Err(error) => {
@@ -106,9 +99,8 @@ async fn serve_app(
     link.tell(&DesktopLinkCoreMessage::Ready(
         DesktopLinkCoreMessageReady { version },
     ));
-    let roots = u32::try_from(started.config.roots.len()).unwrap_or(u32::MAX);
     let logger = &started.logger;
-    logger.info("fdash desktop core started", [("roots", roots.into())]);
+    logger.info("fdash desktop core started", []);
     let items = started.items.clone();
     let mut app = AppServer::new(started.api.clone(), items, link, Arc::clone(logger), web);
     let reason = tokio::select! {
@@ -133,27 +125,30 @@ async fn start_for(
     environment: &Environment,
     exit: Box<dyn Fn(u8) + Send + Sync>,
 ) -> Result<(StartedCore, Option<WebApp>), String> {
-    let home = text(start.home_dir.clone())?;
+    let home = PathBuf::from(text(start.home_dir.clone())?);
     let installation = installation(start)?;
-    let config = &installation.config_file;
-    // Asked before the first configuration is there.
-    let unread = unread_yaml(config);
-    ensure_config(config, &home)
-        .map_err(|error| format!("{} cannot be written: {error}", config.display()))?;
+    // The state is kept there, and the user may write an `fdash.toml` beside it.
+    let state_dir = installation.state_dir();
+    create_dir(state_dir)
+        .map_err(|error| format!("{} cannot be made: {error}", state_dir.display()))?;
     let web = WebApp::load_for_start(installation.web_dir.as_deref())?;
     let environment = environment.for_desktop();
-    let drives = SystemDrives::new().map_err(|error| error.message)?;
     let started = start_core(StartCoreOptions {
         environment: &environment,
         installation: &installation,
         exit,
-        drives: Some(Arc::new(drives)),
+        home: Some(home),
     });
     let started = started.await?;
-    if let Some(warning) = unread {
-        started.logger.warn(&warning, []);
-    }
     Ok((started, web))
+}
+
+#[expect(
+    clippy::disallowed_methods,
+    reason = "startup code, before anything is served"
+)]
+fn create_dir(folder: &Path) -> io::Result<()> {
+    std::fs::create_dir_all(folder)
 }
 
 fn installation(start: DesktopLinkClientMessageStart) -> Result<Installation, String> {

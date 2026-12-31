@@ -1,11 +1,11 @@
 //! Reads the configuration, chooses the adapters, wires the core and starts it. It opens no port: a transport
 //! is the caller's (the server's is HTTP).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::{io, process};
 
-use fdash_adapters::config::{ConfigSource, PathRules, load_config, to_instance_config};
+use fdash_adapters::config::{ConfigSource, load_config, to_instance_config};
 use fdash_adapters::process::ChildProcessLauncher;
 use fdash_adapters::server::{
     JsonPluginSettingsRepository, SqliteChangedFileStore, SqliteJobRepository,
@@ -16,18 +16,17 @@ use fdash_adapters::system::{
     UuidV7IdGenerator,
 };
 use fdash_adapters::vfs::{LocalItemLocator, LocalRootRegistry};
-use fdash_application::ports::{
-    Clock, Drives, IdGenerator as _, Logger, ProcessLauncher, TaskSpawner,
-};
+use fdash_application::ports::{Clock, IdGenerator as _, Logger, ProcessLauncher, TaskSpawner};
 use fdash_application::use_cases::{IdentifyItems, LocateItem};
 use fdash_contracts::{FdashConfig, USER_DATA_DEFINITIONS};
 use fdash_core_api::modules::{ModuleParts, ModuleRoute};
 use fdash_core_api::{CoreApi, CoreApiParts};
-use fdash_domain::{DomainError, PathStyle};
+use fdash_domain::DomainError;
 use fdash_json::Json;
 
 use super::core::{Core, CoreDeps, max_upload_bytes};
 use super::event_bus::EventsOf;
+use super::open_storage::{OpenedStorage, open_storage};
 use super::plugin_adapters::{PluginSources, plugin_adapters};
 use super::shutdown::{CloseTransport, Shutdown};
 use super::stores::{open_database, open_rendition_cache, plan_store, user_stores};
@@ -44,8 +43,9 @@ pub(crate) struct StartCoreOptions<'start> {
     pub(crate) installation: &'start Installation,
     /// Ends the process; a restart (brief 8.4) asks for code 75, and the host starts it again.
     pub(crate) exit: Box<dyn Fn(u8) + Send + Sync>,
-    /// The drives to show as roots, unless the configuration switches them off; a server has none.
-    pub(crate) drives: Option<Arc<dyn Drives>>,
+    /// The home folder of the user of this machine, which the desktop app has: it is told as a path in
+    /// the storage.
+    pub(crate) home: Option<PathBuf>,
 }
 
 /// The two ways between an item and its real path.
@@ -85,27 +85,26 @@ pub(crate) async fn start_core(
         environment,
         installation,
         exit,
-        drives,
+        home,
     }: StartCoreOptions<'_>,
 ) -> Result<StartedCore, String> {
     let config = read_config(environment, installation)?;
     let instance = to_instance_config(&config);
     let clock: Arc<dyn Clock> = Arc::new(SystemClock);
     let logger = json_logger(&config, environment, &clock);
-    let tasks: Arc<dyn TaskSpawner> = Arc::new(TokioTaskSpawner::new(
-        tokio::runtime::Handle::current(),
-        Arc::clone(&logger),
-    ));
-    // State files live next to the configuration (`<config>/users/<userId>/settings.json`, brief 13).
+    let tasks = task_spawner(&logger);
+    // State lives next to the configuration (`<config>/users/<userId>/settings.json`, brief 13).
     let state_dir = installation.state_dir();
     let (settings, user_data) = user_stores(state_dir, &logger).await?;
     let database = Arc::new(open_database(state_dir)?);
-    let (roots, path_style) = local_roots(&config, drives, &clock)?;
+    let OpenedStorage {
+        roots,
+        path_style,
+        os_paths,
+        home,
+    } = open_storage(environment, installation, home.as_deref(), &clock)?;
     let rendition_cache = Arc::new(open_rendition_cache(state_dir, &config, &clock, &logger)?);
-    let launcher: Arc<dyn ProcessLauncher> = Arc::new(ChildProcessLauncher::new(
-        installation.node.clone().into_os_string(),
-        environment.variables().to_vec(),
-    ));
+    let launcher = child_launcher(environment, installation);
     let (plugins, plugin_tasks) = plugin_adapters(PluginSources {
         config: &config,
         state_dir,
@@ -178,7 +177,8 @@ pub(crate) async fn start_core(
         max_upload_bytes: max_upload_bytes(&instance),
         version: installation.version.clone(),
         start_id,
-        os_paths: os_paths(&config),
+        os_paths,
+        home,
         validate_responses: environment.validates_responses(),
     });
     Ok(StartedCore {
@@ -232,6 +232,22 @@ fn module_routes(
     })
 }
 
+fn task_spawner(logger: &Arc<dyn Logger>) -> Arc<dyn TaskSpawner> {
+    let runtime = tokio::runtime::Handle::current();
+    Arc::new(TokioTaskSpawner::new(runtime, Arc::clone(logger)))
+}
+
+/// Starts the core's child processes with the environment of this one.
+fn child_launcher(
+    environment: &Environment,
+    installation: &Installation,
+) -> Arc<dyn ProcessLauncher> {
+    Arc::new(ChildProcessLauncher::new(
+        installation.node.clone().into_os_string(),
+        environment.variables().to_vec(),
+    ))
+}
+
 fn read_config(
     environment: &Environment,
     installation: &Installation,
@@ -240,30 +256,8 @@ fn read_config(
     let source = ConfigSource {
         file: &installation.config_file,
         env: &env,
-        path_rules: PathRules::NATIVE,
     };
     load_config(&source).map_err(|error| error.to_string())
-}
-
-fn local_roots(
-    config: &FdashConfig,
-    drives: Option<Arc<dyn Drives>>,
-    clock: &Arc<dyn Clock>,
-) -> Result<(Arc<LocalRootRegistry>, PathStyle), String> {
-    let drives = drives.filter(|_| config.desktop.drives);
-    let roots = LocalRootRegistry::open_with(&config.roots, drives, clock);
-    let roots = roots.map_err(|error| told(&error))?;
-    let path_style = path_style(&roots);
-    Ok((Arc::new(roots), path_style))
-}
-
-/// How this system writes paths: the one place that decides it.
-fn path_style(roots: &LocalRootRegistry) -> PathStyle {
-    if cfg!(windows) {
-        PathStyle::Windows(roots.drive_letters())
-    } else {
-        PathStyle::TextForm
-    }
 }
 
 fn json_logger(
@@ -288,14 +282,6 @@ fn json_logger(
         clock: Arc::clone(clock),
         output: Box::new(io::stdout()),
     }))
-}
-
-/// The folders of the roots, which no error body may show.
-fn os_paths(config: &FdashConfig) -> Vec<String> {
-    let folders = config.roots.iter();
-    folders
-        .map(|root| root.path.to_string_lossy().into_owned())
-        .collect()
 }
 
 /// How a restart ends this core: first the core itself, then the process.

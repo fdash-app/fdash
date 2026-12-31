@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer, type ViteDevServer } from "vite";
@@ -6,6 +6,7 @@ import { cargoVersion } from "../../rust/cargo.mjs";
 import { coreBuilds } from "./core-builds.ts";
 import { startLeashed } from "./leashed.ts";
 import { onStopSignals } from "./stop-signals.ts";
+import { storageEnv } from "./storage.ts";
 import { Supervisor } from "./supervisor.ts";
 import { watchSources } from "./watch-sources.ts";
 
@@ -20,8 +21,12 @@ const log = (message: string) => process.stdout.write(`[dev] ${message}\n`);
 if (cargoVersion() === undefined) process.exit(1);
 
 const config = process.env.FDASH_CONFIG ?? join(repo, "config/fdash.toml");
-if (process.env.FDASH_ROOTS === undefined && !existsSync(config))
-  log(`No folders to show yet: list them in ${config}, or set FDASH_ROOTS="files=/some/folder:rw"`);
+// Without `FDASH_STORAGE` the core would show the drives of this machine, so `pnpm dev` gives it a folder of its
+// own. `FDASH_STORAGE=drives` asks for the drives (docs/testing.md "Storage of a test core").
+const files = join(repo, "config/files");
+const storage = process.env.FDASH_STORAGE ?? storageEnv([{ id: "files", dir: files }]).FDASH_STORAGE;
+if (process.env.FDASH_STORAGE === undefined) mkdirSync(files, { recursive: true });
+log(`Storage: ${storage}`);
 
 const ending = new AbortController();
 const builds = coreBuilds(repo, ending.signal);
@@ -29,7 +34,7 @@ let web: ViteDevServer | undefined;
 const supervisor = new Supervisor({
   start: () => {
     const { command, env } = builds.server();
-    return startLeashed({ command, env: { FDASH_CONFIG: config, ...env } });
+    return startLeashed({ command, env: { FDASH_CONFIG: config, FDASH_STORAGE: storage, ...env } });
   },
   log,
   exit: (code) => void Promise.resolve(web?.close()).finally(() => process.exit(code)),

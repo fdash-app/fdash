@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { ROOT_ID_PATTERN } from "./common.ts";
 
 /**
  * Schema of `/config/fdash.toml` with the brief's defaults. Unknown keys are rejected so that a typo
@@ -7,22 +6,6 @@ import { ROOT_ID_PATTERN } from "./common.ts";
  */
 
 const positiveInt = z.int().positive();
-
-export const RootConfigSchema = z.strictObject({
-  id: z.string().regex(ROOT_ID_PATTERN, "Root id must match ^[a-z0-9][a-z0-9_-]{0,31}$"),
-  /** OS location of the root inside the container (or on the desktop machine). */
-  path: z.string().min(1),
-  writable: z.boolean().default(true),
-  label: z.string().min(1).optional(),
-  /**
-   * The root follows the Windows character rules (an SMB or NTFS volume): names with
-   * `< > : " \\ | ? *`, device names and a trailing dot or space are found before a copy writes
-   * anything (G45). Writable roots are probed at startup; this declares it where the probe cannot
-   * tell (a read-only root, a share that maps such characters). Whether names must be UTF-8 stays
-   * as the platform and the probe say.
-   */
-  windowsNames: z.boolean().optional(),
-});
 
 /** Version of the `fdash.toml` format. Older files are migrated by the loader (D1). */
 export const CONFIG_VERSION = 1;
@@ -70,12 +53,11 @@ const PLUGINS_DEFAULTS = {
   recycleAboveMegabytes: DEFAULT_PLUGIN_RECYCLE_ABOVE_MEGABYTES,
 } as const;
 
-const DESKTOP_DEFAULTS = { drives: true } as const;
 const RENDITIONS_DEFAULTS = { cacheMegabytes: 1024, renderTimeoutSeconds: 15 } as const;
 
 /**
  * Only constructs that convert to JSON Schema without loss (C2): defaults are plain values, and
- * rules JSON Schema cannot state (unique root ids) are checked by the loader.
+ * rules JSON Schema cannot state are checked by the loader. What fdash works with is not set here (ADR-0064).
  */
 export const FdashConfigSchema = z.strictObject({
   version: z.literal(CONFIG_VERSION),
@@ -89,8 +71,6 @@ export const FdashConfigSchema = z.strictObject({
         .default(SERVER_DEFAULTS.logLevel),
     })
     .default(SERVER_DEFAULTS),
-  /** Root ids must be unique; the loader reports duplicates. */
-  roots: z.array(RootConfigSchema).min(1, "At least one root is required"),
   jobs: z
     .strictObject({
       maxConcurrent: positiveInt.default(JOBS_DEFAULTS.maxConcurrent),
@@ -161,18 +141,7 @@ export const FdashConfigSchema = z.strictObject({
       renderTimeoutSeconds: positiveInt.default(RENDITIONS_DEFAULTS.renderTimeoutSeconds),
     })
     .default(RENDITIONS_DEFAULTS),
-  /** What only the desktop app reads; a server ignores it. */
-  desktop: z
-    .strictObject({
-      /**
-       * Every drive of the machine is a root too (ADR-0044), after those in `roots`. A root with the
-       * id or the path of a drive stands for it.
-       */
-      drives: z.boolean().default(DESKTOP_DEFAULTS.drives),
-    })
-    .default(DESKTOP_DEFAULTS),
 });
 
 export type FdashConfigInput = z.input<typeof FdashConfigSchema>;
 export type FdashConfig = z.output<typeof FdashConfigSchema>;
-export type RootConfig = z.output<typeof RootConfigSchema>;

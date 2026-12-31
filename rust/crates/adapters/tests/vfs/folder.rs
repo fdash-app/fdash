@@ -5,12 +5,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use fdash_adapters::system::SystemClock;
-use fdash_adapters::vfs::{LocalRootRegistry, LocalVfs, LocalVfsOptions};
+use fdash_adapters::vfs::{LocalRootRegistry, LocalVfs, LocalVfsOptions, StorageFolder};
 use fdash_application::ports::{
     BlockingVfs as _, ByteReader, BytesReader, Clock, ListOptions, ReadOptions, WriteOptions,
 };
 use fdash_application::testing::test_path;
-use fdash_contracts::RootConfig;
 use fdash_domain::{DomainError, DomainErrorCode, Entry, RootCapabilities};
 use tempfile::TempDir;
 
@@ -116,18 +115,18 @@ impl TestFolder {
         open(&roots.collect::<Vec<_>>())
     }
 
-    pub(crate) fn config(&self, id: &str, path: &str, writable: bool) -> RootConfig {
-        RootConfig {
+    pub(crate) fn config(&self, id: &str, path: &str, writable: bool) -> StorageFolder {
+        StorageFolder {
             id: id.to_owned(),
-            path: self.path(path).to_str().unwrap().into(),
+            name: id.to_owned(),
+            path: self.path(path),
             writable,
-            label: None,
-            windows_names: None,
+            windows_names: false,
         }
     }
 }
 
-pub(crate) fn open(roots: &[RootConfig]) -> LocalRootRegistry {
+pub(crate) fn open(roots: &[StorageFolder]) -> LocalRootRegistry {
     let clock: Arc<dyn Clock> = Arc::new(SystemClock);
     LocalRootRegistry::open(roots, &clock).unwrap()
 }

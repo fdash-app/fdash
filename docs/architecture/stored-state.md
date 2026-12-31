@@ -72,8 +72,8 @@ the user typed, so:
 says which names a root takes. `LocalRootRegistry` starts from the platform
 (Linux POSIX without a UTF-8 requirement, Windows rules on Windows), probes
 writable roots in their probe folder (`probes.rs`: a name with `<` and `?`, one that is not
-UTF-8), and a root configured with `windowsNames: true` gets the Windows character rules whatever
-the probe found (a read-only root, a share that maps characters; in `FDASH_ROOTS` the suffix
+UTF-8), and a root of a storage list (tests and development) that says so gets the Windows character rules whatever
+the probe found (a read-only root, a share that maps characters; the suffix
 `:rw:windows`), its UTF-8 requirement and length staying as the platform and probe say.
 Mounts have no rules. In the worker,
 `target_names.rs` (`fdash-job-runtime`) checks every name a copy or move would write during the scan phase,

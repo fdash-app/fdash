@@ -1,6 +1,5 @@
 import { formatPathText, ROOTS_TEXT, type RootDto, type UserSettingsDto } from "@fdash-app/contracts";
 import {
-  Button,
   FileList,
   type FileListColumn,
   type FileListRow,
@@ -10,7 +9,6 @@ import {
   PathBar,
   pointAnchor,
   type RowClick,
-  StatusMessage,
 } from "@fdash-app/ui-kit";
 import {
   crumbsOf,
@@ -25,7 +23,6 @@ import {
 } from "@fdash-app/web-core";
 import { type ReactNode, type Ref, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { errorText } from "../features/errors/error-text.ts";
 import { useInlineEditor } from "../features/files/inline-editor-context.tsx";
 import { createFormatters, type Formatters } from "../features/panel/format.ts";
 import { useListPlaces } from "../features/panel/list-places-context.tsx";
@@ -38,6 +35,7 @@ import { useFileTypes } from "../features/plugins/use-file-types.ts";
 import { usePluginColumnCells } from "../features/plugins/use-plugin-column-cells.ts";
 import { useVisibleBlocks } from "../features/plugins/use-visible-blocks.ts";
 import { toFileListRow } from "./file-list-row.ts";
+import { ListFailure, NoStorage } from "./list-messages.tsx";
 
 /** How a drop target looks while dragged items are over it. */
 export const DROP_OVER = "outline-2 -outline-offset-2 outline-drop-outline outline-dashed";
@@ -133,23 +131,15 @@ export function TabList(props: TabListProps) {
   const folderName = crumbsOf(folder.location, props.roots, t("panel.roots")).at(-1)?.label ?? "";
 
   if (view.status === "error") {
-    return (
-      <div className="grid content-start justify-items-start gap-3 p-4">
-        <StatusMessage
-          tone="error"
-          text={t("panel.cannotList")}
-          detail={view.error === undefined ? "" : errorText(t, view.error.error)}
-        />
-        {view.error?.error.kind === "api" && view.error.error.code === "NOT_A_DIRECTORY" ? (
-          <Button onClick={props.onDownloadCurrent}>{t("panel.download")}</Button>
-        ) : null}
-      </div>
-    );
+    return <ListFailure error={view.error} onDownloadCurrent={props.onDownloadCurrent} />;
   }
   return (
     <>
       {/* The modules' row decorators draw nothing; they report what replaces rows' icons. */}
       {decorators}
+      {folder.location === null && view.status === "ready" && view.rows.length + props.roots.length === 0 ? (
+        <NoStorage />
+      ) : null}
       <FileList
         label={folder.location === null ? t("panel.roots") : t("panel.files", { folder: folderName })}
         count={view.rows.length}
@@ -304,7 +294,7 @@ export function PanelCount({ folder, view, label, message, ...props }: PanelCoun
                 })
             : items === 0 && view.status === "ready"
               ? folder.location === null
-                ? t(view.allHidden === true ? "panel.allRootsHidden" : "panel.noRoots")
+                ? t(view.allHidden === true ? "panel.allRootsHidden" : "panel.noStorage")
                 : t("panel.empty")
               : t("panel.items", {
                   count: items,

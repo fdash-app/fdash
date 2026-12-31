@@ -12,6 +12,8 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ### Breaking changes
 
+- **fdash is no longer told which folders to show: take `[[roots]]` out of `fdash.toml` and `FDASH_ROOTS` out of your Compose file** (`desktop.drives` too). With `[[roots]]` left in the file fdash does not start. In Docker it shows every folder mounted into the container, read-only where it is mounted `:ro`; mount a folder at `/data/media` and it keeps the id `media`, so its bookmarks and tabs stay. Without Docker it shows every drive of the machine that its user may read, so run it as a user with the rights you want, or use the image.
+
 - For programs that use the API of fdash: its version is 8.0. `POST /jobs/drafts/:id/add` is gone, and `POST /jobs/drafts` removes your earlier copy or cut that was not pasted; make one draft that holds all the items.
 
 ### Added

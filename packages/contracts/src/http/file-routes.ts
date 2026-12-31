@@ -26,6 +26,8 @@ export const fileRoutes = {
       roots: z.array(RootSchema),
       /** API 7.2.0. Set by a core that runs on Windows: clients show paths as Windows writes them. */
       windowsPaths: WindowsPathsSchema.optional(),
+      /** API 8.0.0. The home folder of the user of this machine in the storage: the desktop app has one. */
+      home: VfsPathSchema.optional(),
     }),
     mutating: false,
   },

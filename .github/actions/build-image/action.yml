@@ -59,7 +59,6 @@ runs:
       run: |
         mkdir -p "$RUNNER_TEMP/media"
         docker run -d --name fdash -p 8080:8080 \
-          -e FDASH_ROOTS=media=/data/media \
           -v "$RUNNER_TEMP/media:/data/media" fdash:ci
         for attempt in $(seq 1 30); do
           if curl -fsS http://127.0.0.1:8080/api/v1/health > "$RUNNER_TEMP/health.json"; then break; fi

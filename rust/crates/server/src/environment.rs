@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 use std::{env, io, path};
 
+use fdash_adapters::config::STORAGE_VARIABLE;
+
 /// The variable that names the Node executable, also for a job worker.
 pub(crate) const NODE_VARIABLE: &str = "FDASH_NODE";
 
@@ -73,12 +75,12 @@ impl Environment {
         &self.0
     }
 
-    /// What the core of the desktop app may see: of fdash's own variables only the log level. Roots and
-    /// everything else are the file's, and where things are the app says.
+    /// What the core of the desktop app may see: of fdash's own variables only the log level and where the
+    /// storage comes from (tests give a list). Everything else is the file's, and where things are the app says.
     pub(crate) fn for_desktop(&self) -> Self {
         let is_kept = |name: &OsStr| {
             let name = name.to_string_lossy().to_ascii_uppercase();
-            !name.starts_with("FDASH_") || name == "FDASH_LOG_LEVEL"
+            !name.starts_with("FDASH_") || name == "FDASH_LOG_LEVEL" || name == STORAGE_VARIABLE
         };
         let kept = self.0.iter().filter(|(name, _)| is_kept(name));
         Self(kept.cloned().collect())
@@ -241,15 +243,16 @@ mod tests {
     }
 
     #[test]
-    fn leaves_the_desktop_app_only_the_log_level() {
+    fn leaves_the_desktop_app_the_log_level_and_the_storage() {
         let given = [
             ("FDASH_LOG_LEVEL", "debug"),
-            ("FDASH_ROOTS", "x"),
+            ("FDASH_PORT", "1"),
+            ("FDASH_STORAGE", "x"),
             ("PATH", "p"),
         ];
         let left = environment(&given).for_desktop();
         let names: Vec<_> = left.variables().iter().map(|(name, _)| name).collect();
-        assert_eq!(names, ["FDASH_LOG_LEVEL", "PATH"]);
+        assert_eq!(names, ["FDASH_LOG_LEVEL", "FDASH_STORAGE", "PATH"]);
     }
 
     #[test]

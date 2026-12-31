@@ -10,6 +10,7 @@ import {
   launchDesktopApp,
   nodeFusesOff,
   prepareDesktopTree,
+  storageOf,
 } from "../fixtures/desktop-app.ts";
 import { processTree, programsStartedBy, stillRunning } from "../fixtures/desktop-processes.ts";
 import { FdashApp } from "../pages/fdash-app.ts";
@@ -102,7 +103,7 @@ test("its executable is no Node", async () => {
   const script = `require("node:fs").writeFileSync(${JSON.stringify(marker)}, "")`;
   const child = spawn(executable, ["-e", script, "--no-sandbox", `--fdash-data-dir=${dataDir}`], {
     // biome-ignore lint/style/noProcessEnv: the app needs the display and the system's variables of this process.
-    env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: "1", FDASH_STORAGE: storageOf(dataDir) },
     stdio: "ignore",
   });
   try {

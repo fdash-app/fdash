@@ -36,6 +36,7 @@ pub fn module_api(core: &TestCore, modules: Vec<ModuleRoute>) -> CoreApi {
         mounts: deps.resolver.clone(),
         changed_files: deps.changed_files.clone(),
         path_style: fdash_domain::PathStyle::default(),
+        home: None,
         user_data: &[],
         modules,
         max_upload_bytes: 0,

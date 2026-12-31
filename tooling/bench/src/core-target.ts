@@ -3,6 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { HealthResponseSchema } from "@fdash-app/contracts";
 import { removePath } from "@fdash-app/dev/remove-path";
+import { storageEnv } from "@fdash-app/dev/storage";
 import { endGroupWithUs } from "./end-with-us.ts";
 
 /** A root the core serves: its id and the local folder holding its files. */
@@ -63,7 +64,7 @@ function coreEnvironment(
   return {
     NODE_ENV: "production",
     FDASH_CONFIG: join(configDir, "fdash.toml"),
-    FDASH_ROOTS: roots.map((root) => `${root.id}=${root.dir}:rw`).join(","),
+    ...storageEnv(roots),
     FDASH_HOST: "127.0.0.1",
     FDASH_PORT: String(port),
     FDASH_LOG_LEVEL: "warn",

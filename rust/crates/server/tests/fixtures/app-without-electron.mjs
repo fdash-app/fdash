@@ -63,6 +63,9 @@ const likeElectron = (port) => ({
  * `folder`. `running.core` is the run of the core that is going on.
  */
 export function startApp({ executable, folder, log, onFailed, onProblem }) {
+  // Without it the core would show the drives of this machine.
+  // biome-ignore lint/style/noProcessEnv: the test hands its environment on to the core
+  if (env.FDASH_STORAGE === undefined) throw new Error("FDASH_STORAGE is not set");
   const launch = nativeCoreLauncher({
     executable,
     homeDir: homedir(),

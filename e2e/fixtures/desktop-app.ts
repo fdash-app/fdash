@@ -4,8 +4,9 @@ import { join, resolve } from "node:path";
 import { env } from "node:process";
 import { FuseV1Options, getCurrentFuseWire } from "@electron/fuses";
 import { _electron, type ElectronApplication, type Page } from "@playwright/test";
+import { type StorageFolder, storageEnv } from "../../tooling/dev/src/storage.ts";
 
-/** The roots of the desktop app's test: a folder of 10,000 files first (shown at start) and a work root. */
+/** The storage of the desktop app's test: a folder of 10,000 files first (shown at start) and a work folder. */
 export const DESKTOP_ROOT = resolve(".test-tmp/e2e-desktop");
 export const LISTING_ENTRIES = 10_000;
 
@@ -42,10 +43,25 @@ export function systemAsked(dataDir: string): Record<string, unknown>[] {
 /** The `n`-th file of the large folder, named so the list sorts them in order. */
 export const listingFile = (n: number): string => `file-${String(n).padStart(5, "0")}.txt`;
 
+const storageFile = (dataDir: string): string => join(dataDir, "test-storage");
+
+/** What {@link launchDesktopApp} gives the app of this data folder as `FDASH_STORAGE`. */
+export function giveStorage(dataDir: string, folders: readonly StorageFolder[]): void {
+  mkdirSync(dataDir, { recursive: true });
+  writeFileSync(storageFile(dataDir), storageEnv(folders).FDASH_STORAGE);
+}
+
+/** The drives of the machine in place of folders, for the test that is about them. */
+export function giveDrives(dataDir: string): void {
+  writeFileSync(storageFile(dataDir), "drives");
+}
+
+/** `FDASH_STORAGE` of this data folder. There is no start without it: the file is read, or the test fails. */
+export const storageOf = (dataDir: string): string => readFileSync(storageFile(dataDir), "utf8");
+
 /**
  * A fresh tree and data folder: `big` (10,000 empty files), `work/docs/readme.txt` and an empty
- * `work/target`; the app's state folder (`<data>/core`) holds an `fdash.toml` naming both roots,
- * so the app does not write its default (the home folder).
+ * `work/target`. The app gets both folders as its storage ({@link giveStorage}), never the drives.
  */
 export function prepareDesktopTree(): { readonly dataDir: string } {
   rmSync(DESKTOP_ROOT, { recursive: true, force: true });
@@ -56,18 +72,10 @@ export function prepareDesktopTree(): { readonly dataDir: string } {
   mkdirSync(join(DESKTOP_ROOT, "work", "target"), { recursive: true });
   writeFileSync(join(DESKTOP_ROOT, "work", "docs", "readme.txt"), "hello from the desktop app\n");
   const dataDir = join(DESKTOP_ROOT, "data");
-  mkdirSync(join(dataDir, "core"), { recursive: true });
-  writeFileSync(
-    join(dataDir, "core", "fdash.toml"),
-    [
-      "version = 1",
-      "roots = [",
-      `  { id = "big", path = ${JSON.stringify(big)} },`,
-      `  { id = "work", path = ${JSON.stringify(join(DESKTOP_ROOT, "work"))} },`,
-      "]",
-      "",
-    ].join("\n"),
-  );
+  giveStorage(dataDir, [
+    { id: "big", dir: big },
+    { id: "work", dir: join(DESKTOP_ROOT, "work") },
+  ]);
   return { dataDir };
 }
 
@@ -87,6 +95,7 @@ export async function launchDesktopApp(
     // The record stands in for the system's programs and its clipboard: no test may reach the real ones.
     env: {
       ...(env as Record<string, string>),
+      FDASH_STORAGE: storageOf(dataDir),
       FDASH_DESKTOP_SYSTEM_RECORD: systemRecord(dataDir),
       FDASH_DESKTOP_CLIPBOARD_EXECUTABLE: "",
     },

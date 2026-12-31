@@ -867,6 +867,9 @@
           },
           "windowsPaths": {
             "$ref": "#/types/WindowsPaths"
+          },
+          "home": {
+            "$ref": "#/types/VfsPath"
           }
         },
         "required": ["roots"]

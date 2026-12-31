@@ -4,7 +4,7 @@
 #      it ships the licence texts (ADR-0030; the staging step checks the full list), nothing of the
 #      Node core, and a Node that holds plugins;
 #   2. it starts healthy with a read-only root filesystem, /tmp as tmpfs, no-new-privileges and
-#      PUID/PGID, it lists a folder, a job worker makes a folder and copies a file, what the server
+#      PUID/PGID, it finds the folders mounted into it and nothing else, `:ro` among them, it lists a folder, a job worker makes a folder and copies a file, what the server
 #      and the worker write gets that owner, and a built-in plugin works in its own host process
 #      (a zip opened as a folder);
 #   3. it starts healthy with `--user` instead (no root at all, PUID/PGID ignored) and comes back
@@ -34,11 +34,12 @@ SUMMARY="${2:-/dev/null}"
 PREFIX="fdash-check-$RANDOM$RANDOM"
 CONFIG="$PREFIX-config"
 DATA="$PREFIX-data"
+BACKUP="$PREFIX-backup"
 failures=0
 
 cleanup() {
   docker rm -f "$PREFIX-size" "$PREFIX-a" "$PREFIX-b" "$PREFIX-c" >/dev/null 2>&1 || true
-  docker volume rm "$CONFIG" "$DATA" >/dev/null 2>&1 || true
+  docker volume rm "$CONFIG" "$DATA" "$BACKUP" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
@@ -100,12 +101,13 @@ echo "Node: $version (plugins need $least)"
 # ---- 2. hardened start with PUID/PGID ----
 docker volume create "$CONFIG" >/dev/null
 docker volume create "$DATA" >/dev/null
+docker volume create "$BACKUP" >/dev/null
 # The data root belongs to the user fdash runs as, as it would on a real host.
 docker run --rm -v "$DATA:/data" --entrypoint chown "$IMAGE" 1234:2345 /data
 started="$(date +%s%N)"
 docker run -d --name "$PREFIX-a" --read-only --tmpfs /tmp --security-opt no-new-privileges \
-  -e PUID=1234 -e PGID=2345 -e FDASH_ROOTS=data=/data \
-  -v "$CONFIG:/config" -v "$DATA:/data" "$IMAGE" >/dev/null
+  -e PUID=1234 -e PGID=2345 \
+  -v "$CONFIG:/config" -v "$DATA:/data" -v "$BACKUP:/srv/My Backup:ro" -v "$BACKUP:/data/inside" "$IMAGE" >/dev/null
 if healthy_ms="$(wait_healthy "$PREFIX-a" "$started")"; then
   echo "Healthy after $healthy_ms ms (read-only root, PUID 1234, PGID 2345)"
   owner="$(docker exec "$PREFIX-a" sh -c 'grep -E "^(Uid|Gid):" /proc/1/status | cut -f2 | tr "\n" " "')"
@@ -122,6 +124,10 @@ if healthy_ms="$(wait_healthy "$PREFIX-a" "$started")"; then
       return response.json();
     };
     (async () => {
+      // The mounted folders and nothing else: not /config, nothing of the system, of nested ones the outer.
+      const { roots } = await call("GET", "/roots");
+      const found = roots.map((root) => `${root.path.rootId} ${root.label} ${root.capabilities.writable}`).join("; ");
+      if (found !== "data data true; my-backup My Backup false") throw new Error(`the storage is ${found}`);
       await call("PUT", "/fs/upload?dir=%2Fdata&name=uploaded.txt", "hello");
       const inData = (...segments) => ({ rootId: "data", segments });
       const run = async (kind, request) => {
@@ -140,7 +146,8 @@ if healthy_ms="$(wait_healthy "$PREFIX-a" "$started")"; then
       await run("mkdir", { parent: inData(), name: "made-by-job" });
       const copy = { kind: "copy", sources: [inData("uploaded.txt")], targetDir: inData("made-by-job"), conflictPolicy: "ask" };
       await run("transfer", copy);
-      for (const [path, names] of [["/data", "made-by-job, uploaded.txt"], ["/data/made-by-job", "uploaded.txt"]]) {
+      // `inside` is where the nested mount is.
+      for (const [path, names] of [["/data", "inside, made-by-job, uploaded.txt"], ["/data/made-by-job", "uploaded.txt"]]) {
         const found = await listed(path);
         if (found !== names) throw new Error(`${path} lists ${found}`);
       }
@@ -175,7 +182,7 @@ fi
 started="$(date +%s%N)"
 docker run -d --name "$PREFIX-b" --read-only --tmpfs /tmp --user 1234:2345 --cap-drop ALL \
   --restart unless-stopped \
-  -e FDASH_ROOTS=data=/data -v "$CONFIG:/config" -v "$DATA:/data" "$IMAGE" >/dev/null
+  -v "$CONFIG:/config" -v "$DATA:/data" "$IMAGE" >/dev/null
 if user_ms="$(wait_healthy "$PREFIX-b" "$started")"; then
   echo "Healthy after $user_ms ms with --user 1234:2345 and no capabilities"
   # A controlled restart (brief 8.4) exits with code 75; the restart policy starts the container

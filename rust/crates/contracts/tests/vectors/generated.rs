@@ -210,7 +210,6 @@ pub(crate) const SCHEMAS: &[(&str, &Schema, Normalize)] = &[
     ("RevisionSchema", &REVISION_SCHEMA, rewrite::<Revision>),
     ("RootCapabilitiesSchema", &ROOT_CAPABILITIES_SCHEMA, rewrite::<RootCapabilities>),
     ("RootChoiceSchema", &ROOT_CHOICE_SCHEMA, rewrite::<RootChoiceDto>),
-    ("RootConfigSchema", &ROOT_CONFIG_SCHEMA, rewrite::<RootConfig>),
     ("RootIdSchema", &ROOT_ID_SCHEMA, rewrite::<RootId>),
     ("RootSchema", &ROOT_SCHEMA, rewrite::<RootDto>),
     ("SaveChangedFileRequestSchema", &SAVE_CHANGED_FILE_REQUEST_SCHEMA, rewrite::<SaveChangedFileRequest>),

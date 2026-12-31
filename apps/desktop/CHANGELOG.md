@@ -7,6 +7,10 @@ features and may break things, which "Breaking changes" then names first; a new 
 
 ## 0.8.0
 
+### Breaking changes
+
+- The app no longer writes a `fdash.toml` with your home folder. It shows your drives, and your home folder as "Home". **If you have a `fdash.toml` with `[[roots]]` or `[desktop]` in it, take those lines out, or the app does not start.** Bookmarks, tabs and a home folder setting that pointed at the old root `home` no longer lead anywhere; make them again.
+
 ### Added
 
 - On Windows, copy and cut in fdash paste in Explorer and other programs, and what you copied or cut there pastes in fdash, as a job with progress, questions about existing names and undo. In the desktop app on Windows no copy waits with the jobs any more: a message says what was copied, and Ctrl+V pastes the files copied last, wherever that was. Files inside an archive paste in Explorer too: they are read as they are pasted, so fdash has to keep running until the paste ends. When something copied there cannot be given to Explorer as it is (a link, a name Windows does not take, more than 50,000 files and folders), it pastes nothing rather than a part.

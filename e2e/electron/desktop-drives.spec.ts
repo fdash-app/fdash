@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import {
   DESKTOP_ROOT,
   desktopExecutable,
+  giveDrives,
   launchDesktopApp,
   prepareDesktopTree,
 } from "../fixtures/desktop-app.ts";
@@ -18,7 +19,27 @@ const [driveRow, drivePath] =
     ? [/^File system$/, "/filesystem/"]
     : [new RegExp(`^${letter}:`, "i"), `/${letter.toLowerCase()}/`];
 
-test("shows the drives beside the configured roots, and a root again that comes back", async () => {
+test("shows the drives of the machine, with the paths of their folders", async () => {
+  const { dataDir } = prepareDesktopTree();
+  giveDrives(dataDir);
+  const { app: electron, page } = await launchDesktopApp(
+    dataDir,
+    desktopExecutable(test.info().config.metadata),
+  );
+  try {
+    const app = new FdashApp(page);
+    await expect
+      .poll(() => app.left.rowNames())
+      .toEqual(expect.arrayContaining([expect.stringMatching(driveRow)]));
+    const onDrive = DESKTOP_ROOT.slice(drive.length).split(/[\\/]/).join("/");
+    await app.left.goTo(`${drivePath}${onDrive}/work/docs`);
+    await expect(app.left.row("readme.txt")).toBeVisible();
+  } finally {
+    await electron.close();
+  }
+});
+
+test("shows a folder of the storage that goes away, and again when it comes back", async () => {
   const { dataDir } = prepareDesktopTree();
   const { app: electron, page } = await launchDesktopApp(
     dataDir,
@@ -27,14 +48,7 @@ test("shows the drives beside the configured roots, and a root again that comes 
   try {
     const app = new FdashApp(page);
     await expect(app.left.row("big")).toBeVisible({ timeout: 30_000 });
-    await expect
-      .poll(() => app.left.rowNames())
-      .toEqual(expect.arrayContaining(["big", "work", expect.stringMatching(driveRow)]));
-    const onDrive = DESKTOP_ROOT.slice(drive.length).split(/[\\/]/).join("/");
-    await app.left.goTo(`${drivePath}${onDrive}/work/docs`);
-    await expect(app.left.row("readme.txt")).toBeVisible();
-
-    // The folder of a root goes away and comes back, as an unplugged drive does.
+    // As an unplugged drive does.
     await app.left.goTo("/work/docs");
     await app.left.expectFolder("docs");
     const work = join(DESKTOP_ROOT, "work");

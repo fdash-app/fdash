@@ -11,13 +11,13 @@
 // Memory is split into the core with everything it started and the rest, which is Electron. It is the private
 // memory on Windows and PSS on Linux.
 //
-// Both apps must read `fdash.toml` (newer than desktop-v0.3.0). Needs `pnpm build` for the page objects. The first run of each app only warms the machine up.
+// Both apps must read `FDASH_STORAGE` (newer than desktop-v0.7.0). Needs `pnpm build` for the page objects. The first run of each app only warms the machine up.
 // Usage: node tooling/startup/compare-desktop.mjs <folder for data> <runs> <name>=<executable> <name>=<executable>
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { corePids, launchDesktopApp, listingFile } from "../../e2e/fixtures/desktop-app.ts";
+import { corePids, giveStorage, launchDesktopApp, listingFile } from "../../e2e/fixtures/desktop-app.ts";
 import { processTree } from "../../e2e/fixtures/desktop-processes.ts";
 import { writePhotos } from "../../e2e/fixtures/media-files.ts";
 import { FdashApp } from "../../e2e/pages/fdash-app.ts";
@@ -63,13 +63,9 @@ function prepareData() {
   rmSync(dataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   rmSync(target, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   mkdirSync(target, { recursive: true });
-  mkdirSync(join(dataDir, "core"), { recursive: true });
-  const roots = ["big", "huge", "work"].map(
-    (name) => `  { id = "${name}", path = ${JSON.stringify(join(base, name))} },`,
-  );
-  writeFileSync(
-    join(dataDir, "core", "fdash.toml"),
-    ["version = 1", "roots = [", ...roots, "]", ""].join("\n"),
+  giveStorage(
+    dataDir,
+    ["big", "huge", "work"].map((name) => ({ id: name, dir: join(base, name) })),
   );
   return dataDir;
 }

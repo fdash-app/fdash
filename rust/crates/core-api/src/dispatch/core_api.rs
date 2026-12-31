@@ -7,7 +7,7 @@ use fdash_application::mounts::RootResolver;
 use fdash_application::ports::{Clock, IdentityProvider, Logger, RequestMeta, TaskSpawner};
 use fdash_application::use_cases::UseCases;
 use fdash_contracts::{ApiError, Route, RouteName, UserDataDefinition};
-use fdash_domain::{DomainError, DomainErrorCode, PathStyle, UserIdentity};
+use fdash_domain::{DomainError, DomainErrorCode, PathStyle, UserIdentity, VfsPath};
 use futures_util::FutureExt as _;
 use futures_util::future::BoxFuture;
 
@@ -36,6 +36,8 @@ pub struct CoreApiParts {
     pub changed_files: ChangedFiles,
     /// How paths are written where the core runs, and read when they are typed.
     pub path_style: PathStyle,
+    /// The home folder of the user of this machine in the storage (`GET /roots`); a server has none.
+    pub home: Option<VfsPath>,
     /// The declared per-user data keys; values are checked with them.
     pub user_data: &'static [&'static UserDataDefinition],
     /// The routes of modules (ADR-0056).
@@ -74,6 +76,7 @@ impl CoreApi {
             mounts: parts.mounts,
             changed_files: parts.changed_files,
             path_style: parts.path_style,
+            home: parts.home,
             user_data: parts.user_data,
             modules: parts.modules,
             max_upload_bytes: parts.max_upload_bytes,

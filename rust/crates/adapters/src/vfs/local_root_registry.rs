@@ -8,7 +8,7 @@ use async_trait::async_trait;
 use fdash_application::ports::{
     BlockingRoots, Clock, DrivePlace, Drives, RenameOptions, RootRegistry, VfsProvider, Volume,
 };
-use fdash_contracts::{RootConfig, WorkerRoot, WorkerRootProvider, WorkerRootProviderLocal};
+use fdash_contracts::{WorkerRoot, WorkerRootProvider, WorkerRootProviderLocal};
 use fdash_core_api::wire::capabilities_to_dto;
 use fdash_domain::{
     DomainError, DomainErrorCode, DriveRoot, NameCharset, Root, RootCapabilities, RootId, VfsPath,
@@ -19,16 +19,16 @@ use super::file_threads::FileThreads;
 use super::local_roots::{LocalRoot, LocalRoots};
 use super::pooled_vfs::PooledVfs;
 use super::probes::{default_capabilities, probe_capabilities};
-use super::system_drives::{drive_letter, is_same_place};
+use super::system_drives::drive_letter;
+use crate::storage_folder::StorageFolder;
 
-/// The roots of `fdash.toml` on the local filesystem, for the server, and in the desktop app the drives of
-/// the machine (ADR-0044). A drive that is not there stays known, so a path on it stays valid; only the
+/// The roots on the local filesystem: folders of the storage, or the drives of the machine (ADR-0044). A drive that is not there stays known, so a path on it stays valid; only the
 /// list tells which are there.
 #[derive(Debug)]
 pub struct LocalRootRegistry {
     clock: Arc<dyn Clock>,
     drives: Option<Arc<dyn Drives>>,
-    /// The places of the drives that no configured root stands for.
+    /// The places of the drives.
     places: Vec<DrivePlace>,
     /// Whether this process can make links at all: on Windows not every user may.
     makes_links: bool,
@@ -56,29 +56,22 @@ struct Reach {
 
 impl LocalRootRegistry {
     /// Finds out what the disk of each root can do. Blocks: it is part of the start.
-    pub fn open(roots: &[RootConfig], clock: &Arc<dyn Clock>) -> Result<Self, DomainError> {
-        Self::open_with(roots, None, clock)
+    pub fn open(folders: &[StorageFolder], clock: &Arc<dyn Clock>) -> Result<Self, DomainError> {
+        Self::open_with(folders, None, clock)
     }
 
-    /// [`LocalRootRegistry::open`] with `drives` as further roots. A configured root with the id or the path of a
-    /// drive stands for it. Asks no drive: one that does not answer must not hold up the start, and nothing
-    /// is written to a drive to find out what it can do.
+    /// [`LocalRootRegistry::open`] with `drives` as further roots. Asks no drive: one that does not answer must
+    /// not hold up the start, and nothing is written to a drive to find out what it can do.
     pub fn open_with(
-        roots: &[RootConfig],
+        folders: &[StorageFolder],
         drives: Option<Arc<dyn Drives>>,
         clock: &Arc<dyn Clock>,
     ) -> Result<Self, DomainError> {
-        let configured = roots.iter().map(configured_root);
+        let configured = folders.iter().map(folder_root);
         let configured = configured.collect::<Result<Vec<_>, _>>()?;
-        let mut places = drives
+        let places = drives
             .as_ref()
             .map_or_else(Vec::new, |drives| drives.places());
-        places.retain(|place| {
-            !configured.iter().any(|known| {
-                known.root.path.root_id() == &place.id
-                    || is_same_place(&known.os_path, &place.os_path)
-            })
-        });
         let mut roots = configured.iter().map(|known| &known.root.capabilities);
         let makes_links = cfg!(unix) || roots.any(|root| root.supports_symlinks);
         let of_place = |place| drive_root(place, None, makes_links);
@@ -182,25 +175,23 @@ impl LocalRootRegistry {
     }
 }
 
-fn configured_root(root: &RootConfig) -> Result<Known, DomainError> {
-    let id = RootId::parse(&root.id)?;
-    let os_path = PathBuf::from(&*root.path.to_string_lossy());
-    let mut capabilities = probe_capabilities(&os_path, root.writable);
+fn folder_root(folder: &StorageFolder) -> Result<Known, DomainError> {
+    let id = RootId::parse(&folder.id)?;
+    let mut capabilities = probe_capabilities(&folder.path, folder.writable);
     // A declaration sets only the characters; UTF-8 and the length stay as probed.
-    if root.windows_names == Some(true)
+    if folder.windows_names
         && let Some(rules) = &mut capabilities.name_rules
     {
         rules.charset = NameCharset::Windows;
     }
-    let label = root.label.clone().unwrap_or_else(|| id.as_str().into());
     Ok(Known {
         root: Root {
             path: VfsPath::root(id),
-            label,
+            label: folder.name.as_str().into(),
             volume_name: None,
             capabilities,
         },
-        os_path,
+        os_path: folder.path.clone(),
         is_listed: true,
     })
 }

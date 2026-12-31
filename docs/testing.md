@@ -188,6 +188,23 @@ nothing and saves no crates, so `dev` does not keep a second copy of them; a com
 `dev` still has. The image has no cache of its layers: with the files of a release handed over,
 only the installation and the web build are left of it, about a minute.
 
+## Storage of a test core
+
+What fdash works with comes from one environment variable, `FDASH_STORAGE`, which is no setting of a user (ADR-0064):
+
+| Value                             | Storage                                                                                         |
+| --------------------------------- | ----------------------------------------------------------------------------------------------- |
+| unset, or `drives`                | Every drive of the machine                                                                      |
+| `mounts`                          | The folders mounted into the container (the image sets it)                                      |
+| `media=/path:rw,archive=/path:ro` | These folders, for tests and development; `:windows` after the mode declares Windows name rules |
+| empty                             | Nothing                                                                                         |
+
+**A core without it shows every drive of the machine**, so whatever starts one for a test or a tool gives it a list,
+from `storageEnv` (`tooling/dev/src/storage.ts`); the desktop tests write it into their data folder, and there is no
+start without that file. `pnpm dev` gives the core `config/files` unless the variable is set
+(`FDASH_STORAGE=drives pnpm dev` for the drives). The image check runs the real `mounts`, and drives are tested with
+fakes; only `desktop-drives.spec.ts` shows the real ones.
+
 ## Rust workspace
 
 `pnpm check:rust` (`tooling/rust/check.mjs`, the step `rust` of `pnpm check`) runs `cargo fmt --check`,
@@ -673,7 +690,7 @@ runs a JavaScript plugin in it, able to read only the bundle and the plugin (and
 `pnpm test:e2e:desktop` (`playwright.electron.config.ts`, specs in `e2e/electron/`) drives the
 Electron app with Playwright: it starts the repository's build (`pnpm build` first) or the packaged
 executable in `FDASH_DESKTOP_EXECUTABLE`, with a fresh data folder under `.test-tmp/e2e-desktop`
-(`--fdash-data-dir`) whose `fdash.toml` names a 10,000-file root and a work root
+(`--fdash-data-dir`) and gives the app a 10,000-file folder and a work folder as its storage
 (`e2e/fixtures/desktop-app.ts`). One test opens a text, and an image whose page
 must come from `fdash://`. The other lists the large folder, copies a file as a job, checks that the app does not suggest a
 reload (the web build matches the core; meaningful against a packaged app), and finds the main

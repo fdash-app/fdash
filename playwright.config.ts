@@ -7,6 +7,7 @@ import {
   WORK_ROOT,
 } from "./e2e/fixtures/run-folders.ts";
 import { SERVER_CORE } from "./e2e/fixtures/server-core.ts";
+import { storageEnv } from "./tooling/dev/src/storage.ts";
 
 /** `pnpm test:e2e:parallel` builds once for all its parts and sets this. */
 const BUILDS = process.env.FDASH_E2E_BUILT === "1" ? [] : ["pnpm build:e2e", SERVER_CORE.build];
@@ -63,7 +64,11 @@ export default defineConfig({
     env: {
       FDASH_CONFIG: `${CONFIG_DIR}/fdash.toml`,
       FDASH_PORT: String(E2E_PORT),
-      FDASH_ROOTS: `media=${SMOKE_ROOT},archive=${SMOKE_ROOT}:ro,work=${WORK_ROOT}:rw:windows`,
+      ...storageEnv([
+        { id: "media", dir: SMOKE_ROOT },
+        { id: "archive", dir: SMOKE_ROOT, readOnly: true },
+        { id: "work", dir: WORK_ROOT, windowsNames: true },
+      ]),
       FDASH_WEB_DIR: "apps/web/dist",
       FDASH_LOG_LEVEL: "warn",
       FDASH_TEST_PLUGIN_REPOSITORY: PLUGIN_REPOSITORY,

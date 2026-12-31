@@ -6,10 +6,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use fdash_adapters::vfs::{FileCallWatch, LocalRoot, LocalRootRegistry, LocalRoots};
+use fdash_adapters::vfs::{FileCallWatch, LocalRoot, LocalRootRegistry, LocalRoots, StorageFolder};
 use fdash_application::ports::{BlockingRoots, Clock, RootRegistry};
 use fdash_application::testing::{FakeClock, test_path};
-use fdash_contracts::RootConfig;
 use fdash_domain::RootId;
 use tempfile::TempDir;
 
@@ -34,12 +33,12 @@ impl LocalEnv {
         let configs = ["media", "backup"].map(|id| {
             let path = folder.path().join(id);
             fs::create_dir(&path).unwrap();
-            RootConfig {
+            StorageFolder {
                 id: id.to_owned(),
-                path: path.to_str().unwrap().into(),
+                name: id.to_owned(),
+                path,
                 writable: true,
-                label: None,
-                windows_names: None,
+                windows_names: false,
             }
         });
         let registry = LocalRootRegistry::open(&configs, &(clock.clone() as Arc<dyn Clock>));

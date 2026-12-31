@@ -53,7 +53,7 @@ impl Server {
         let process = Command::new(env!("CARGO_BIN_EXE_fdash-server"))
             .env("FDASH_CONFIG", state.path().join("fdash.toml"))
             .env("FDASH_APP_DIR", state.path())
-            .env("FDASH_ROOTS", format!("media={}:ro", root.display()))
+            .env("FDASH_STORAGE", format!("media={}:ro", root.display()))
             .env("FDASH_HOST", "127.0.0.1")
             .env("FDASH_PORT", port.to_string())
             .env("FDASH_LOG_LEVEL", "warn")

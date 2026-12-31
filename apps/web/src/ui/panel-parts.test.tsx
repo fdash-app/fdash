@@ -195,3 +195,28 @@ it("counts a folder that loads for the eye only, so no part of it is read out", 
     expect(screen.getByRole("region", { name: "Line" }).textContent).toContain(`Loading… ${total} items`);
   }
 });
+
+it("says in the overview that nothing is mounted, and what to do", () => {
+  const overview = { ...FOLDER, location: null, trail: null };
+  renderWithApp(
+    <TabList
+      tabId="t"
+      folder={overview}
+      view={{ ...VIEW, rows: [], total: 0 }}
+      roots={[]}
+      formats={{ dateFormat: "iso", sizeFormat: "binary" }}
+      active
+      focusToken={0}
+      variant="details"
+      onRowClick={nothing}
+      onRowOpen={nothing}
+      onSort={nothing}
+      onFocus={nothing}
+      onPageSize={nothing}
+      onDownloadCurrent={nothing}
+    />,
+  );
+  expect(screen.getByRole("status").textContent).toMatch(
+    /Nothing is mounted\..*In Docker, mount your folders/,
+  );
+});

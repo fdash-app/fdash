@@ -52,7 +52,7 @@ fn finds_out_whether_case_counts_only_by_looking_when_it_may_not_write() {
 fn a_root_declared_as_a_windows_share_refuses_its_names_also_on_linux() {
     let folder = TestFolder::new();
     let mut root = folder.config("media", "root", true);
-    root.windows_names = Some(true);
+    root.windows_names = true;
     let registry = open(&[root]);
     let root = registry.root(&RootId::parse("media").unwrap()).unwrap();
     let rules = root.capabilities.name_rules.unwrap();

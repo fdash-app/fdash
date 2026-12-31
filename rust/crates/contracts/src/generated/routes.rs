@@ -1475,16 +1475,19 @@ pub static HEALTH_RESPONSE_SCHEMA: Schema = Schema::Object { others: OtherFields
 pub struct ListRootsResponse {
     pub roots: Vec<entries::RootDto>,
     pub windows_paths: Option<entries::WindowsPathsDto>,
+    pub home: Option<common::VfsPathDto>,
 }
 
 wire_object!(ListRootsResponse = LIST_ROOTS_RESPONSE, [], {
     required roots "roots",
     optional windows_paths "windowsPaths",
+    optional home "home",
 });
 
 pub static LIST_ROOTS_RESPONSE: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
     Field { name: "roots", required: true, schema: &Schema::List { item: &entries::ROOT_SCHEMA, checks: &[] } },
     Field { name: "windowsPaths", required: false, schema: &entries::WINDOWS_PATHS_SCHEMA },
+    Field { name: "home", required: false, schema: &common::VFS_PATH_SCHEMA },
 ] };
 
 /// `ListMountProvidersQuery`.

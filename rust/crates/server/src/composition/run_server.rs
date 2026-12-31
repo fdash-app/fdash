@@ -4,7 +4,6 @@ use std::io;
 use std::net::IpAddr;
 use std::process::ExitCode;
 
-use fdash_adapters::config::unread_yaml;
 use tokio::net::TcpListener;
 use tokio::sync::{mpsc, oneshot};
 
@@ -36,12 +35,9 @@ async fn serve_core(environment: &Environment) -> Result<u8, String> {
             // Nobody waits for it any more once the server ends by itself.
             let _ = exit.send(code);
         }),
-        drives: None,
+        home: None,
     });
     let started = started.await?;
-    if let Some(warning) = unread_yaml(&installation.config_file) {
-        started.logger.warn(&warning, []);
-    }
     if let Err(reason) = open_transport(&started, &installation).await {
         drop(started.shutdown().await);
         return Err(reason);
@@ -99,13 +95,11 @@ async fn open_transport(started: &StartedCore, installation: &Installation) -> R
         // Its last request has ended when the task has.
         Box::pin(async { drop(serving.await) })
     }));
-    let roots = u32::try_from(started.config.roots.len()).unwrap_or(u32::MAX);
     logger.info(
         "fdash started",
         [
             ("host", host.as_ref().into()),
             ("port", u32::from(port).into()),
-            ("roots", roots.into()),
         ],
     );
     Ok(())

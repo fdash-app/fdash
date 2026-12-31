@@ -5,6 +5,7 @@ import { type CoreInstance, launch } from "@fdash-app/bench/core-target";
 import { freePort } from "@fdash-app/bench/free-port";
 import { API_PREFIX } from "@fdash-app/contracts";
 import { removePath } from "@fdash-app/dev/remove-path";
+import { storageEnv } from "@fdash-app/dev/storage";
 import { afterAll, beforeAll, expect } from "vitest";
 import { answered, pluginCalls } from "../api-coverage/record.ts";
 import { isRunning } from "./processes.ts";
@@ -61,7 +62,7 @@ export interface CoreSetup {
   readonly shipped?: boolean;
   /** Runs before the first start, on a copy of the plugins of the suite. */
   readonly prepare?: (folders: CoreFolders) => Promise<void>;
-  /** The roots instead of `media` alone, which must be among them. */
+  /** The folders of the storage instead of `media` alone, which is among them unless there are none. */
   readonly roots?: readonly TestRoot[];
   /** Whether a case makes the disk of the workers bad or holds them (`--faults`). */
   readonly workerDisk?: boolean;
@@ -136,12 +137,7 @@ export async function startTestedCore(setup: CoreSetup): Promise<TestedCore> {
   const extraEnv = {
     ...env,
     FDASH_VERSION: version,
-    FDASH_ROOTS: roots
-      .map(
-        ({ id, dir, windowsNames, readOnly }) =>
-          `${id}=${dir}:${readOnly === true ? "ro" : "rw"}${windowsNames === true ? ":windows" : ""}`,
-      )
-      .join(","),
+    ...storageEnv(roots),
     ...(worker === undefined ? {} : { FDASH_WORKER_ENTRY: worker.entry }),
     ...(setup.web === undefined ? {} : { FDASH_WEB_DIR: webFolder }),
     ...(setup.plugins === true ? { FDASH_BUILTIN_PLUGINS_DIR: pluginsFolder } : {}),
@@ -202,7 +198,10 @@ export async function startTestedCore(setup: CoreSetup): Promise<TestedCore> {
   return {
     origin: instance.origin,
     version,
-    media: rootFolder("media"),
+    // A core may have no storage at all, so it is asked for only when a case wants it.
+    get media() {
+      return rootFolder("media");
+    },
     root: rootFolder,
     config,
     log: () => log,

@@ -5,6 +5,7 @@ mod banner;
 mod changed_files;
 mod core;
 mod event_bus;
+mod open_storage;
 mod plugin_adapters;
 mod run_async;
 mod run_server;

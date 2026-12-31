@@ -58,6 +58,7 @@ Each change is also marked in place with its source in parentheses: an ADR, a `d
 48. 2026-12-28: a window of its own has the menu of its tab (owner decision, decisions-log 2026-12-28): 8.7.
 49. 2026-12-29: editors are plugins over a changed file that fdash keeps, a plugin may change files without a preview when its manifest asks and the user has not taken it back, and commands for new items share the category "New" (owner decisions of 2026-12-28 and 2026-12-29, ADR-0061; not all built yet, `docs/progress/editors-plan.md`): 5.3, 8.1, 8.5, 8.6, 8.8, 10.3, 11.4, 11.7, 13.
 50. 2026-12-30: in the desktop app Enter and a double click open a file in the system's program (ADR-0062): 6.1, 11.4, 14.
+51. 2026-12-31: storage is found by fdash and set nowhere (the mounted folders in Docker, the drives elsewhere, also on a server), and each user makes the list of their Locations over it; `[[roots]]`, `FDASH_ROOTS` and `desktop.drives` are gone (owner decisions, ADR-0064, ADR-0044 amendment): 1.2, 5.1, 6.1, 10.1, 10.2, 12, 13, 14.
 
 Still pending: any row added to STATUS "To confirm afterwards" after C-118. See `docs/progress/STATUS.md` and `docs/progress/open-questions.md`.
 
@@ -91,7 +92,7 @@ A file manager for one person or household administering their own server or NAS
 
 ### 1.2 v1 user stories
 
-1. Browse configured root folders (mounted Docker volumes; the desktop app also shows the machine's drives, ADR-0044) in two panels, each panel with tabs.
+1. Browse the storage (the folders mounted into the container, elsewhere the drives of the machine, ADR-0064) in two panels, each panel with tabs, starting from one's own list of Locations.
 2. Work entirely with the keyboard (Total Commander style) or with the mouse.
 3. Select files: single, toggle, range, all, by pattern.
 4. Copy, move, rename, delete and create folders, with progress, cancellation and conflict resolution.
@@ -237,15 +238,15 @@ Additional rules:
 
 ### 5.1 Roots and paths
 
-- **Root**: a named top-level location configured by the administrator, typically a mounted volume. The desktop app adds a root for each drive of the machine by itself (on Linux one for the whole tree) unless `desktop.drives = false`; a server never does (owner decision 2026-12-24, ADR-0044). `{ path: VfsPath, label, volumeName?, capabilities }`, where `path` is the root directory (a configured root or a mount), `volumeName` the name of a drive's volume, shown only as a description in lists of roots, and capabilities are `writable`, `caseSensitive`, `supportsSymlinks`, `supportsPosixPermissions`.
+- **Root**: a named top-level location of the storage, which fdash finds by itself and nothing sets (owner decision 2026-12-31, ADR-0064): in Docker each folder mounted into the container, elsewhere, on a server as in the desktop app, each drive of the machine (on Linux one for the whole tree, ADR-0044). What a user sees first are their Locations: names of their own for roots and links to folders in them, which give no right to anything (10.2). `{ path: VfsPath, label, volumeName?, capabilities }`, where `path` is the root directory (a root of the storage or a mount), `volumeName` the name of a drive's volume, shown only as a description in lists of roots, and capabilities are `writable`, `caseSensitive`, `supportsSymlinks`, `supportsPosixPermissions`.
 - **VfsPath** (structured, owner decision A1, ADR-0004): `{ rootId, mount?, segments[] }`.
-  - `rootId` is always the id of a configured root or a drive, also for a path inside a mounted archive, so access rules per root (ADR-0016) cover archives too.
+  - `rootId` is always the id of a root of the storage, also for a path inside a mounted archive, so access rules per root (ADR-0016) cover archives too.
   - `mount` is present when the location is inside a file opened as a folder: `{ source: VfsPath, providerId }` (see mounted roots below).
   - `segments` are `EntryName`s relative to the root or mount directory.
   - Instances are immutable and created only through factories (`VfsPath.root`, `fromSegments`, `mountRoot`, `parse`, `parseText`); helpers `rootPath`, `rootKey`, `mountDepth`, `pathText`, `mountChain`, `pathLineage` live in the domain.
   - Wire and storage use the structured form (contracts `VfsPathSchema`; a segment on the wire is a string, or `{ bytes: base64 }` for a name that is not valid UTF-8). Mapping happens at the boundaries (`wire/path_dto.rs` in `fdash-core-api`, the core API's mappers; OQ-3 A).
   - **Text form for display and URLs only**, Unix-like with the root id as the first segment (owner decision 2026-12-20): `/media/Movies/Alien (1979)`, the root itself `/media`, inside a mount `/media/a.zip//acme-zip.zip:/dir/file`, nested `/media/a.zip//acme-zip.zip:/b.tar//acme-tar.tar:/x`. The roots overview is `/` where a text is needed (path bar, editing); it is not a path. Root ids cannot contain `/`, `%` or `:` (`^[a-z0-9][a-z0-9_-]{0,31}$`), so the first segment is unambiguous, and a root has no trailing `/`. In names, `%`, `/`, `:`, control characters and escaped bytes are percent-encoded (`encodeSegment`, `decodeSegment`), so the text is unambiguous for every name, including names with a colon or a slash. Only the canonical escape is accepted (an escape that spells valid UTF-8 must be written literally), so each path has exactly one text. HTTP query parameters use the text form (`VfsPathTextSchema`); request and response bodies use the structured form.
-  - `rootKey(path)` identifies the tree a path lives in (the configured root id, or a canonical text for a mount). It is the key of maps (providers, capabilities, mount lifetimes); it is never parsed.
+  - `rootKey(path)` identifies the tree a path lives in (the root id, or a canonical text for a mount). It is the key of maps (providers, capabilities, mount lifetimes); it is never parsed.
 - **EntryName** (A1): one segment. Names whose bytes are valid UTF-8 are Unicode strings, never normalised and compared exactly (case folding only by root capability, `pathKey`). Bytes that are not valid UTF-8 (possible on Linux) are kept reversibly as lone surrogates U+DC80 to U+DCFF ("surrogate escape", `entryNameFromBytes`, `entryNameToBytes`); valid UTF-8 never decodes to a lone surrogate, so every file can be listed, opened, copied and renamed. Validation is generic: empty, `.`, `..`, NUL and other lone surrogates are rejected; `/`, `\` and `:` are allowed in the domain because paths are structured. A provider rejects names its platform cannot store (`/` on POSIX, reserved names on Windows) with `INVALID_NAME`. `displayName` renders escaped bytes as `\xNN` for messages. Property tests (proptest) cover byte round trips, text round trips and canonical escapes.
 - **Mounted root** (temporary mount, owner decision A2): a file opened as a folder by a VFS provider contributed by a plugin, for example an archive. The mount is identified only by its source file and its provider (`<pluginId>.<providerId>`), so the same archive always gives the same path and a tab showing it recreates the mount after a restart. Mounts nest (an archive inside an archive: the source lies in another mount), up to 8 levels (`MAX_MOUNT_DEPTH`). A mounted root is read-only in v1, its label is the source file's name, and its capabilities come from the provider. The path bar builds its breadcrumb from the chain of sources (`media / a.zip / dir`).
 - **Mount lifetime** (application, pure state model keyed by `rootKey`): a mount stays open while a client shows it in a tab, a job reads from it, or a mount nested in it is open (including while a nested mount is being opened); without holders it closes after a grace period. Mounts live in memory only (section 10.4).
@@ -349,7 +350,7 @@ Ports are Rust traits in `rust/crates/application/src/ports/`. The signatures be
 type ByteSource = AsyncIterable<Uint8Array>;
 
 interface VfsProvider {
-  readonly root: VfsPath;                           // root directory served: a configured root or a mount
+  readonly root: VfsPath;                           // root directory served: a root of the storage or a mount
   capabilities(): RootCapabilities;
   list(dir: VfsPath, opts?: { signal?; cursor?; limit? }): Promise<Result<DirectoryListing, DomainError>>; // C5 envelope
   stat(path: VfsPath): Promise<Result<Entry, DomainError>>;
@@ -363,7 +364,7 @@ interface VfsProvider {
   remove(path: VfsPath, opts: { recursive: boolean }): Promise<Result<void, DomainError>>;
 }
 
-interface RootRegistry { list(): Root[]; provider(id: RootId): Result<VfsProvider, DomainError>; sameDevice(a, b); renameAcrossRoots(from, to, opts & Confinement); } // configured roots and, in the desktop app, drives
+interface RootRegistry { list(): Root[]; provider(id: RootId): Result<VfsProvider, DomainError>; sameDevice(a, b); renameAcrossRoots(from, to, opts & Confinement); } // the roots of the storage
 interface PluginVfsProviderFactory { open({ root: VfsPath, spec: MountSpec, source: VfsProvider }): Promise<Result<VfsProvider, DomainError>>; } // provider code runs in the plugin host, reads the source through `source` (ranges); read-only VfsProvider
 interface AccessPolicy { check(identity, action: "read" | "write" | "control" | "manage", resource): Promise<Result<void, DomainError>>; } // A3, ADR-0016; v1: AllowAllAccessPolicy
 interface MessageTransport { send(json); onMessage; onConnect; onDisconnect; openStream(): OutgoingBinaryStream; onStream(listener); close(); } // C1, ADR-0014: JSON messages plus raw binary streams
@@ -391,7 +392,7 @@ interface ProcessLauncher { spawn(spec): ManagedProcess; } // ManagedProcess = M
 interface ItemLocator { osPath(p: VfsPath): string; } // the real path, for the desktop app alone (ADR-0062)
 ```
 
-`RootResolver` (application service, not a port) is the only way use cases and the job coordinator reach a root: configured roots through `RootRegistry`, mounted roots opened on demand through `PluginVfsProviderFactory` (nested mounts open their parents first, holding them while the nested one opens) and kept alive by the mount lifetime model (5.1). Because a path inside a mount names its source and provider, any path resolves without prior registration.
+`RootResolver` (application service, not a port) is the only way use cases and the job coordinator reach a root: roots of the storage through `RootRegistry`, mounted roots opened on demand through `PluginVfsProviderFactory` (nested mounts open their parents first, holding them while the nested one opens) and kept alive by the mount lifetime model (5.1). Because a path inside a mount names its source and provider, any path resolves without prior registration.
 
 `IdempotencyCache` (application) remembers outcomes of mutating requests by client key (B3, ADR-0017).
 
@@ -737,7 +738,7 @@ Every contract schema converts losslessly to JSON Schema (`z.toJSONSchema`, inpu
 | Method and path | Purpose |
 |---|---|
 | `GET /me` | Current user (in v1 always the single built-in user) |
-| `GET /roots` | Configured roots, in the desktop app also the drives that are there, and capabilities |
+| `GET /roots` | The roots of the storage that are there and their capabilities; in the desktop app also the path of the user's home folder |
 | `GET /root?path=` | The root a path is in, also a mounted one (opened on demand, for example for a tab restored after a restart) |
 | `GET /mounts/providers?source=` | VFS providers that can open a file as a folder, best match first |
 | `POST /mounts` | Open a file as a folder `{ source, providerId? }`; returns the mounted root |
@@ -800,7 +801,7 @@ State lives in four places, chosen by how the data behaves. Every store is behin
 
 ### 10.1 Instance configuration: `/config/fdash.toml` (read-only for the app)
 
-Settings that apply to the whole instance and belong to the administrator: roots, job concurrency and limits, retention, plan store limits, upload limits. Edited by hand; the app only reads it at startup (section 13). The file has `version = 1`; a file without `version` is read as version 1, older versions are migrated in memory before validation, and a newer version stops startup with a clear message (D1, ADR-0018). It is TOML (owner decision 2026-12-26); the former `fdash.yaml` is not read or converted, only a log warning names it. It is never edited from the UI, and nothing in it is duplicated in UI-editable settings.
+Settings that apply to the whole instance and belong to the administrator: job concurrency and limits, retention, plan store limits, upload limits. It does not say what fdash works with (ADR-0064), and it is optional. Edited by hand; the app only reads it at startup (section 13). The file has `version = 1`; a file without `version` is read as version 1, older versions are migrated in memory before validation, and a newer version stops startup with a clear message (D1, ADR-0018). It is TOML (owner decision 2026-12-26); the former `fdash.yaml` is not read. It is never edited from the UI, and nothing in it is duplicated in UI-editable settings.
 
 ### 10.2 JSON files in `/config` (small, rarely written)
 
@@ -1066,13 +1067,13 @@ These behaviours are acceptance criteria for M4. All thresholds are constants in
 - **Identity is still a first-class concept** so that several users can be added later without restructuring:
   - Every request is resolved to a `UserIdentity` through the `IdentityProvider` port. v1 ships only `SingleUserIdentityProvider`, which always returns the built-in user `owner`.
   - Every user-owned record carries an `ownerId`: jobs (including drafts), tab sets and per-user preferences. Use cases receive the identity explicitly and filter by it, even though in v1 there is only one value.
-  - Global data (roots, plugins, plugin settings, plugin key-value data in the `global` scope) has no owner; plugin key-value data in the `user` scope belongs to the calling user.
+  - Global data (the storage, plugins, plugin settings, plugin key-value data in the `global` scope) has no owner; plugin key-value data in the `user` scope belongs to the calling user.
   - Every use case asks the `AccessPolicy` port whether the identity may `read`, `write`, `control` or `manage` the resource (root, path, job, plugin, settings, system) before acting (A3, ADR-0016). v1 ships `AllowAllAccessPolicy`; a test runs every use case under a deny-all policy, so per-user rights on roots are a new adapter, not a change to use cases.
   - A later `ProxyHeaderIdentityProvider` (Authelia's `Remote-User` header, accepted only from trusted proxy addresses) and per-user permissions are backlog items.
 - **Deployment guidance (README)**: fdash must not be reachable without the protecting proxy. Do not publish its port to the host or the internet; attach it only to the internal Docker network used by the reverse proxy. The proxy lets pass without a login only what is below `/api/v1/public/`: the files of plugin pages and the routes that a signed, short-lived token of fdash alone opens, because sandboxed pages send no cookies; no route that takes a path is among them. Its content is not public: fdash itself checks the token there.
 - **Bind address**: `server.host` defaults to `127.0.0.1`; the Docker image sets `FDASH_HOST=0.0.0.0`. When bound to a non-loopback address, the server logs a prominent warning that fdash has no authentication and must only be reachable through the protecting proxy.
 - **CSRF**: the browser sends the proxy's session cookie automatically, so mutating requests must carry a custom header (`X-Fdash: 1`) and pass an `Origin` check (against `FDASH_PUBLIC_URL` if set, otherwise against the request's `Host`); WebSocket upgrades check `Origin` the same way.
-- **Path safety**: only configured roots are reachable, in the desktop app also the machine's drives (ADR-0044); every path goes through `VfsPath` (structured, so a name with `/` or `:` can never be read as a separator); the local VFS adapter resolves the real path and verifies that it stays inside the root on every call; the worker re-checks before each step.
+- **Path safety**: only the storage is reachable, so what is not mounted into the container cannot be reached (elsewhere the rights of the process are the limit, ADR-0064); every path goes through `VfsPath` (structured, so a name with `/` or `:` can never be read as a separator); the local VFS adapter resolves the real path and verifies that it stays inside the root on every call; the worker re-checks before each step.
 - **Read-only roots** are enforced in the domain (plan validation) and in the adapter.
 - **Uploads**: configurable size limit; written to a temporary name and renamed on completion.
 - **Serving user files**: HTML, SVG and other active content is served as an attachment or with a sandboxing Content-Security-Policy, never as active content in the app origin.
@@ -1097,16 +1098,6 @@ host = "127.0.0.1"           # the Docker image sets 0.0.0.0
 port = 8080
 # publicUrl is not set       # used for the Origin check; falls back to the Host header
 logLevel = "info"
-
-[[roots]]                    # required, at least one
-id = "media"
-path = "/data/media"
-writable = true
-
-[[roots]]
-id = "backup"
-path = "/data/backup"
-writable = false
 
 [jobs]
 maxConcurrent = 4
@@ -1143,8 +1134,9 @@ The rendition cache (ADR-0034) adds a key for its size limit (default 1 GiB); it
 | `FDASH_PORT` | `server.port` |
 | `FDASH_PUBLIC_URL` | `server.publicUrl` |
 | `FDASH_LOG_LEVEL` | `server.logLevel` |
-| `FDASH_ROOTS` | `roots` (compact form `media=/data/media:rw,backup=/data/backup:ro`) |
 | `PUID` / `PGID` | User and group the server runs as (container entrypoint, default `1000`) |
+
+What fdash works with is in neither (ADR-0064): whoever starts the core says where the storage comes from, and the image says the mounted folders.
 
 - **Docker image**: multi-stage build (install, build, runtime) on `node:<LTS>-slim`, which stays the base, because Node runs the plugin hosts; the core is compiled in a stage of the build on the same Debian; an entrypoint drops privileges to PUID/PGID (for example with `setpriv`); one exposed port; `HEALTHCHECK` on `/api/v1/health`; volumes `/config` and `/data`.
 - Provide an example `docker-compose.yml` in the README with `restart: unless-stopped`. The README explains that installing, upgrading or removing a plugin restarts the server process (exit code 75) and relies on this restart policy; without a restart policy the server stays stopped after such a restart.
@@ -1162,7 +1154,7 @@ Owner decisions of 2026-12-21: an Electron spike on Electron 46 (Node 26), its r
 
 The desktop application uses the same executable, the plugin system, `contracts`, `web-core`, `ui-kit` and most of `apps/web`.
 
-The desktop app shows the machine's drives without configuration (owner decision 2026-12-24, ADR-0044): on Windows a root for every drive letter, on Linux one for the whole tree. `desktop.drives = false` in `fdash.toml` turns it off. A path on a drive that is not there answers `IO_ERROR` with the reason `rootMissing`.
+The desktop app's storage is the drives of the machine, as that of a server without Docker (owner decisions 2026-12-24 and 2026-12-31, ADR-0044, ADR-0064): on Windows a root for every drive letter, on Linux one for the whole tree. The core tells the app where the user's home folder is, which is a Location "Home". A path on a drive that is not there answers `IO_ERROR` with the reason `rootMissing`.
 
 Constraints that must hold from M0:
 
@@ -1267,7 +1259,7 @@ Also in M0 (owner additions of 2026-12-19): structured `VfsPath` with escaped te
 Accept when: `pnpm check` is green; the violation fixture makes CI fail; `docker build` succeeds; `GET /api/v1/health` returns OK.
 
 **M1: Domain and read path**
-`VfsPath`, `Entry`, roots from configuration, `LocalVfsProvider` (list, stat, read), read use cases, HTTP endpoints, `IdentityProvider` port with `SingleUserIdentityProvider`, CSRF and `Origin` checks, security tests.
+`VfsPath`, `Entry`, roots from configuration (until ADR-0064), `LocalVfsProvider` (list, stat, read), read use cases, HTTP endpoints, `IdentityProvider` port with `SingleUserIdentityProvider`, CSRF and `Origin` checks, security tests.
 Also: listings use the envelope `{ entries, complete, cursor? }`; names with invalid UTF-8 bytes, colons and percent signs list, stat and download correctly; read use cases check `AccessPolicy`.
 Accept when: listing a generated 10,000-entry directory takes under 500 ms in the integration test; all traversal tests pass; mutating requests without the CSRF header or with a foreign `Origin` are rejected.
 
@@ -1316,8 +1308,8 @@ Accept when: `docker compose up` on a clean machine works end to end following o
 | Root | Configured top-level location, usually a mounted volume, or a mounted root |
 | Mounted root (mount) | A file opened as a read-only folder by a plugin VFS provider; a path inside it carries `mount { source, providerId }`, text form `<source>//<providerId>:/...` (`/media/a.zip//acme-zip.zip:/dir`) |
 | VFS provider (plugin) | Plugin code that presents a file (an archive) as a directory tree |
-| VfsPath | `{ rootId, mount?, segments[] }`: configured root, optional mount and name segments; the only path type in the core; text form `/rootId/a/b` for display and URLs only |
-| RootKey | Identity of the tree a path lives in (configured root id or canonical mount text); a map key, never parsed |
+| VfsPath | `{ rootId, mount?, segments[] }`: root of the storage, optional mount and name segments; the only path type in the core; text form `/rootId/a/b` for display and URLs only |
+| RootKey | Identity of the tree a path lives in (root id or canonical mount text); a map key, never parsed |
 | MessageTransport | The port for every process link: JSON messages plus raw binary streams |
 | Plugin sandbox | Process started by a job worker to run plugin provider or operation code with read access to its plugin directory only |
 | Entry | A file, directory, symlink or other item in a listing |

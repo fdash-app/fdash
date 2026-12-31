@@ -39,13 +39,17 @@ impl Drop for Core {
 }
 
 impl Core {
-    fn spawn(env: &[(&str, &str)]) -> Self {
-        Self::spawn_with(env!("CARGO_BIN_EXE_fdash-server"), &["desktop"], env)
+    /// The storage is what `storage` lists, unless `env` says another one.
+    fn spawn(storage: &str, env: &[(&str, &str)]) -> Self {
+        let program = env!("CARGO_BIN_EXE_fdash-server");
+        Self::spawn_with(program, &["desktop"], storage, env)
     }
 
-    fn spawn_with(program: &str, args: &[&str], env: &[(&str, &str)]) -> Self {
+    fn spawn_with(program: &str, args: &[&str], storage: &str, env: &[(&str, &str)]) -> Self {
         let launcher = ChildProcessLauncher::new("node".into(), std::env::vars_os().collect());
-        let env = env.iter().copied().chain([("FDASH_LOG_LEVEL", "error")]);
+        // Never without a storage: the core would show the drives of this machine.
+        let fixed = [("FDASH_STORAGE", storage), ("FDASH_LOG_LEVEL", "error")];
+        let env = fixed.into_iter().chain(env.iter().copied());
         let started = launcher.spawn(&ProcessSpec {
             program: Program::Executable(program.to_owned()),
             args: args.iter().map(|&arg| arg.to_owned()).collect(),
@@ -158,15 +162,16 @@ const VIEWER: &str = r#"{
     ] }
 }"#;
 
-/// The root `media` in `folder/media`, the configuration that names it, and a built web app.
+/// `FDASH_STORAGE` with the folder that [`prepare`] makes, as the root `media`.
+fn media(folder: &Path) -> String {
+    format!("media={}", folder.join("media").display())
+}
+
+/// The folder `folder/media` and a built web app.
 fn prepare(folder: &Path) {
     let media = folder.join("media");
     fs::create_dir_all(&media).expect("a folder");
     fs::write(media.join("a.txt"), "hello").expect("a file");
-    let root = Json::from(media.display().to_string()).to_text();
-    fs::create_dir_all(folder.join("state")).expect("a folder");
-    let config = format!("[[roots]]\nid = \"media\"\npath = {root}\n");
-    fs::write(folder.join("state").join("fdash.toml"), config).expect("a file");
     let web = folder.join("app").join("apps/web/dist");
     fs::create_dir_all(web.join("assets")).expect("a folder");
     fs::write(web.join("index.html"), "<p>page</p>").expect("a file");
@@ -180,7 +185,7 @@ fn prepare(folder: &Path) {
 /// A core that is ready in a prepared folder.
 async fn started_in(folder: &Path) -> Core {
     prepare(folder);
-    let mut core = Core::spawn(&[]);
+    let mut core = Core::spawn(&media(folder), &[]);
     core.send_start(folder);
     Core::assert_ready(core.message().await);
     core
@@ -227,35 +232,22 @@ async fn serves_the_json_routes_of_a_window_and_no_others() {
     }
 }
 
-/// The drives are those of this machine, which are only asked for their names.
+/// The desktop app knows the home folder of its user, which is told as a path in the storage.
 #[tokio::test]
-async fn shows_the_drives_unless_the_configuration_switches_them_off() {
+async fn tells_the_home_folder_as_a_path_in_the_storage() {
     let folder = tempfile::tempdir().expect("a folder");
     prepare(folder.path());
-    let file = folder.path().join("state").join("fdash.toml");
-    let config = fs::read_to_string(&file).expect("a configuration");
-    let without = format!("{config}[desktop]\ndrives = false\n");
-    let drive = if cfg!(windows) {
-        let path = folder.path().display().to_string();
-        path.get(..1).expect("a letter").to_ascii_lowercase()
-    } else {
-        "filesystem".to_owned()
-    };
-    for (config, is_shown) in [(config, true), (without, false)] {
-        fs::write(&file, config).expect("a file");
-        let mut core = Core::spawn(&[]);
-        core.send_start(folder.path());
-        Core::assert_ready(core.message().await);
-        core.send(r#"{"type":"window.open","windowId":"1"}"#);
-        core.say(
-            "1",
-            r#"{"type":"call","id":1,"route":"listRoots","request":{}}"#,
-        );
-        let roots = core.window_text("1").await;
-        assert!(roots.contains(r#""rootId":"media""#), "{roots}");
-        let root = format!(r#""rootId":"{drive}""#);
-        assert_eq!(roots.contains(&root), is_shown, "{roots}");
-    }
+    let mut core = Core::spawn(&format!("all={}", folder.path().display()), &[]);
+    core.send_start(folder.path());
+    Core::assert_ready(core.message().await);
+    core.send(r#"{"type":"window.open","windowId":"1"}"#);
+    core.say(
+        "1",
+        r#"{"type":"call","id":1,"route":"listRoots","request":{}}"#,
+    );
+    let roots = core.window_text("1").await;
+    let home = r#""home":{"rootId":"all","segments":["home"]}"#;
+    assert!(roots.contains(home), "{roots}");
 }
 
 /// Both are longer than a message may be.
@@ -372,20 +364,14 @@ async fn serves_the_web_app_over_the_scheme() {
 }
 
 #[tokio::test]
-async fn writes_a_first_configuration_is_ready_and_ends_when_asked() {
+async fn makes_the_folder_of_its_state_is_ready_and_ends_when_asked() {
     let folder = tempfile::tempdir().expect("a folder");
-    // That of an older version is left as it is.
-    let old = folder.path().join("state").join("fdash.yaml");
-    fs::create_dir(folder.path().join("state")).expect("a folder");
-    fs::write(&old, "roots: []\n").expect("a file");
-    let mut core = Core::spawn(&[]);
+    let mut core = Core::spawn(&media(folder.path()), &[]);
     core.send_start(folder.path());
     Core::assert_ready(core.message().await);
     let state = folder.path().join("state");
-    let config = fs::read_to_string(state.join("fdash.toml")).expect("a configuration");
-    assert!(config.contains("id = \"home\""), "{config}");
-    assert!(state.join("fdash.db").exists(), "the state is beside it");
-    assert_eq!(fs::read_to_string(&old).expect("the file"), "roots: []\n");
+    assert!(state.join("fdash.db").exists(), "the state is in it");
+    assert!(!state.join("fdash.toml").exists(), "no file is needed");
     core.send(r#"{"type":"shutdown"}"#);
     assert_eq!(core.exit_code().await, ExitStatus::Code(0));
 }
@@ -393,10 +379,10 @@ async fn writes_a_first_configuration_is_ready_and_ends_when_asked() {
 #[tokio::test]
 async fn ends_when_the_app_is_gone() {
     let folder = tempfile::tempdir().expect("a folder");
-    let mut early = Core::spawn(&[]);
+    let mut early = Core::spawn(&media(folder.path()), &[]);
     early.0.process.close();
     assert_eq!(early.exit_code().await, ExitStatus::Code(0));
-    let mut core = Core::spawn(&[]);
+    let mut core = Core::spawn(&media(folder.path()), &[]);
     core.send_start(folder.path());
     Core::assert_ready(core.message().await);
     core.0.process.close();
@@ -409,7 +395,7 @@ async fn says_why_it_cannot_start() {
     fs::create_dir(folder.path().join("state")).expect("a folder");
     let config = folder.path().join("state").join("fdash.toml");
     fs::write(&config, "[server]\nport = 'many'\n").expect("a file");
-    let mut core = Core::spawn(&[]);
+    let mut core = Core::spawn(&media(folder.path()), &[]);
     core.send_start(folder.path());
     let DesktopLinkCoreMessage::Failed(failed) = core.message().await else {
         panic!("it must not start");
@@ -427,13 +413,10 @@ async fn opens_no_port() {
     let folder = tempfile::tempdir().expect("a folder");
     let taken = TcpListener::bind("127.0.0.1:0").expect("a port");
     let port = taken.local_addr().expect("its address").port();
-    let root = Json::from(folder.path().display().to_string()).to_text();
-    let config = format!(
-        "[server]\nhost = '127.0.0.1'\nport = {port}\n[[roots]]\nid = 'media'\npath = {root}\n"
-    );
+    let config = format!("[server]\nhost = '127.0.0.1'\nport = {port}\n");
     fs::create_dir(folder.path().join("state")).expect("a folder");
     fs::write(folder.path().join("state").join("fdash.toml"), config).expect("a file");
-    let mut core = Core::spawn(&[]);
+    let mut core = Core::spawn(&media(folder.path()), &[]);
     core.send_start(folder.path());
     Core::assert_ready(core.message().await);
 }
@@ -448,7 +431,12 @@ async fn keeps_nothing_open_that_the_app_left_open() {
     let left = left.display().to_string();
     let script = r#"exec 9<"$1"; exec "$0" desktop"#;
     let executable = env!("CARGO_BIN_EXE_fdash-server");
-    let mut core = Core::spawn_with("/bin/sh", &["-c", script, executable, &left], &[]);
+    let mut core = Core::spawn_with(
+        "/bin/sh",
+        &["-c", script, executable, &left],
+        &media(folder.path()),
+        &[],
+    );
     core.send_start(folder.path());
     Core::assert_ready(core.message().await);
     let pid = core.0.process.pid();
@@ -463,9 +451,9 @@ async fn keeps_nothing_open_that_the_app_left_open() {
 
 /// The variables of a server must not reach a desktop app that runs beside it.
 #[tokio::test]
-async fn reads_no_roots_from_the_environment() {
+async fn reads_no_settings_of_a_server_from_the_environment() {
     let folder = tempfile::tempdir().expect("a folder");
-    let mut core = Core::spawn(&[("FDASH_ROOTS", "not a list of roots")]);
+    let mut core = Core::spawn(&media(folder.path()), &[("FDASH_PORT", "not a port")]);
     core.send_start(folder.path());
     Core::assert_ready(core.message().await);
 }
@@ -480,6 +468,7 @@ fn run_app(fixture: &str) -> String {
         .arg(format!("tests/fixtures/{fixture}"))
         .arg(env!("CARGO_BIN_EXE_fdash-server"))
         .arg(folder.path())
+        .env("FDASH_STORAGE", media(folder.path()))
         .output()
         .expect("node runs");
     let errors = String::from_utf8_lossy(&output.stderr);
@@ -519,6 +508,7 @@ fn the_app_runs_it_as_its_core() {
 #[test]
 fn needs_the_app() {
     let mut command = Command::new(env!("CARGO_BIN_EXE_fdash-server"));
+    command.env("FDASH_STORAGE", "");
     let output = command.arg("desktop").output().expect("it starts");
     let errors = String::from_utf8_lossy(&output.stderr);
     assert_eq!(output.status.code(), Some(64), "{errors}");
@@ -530,11 +520,7 @@ fn needs_the_app() {
 async fn tells_which_items_paths_of_the_system_are() {
     let folder = tempfile::tempdir().expect("a folder");
     prepare(folder.path());
-    // Without the drives of the machine, on Windows too, so that a path can be in no root.
-    let config = folder.path().join("state").join("fdash.toml");
-    let roots = fs::read_to_string(&config).expect("the config");
-    fs::write(&config, format!("{roots}[desktop]\ndrives = false\n")).expect("a file");
-    let mut core = Core::spawn(&[]);
+    let mut core = Core::spawn(&media(folder.path()), &[]);
     core.send_start(folder.path());
     Core::assert_ready(core.message().await);
     let text = |path: &str| Json::from(folder.path().join(path).display().to_string()).to_text();

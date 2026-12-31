@@ -12,7 +12,6 @@ use fdash_application::ports::{
     Clock, DrivePlace, Drives, ListOptions, RenameOptions, RootRegistry, Volume,
 };
 use fdash_application::testing::test_path;
-use fdash_contracts::RootConfig;
 use fdash_domain::{DomainError, DomainErrorCode as Code, RootId};
 
 use crate::folder::{TestFolder, code};
@@ -38,19 +37,16 @@ fn place(letter: &str, os_path: PathBuf) -> DrivePlace {
     }
 }
 
-fn config(id: &str, path: &Path) -> RootConfig {
-    RootConfig {
-        id: id.to_owned(),
-        path: path.to_str().unwrap().into(),
-        writable: true,
-        label: None,
-        windows_names: None,
-    }
+fn open(drives: impl Drives + 'static) -> LocalRootRegistry {
+    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+    LocalRootRegistry::open_with(&[], Some(Arc::new(drives)), &clock).unwrap()
 }
 
-fn open(roots: &[RootConfig], drives: impl Drives + 'static) -> LocalRootRegistry {
+/// `drives` beside the folder `root` of the test, as the root `home`.
+fn open_with_home(folder: &TestFolder, drives: SystemDrives) -> LocalRootRegistry {
+    let home = folder.config("home", "root", true);
     let clock: Arc<dyn Clock> = Arc::new(SystemClock);
-    LocalRootRegistry::open_with(roots, Some(Arc::new(drives)), &clock).unwrap()
+    LocalRootRegistry::open_with(&[home], Some(Arc::new(drives)), &clock).unwrap()
 }
 
 /// The drives `c` and `e` at the folders of these names, which are there as long as the folders are.
@@ -92,16 +88,13 @@ async fn names(roots: &LocalRootRegistry, path: &str) -> Result<Vec<String>, Dom
 }
 
 #[tokio::test]
-async fn shows_the_drives_after_the_configured_roots_and_writes_nothing_to_them() {
+async fn shows_the_drives_and_writes_nothing_to_them() {
     let folder = TestFolder::new();
     folder.file("c/name", "Windows");
     folder.file("e/name", "Stick");
     let before = fs::metadata(folder.path("c")).unwrap().modified().unwrap();
-    let roots = open(&[config("home", &folder.path("root"))], folders(&folder));
-    assert_eq!(
-        labels(&roots).await,
-        ["/home home", "/c C: (Windows)", "/e E: (Stick)"]
-    );
+    let roots = open(folders(&folder));
+    assert_eq!(labels(&roots).await, ["/c C: (Windows)", "/e E: (Stick)"]);
     let after = fs::metadata(folder.path("c")).unwrap().modified().unwrap();
     assert_eq!(before, after);
     assert!(roots.root(&id("c")).unwrap().capabilities.writable);
@@ -111,8 +104,8 @@ async fn shows_the_drives_after_the_configured_roots_and_writes_nothing_to_them(
 async fn a_drive_comes_and_goes_and_its_paths_work_again() {
     let folder = TestFolder::new();
     folder.file("c/name", "Windows");
-    let roots = open(&[config("home", &folder.path("root"))], folders(&folder));
-    assert_eq!(labels(&roots).await, ["/home home", "/c C: (Windows)"]);
+    let roots = open(folders(&folder));
+    assert_eq!(labels(&roots).await, ["/c C: (Windows)"]);
 
     // A tab restored on a drive that is not there.
     let missing = names(&roots, "/e/films").await.unwrap_err();
@@ -125,28 +118,12 @@ async fn a_drive_comes_and_goes_and_its_paths_work_again() {
     folder.file("e/films/a.mkv", "a");
     // Also before anybody listed the roots again.
     assert_eq!(names(&roots, "/e/films").await.unwrap(), ["a.mkv"]);
-    assert_eq!(labels(&roots).await[2], "/e E: (Stick)");
+    assert_eq!(labels(&roots).await[1], "/e E: (Stick)");
 
     fs::remove_dir_all(folder.path("e")).unwrap();
-    assert_eq!(labels(&roots).await, ["/home home", "/c C: (Windows)"]);
+    assert_eq!(labels(&roots).await, ["/c C: (Windows)"]);
     assert_eq!(roots.root(&id("e")).unwrap().path, test_path("/e"));
     assert!(roots.describe_for_worker(&id("e")).is_some());
-}
-
-#[tokio::test]
-async fn a_configured_root_stands_for_the_drive_with_its_id_or_its_path() {
-    let folder = TestFolder::new();
-    folder.file("c/name", "Windows");
-    folder.file("e/name", "Stick");
-    let mut system = config("system", &folder.path("c"));
-    system.writable = false;
-    let roots = open(
-        &[system, config("e", &folder.path("root"))],
-        folders(&folder),
-    );
-    assert_eq!(labels(&roots).await, ["/system system", "/e e"]);
-    assert_eq!(names(&roots, "/e").await.unwrap(), ["docs"]);
-    assert_eq!(code(names(&roots, "/c").await), Some(Code::NotFound));
 }
 
 #[tokio::test]
@@ -166,7 +143,7 @@ async fn leaves_out_an_empty_drive_and_waits_for_none_that_hangs() {
         _ => Ok(Some(volume("Windows"))),
     };
     let drives = SystemDrives::with(places.to_vec(), move || there.clone(), ask);
-    let roots = open(&[], drives);
+    let roots = open(drives);
     assert_eq!(labels(&roots).await, ["/c C: (Windows)", "/z Z:"]);
     assert_eq!(labels(&roots).await, ["/c C: (Windows)", "/z Z:"]);
     // Asked once: a drive that hangs takes one thread, however often the roots are listed.
@@ -192,7 +169,7 @@ async fn tells_what_a_drive_cannot_do() {
         }))
     };
     let places = vec![place("c", folder.path("c"))];
-    let roots = open(&[], SystemDrives::with(places, move || there.clone(), disc));
+    let roots = open(SystemDrives::with(places, move || there.clone(), disc));
     let listed = roots.list().await;
     let capabilities = &listed[0].capabilities;
     assert!(!capabilities.writable && !capabilities.supports_symlinks);
@@ -216,11 +193,8 @@ async fn a_whole_drive_is_a_root_with_the_paths_of_its_folders() {
     let there = vec![id("d")];
     let places = vec![place("d", drive)];
     let ask = |_: &Path| Ok(Some(Volume::default()));
-    let home = config("home", &folder.path("root"));
-    let roots = open(
-        &[home],
-        SystemDrives::with(places, move || there.clone(), ask),
-    );
+    let drives = SystemDrives::with(places, move || there.clone(), ask);
+    let roots = open_with_home(&folder, drives);
 
     assert_eq!(names(&roots, &on_drive).await.unwrap(), ["docs"]);
     let (a, b) = (
@@ -252,7 +226,7 @@ async fn a_whole_drive_is_a_root_with_the_paths_of_its_folders() {
 async fn a_move_into_a_folder_that_is_not_there_yet_is_a_rename() {
     let folder = TestFolder::new();
     folder.folder("c");
-    let roots = open(&[config("home", &folder.path("root"))], folders(&folder));
+    let roots = open_with_home(&folder, folders(&folder));
     let file = test_path("/home/docs/a.txt");
     assert!(
         roots
@@ -270,7 +244,7 @@ async fn waits_once_for_a_drive_that_answers_late_and_then_shows_its_last_answer
     let ask = move |_: &Path| Ok(answers.lock().unwrap().recv().ok());
     let there = vec![id("z")];
     let places = vec![place("z", folder.path("z"))];
-    let roots = open(&[], SystemDrives::with(places, move || there.clone(), ask));
+    let roots = open(SystemDrives::with(places, move || there.clone(), ask));
     assert_eq!(labels(&roots).await, ["/z Z:"]);
     answer.send(volume("Share")).unwrap();
     while labels(&roots).await != ["/z Z: (Share)"] {}
@@ -295,7 +269,7 @@ async fn tells_the_number_of_the_disk_that_is_in_a_drive_now() {
         }))
     };
     let drives = SystemDrives::with(places.to_vec(), move || there.clone(), ask);
-    let roots = open(&[config("home", &folder.path("root"))], drives);
+    let roots = open(drives);
     assert_eq!(roots.disk(&id("c")).await, Some(1));
     // Not what the last listing found.
     folder.file("c/number", "2");
@@ -380,33 +354,4 @@ async fn a_worker_finds_the_number_that_the_server_remembered() {
     assert!(remembered.is_some());
     let vfs = folder.root_for_disk(remembered);
     assert_eq!(names_of(&list(&vfs, "/media")), ["docs"]);
-}
-
-/// Opens nothing on the drives: only the names of the roots are looked at.
-#[cfg(windows)]
-#[tokio::test]
-async fn a_configured_root_stands_for_a_drive_however_it_writes_it() {
-    for written in ["Q:/", r"q:\", r"\\?\Q:\"] {
-        let places = vec![place("q", PathBuf::from(r"Q:\"))];
-        let ask = |_: &Path| {
-            Ok(Some(Volume {
-                disk: Some(7),
-                ..Volume::default()
-            }))
-        };
-        let drives = SystemDrives::with(places, || vec![id("q")], ask);
-        let mut disc = config("disc", Path::new(written));
-        disc.writable = false;
-        let roots = open(&[disc], drives);
-        assert_eq!(labels(&roots).await, ["/disc disc"], "{written}");
-        assert_eq!(roots.disk(&id("disc")).await, Some(7), "{written}");
-    }
-    let places = vec![place("q", PathBuf::from(r"Q:\"))];
-    let ask = |_: &Path| Ok(Some(Volume::default()));
-    let drives = SystemDrives::with(places, || vec![id("q")], ask);
-    let folder = config("media", Path::new(r"\\?\Q:\Media"));
-    assert_eq!(
-        labels(&open(&[folder], drives)).await,
-        ["/media media", "/q Q:"]
-    );
 }

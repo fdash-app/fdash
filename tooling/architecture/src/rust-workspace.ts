@@ -64,6 +64,7 @@ export const RUST_CRATES: readonly CrateRule[] = [
       "sha2",
       "tokio",
       "toml",
+      "unicode-normalization",
       "ureq",
       "uuid",
       "wasmparser",

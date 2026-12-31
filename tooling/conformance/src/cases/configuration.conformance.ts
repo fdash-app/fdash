@@ -1,33 +1,51 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { useTestedCore } from "../harness/core.ts";
 
+interface Roots {
+  readonly roots: readonly {
+    readonly path: { readonly rootId: string };
+    readonly label: string;
+    readonly capabilities: { readonly writable: boolean; readonly nameRules?: { readonly charset: string } };
+  }[];
+  readonly home?: unknown;
+}
+
+const rootsOf = async (response: Promise<Response>) => (await (await response).json()) as Roots;
+
+describe("the storage that the core is given", () => {
+  const core = useTestedCore({
+    roots: [{ id: "media" }, { id: "archive", readOnly: true }, { id: "share", windowsNames: true }],
+  });
+
+  it("is its list, in its order, with what each folder takes", async () => {
+    const { roots, home } = await rootsOf(core().request("/roots"));
+    expect(roots.map((root) => [root.path.rootId, root.label, root.capabilities.writable])).toEqual([
+      ["media", "media", true],
+      ["archive", "archive", false],
+      ["share", "share", true],
+    ]);
+    expect(roots[2]?.capabilities.nameRules?.charset).toBe("windows");
+    // A server has no home folder of a user.
+    expect(home).toBeUndefined();
+  });
+});
+
+describe("a core without any storage", () => {
+  const core = useTestedCore({ roots: [] });
+
+  it("starts, and has no root", async () => {
+    expect((await rootsOf(core().request("/roots"))).roots).toEqual([]);
+  });
+});
+
 describe("the configuration file", () => {
   const core = useTestedCore();
 
-  it("is fdash.toml: an fdash.yaml without it is only named in a warning, and stays as it is", async () => {
-    const old = join(core().config, "fdash.yaml");
-    const content = "uploads:\n  maxFileMegabytes: many\n";
-    const warnings = () =>
-      core()
-        .log()
-        .split("\n")
-        .filter((line) => line.includes("fdash.yaml"))
-        .map((line) => JSON.parse(line) as { level: unknown; msg: string });
-    expect(warnings()).toEqual([]);
-
-    await writeFile(old, content);
+  it("says nothing of what fdash works with: roots in it stop the start", async () => {
+    await writeFile(join(core().config, "fdash.toml"), '[[roots]]\nid = "media"\npath = "/data/media"\n');
     await core().kill();
-    await core().startAgain();
-    // An invalid value in it stops nothing, so nobody reads it.
-    await expect.poll(warnings).toHaveLength(1);
-    expect(warnings()[0]?.msg).toMatch(/fdash\.yaml is not read any more.*fdash\.toml/);
-    expect(await readFile(old, "utf8")).toBe(content);
-
-    await writeFile(join(core().config, "fdash.toml"), "[uploads]\nmaxFileMegabytes = 1\n");
-    await core().kill();
-    await core().startAgain();
-    expect(warnings()).toHaveLength(1);
+    await expect(core().startAgain()).rejects.toThrow(/Invalid configuration[\s\S]*roots/);
   });
 });

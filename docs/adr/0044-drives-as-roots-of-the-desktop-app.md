@@ -75,6 +75,17 @@ list of drives nobody could tell it from the name.
   also finds the volume name.
 - Plugins see root ids, never labels, so nothing changes for them.
 
+## Amendment 2026-12-31: drives also for a server
+
+Owner decision, ADR-0064. There are no configured roots any more, so what was said above of them and of a server no
+longer holds.
+
+- A server that runs without the image has the drives as its storage, the same as the desktop app. In the image the
+  storage is the mounted folders.
+- `desktop.drives` is gone, and no configured root stands for a drive.
+- The desktop app writes no first `fdash.toml` and has no root `home`. The core tells the app where the home folder is
+  within the drives (`GET /roots`, `home`), and the app offers it as the Location "Home".
+
 ## Alternatives considered
 
 - **Writing the drives into the first `fdash.yaml`.** It would not help an existing file, nor a drive plugged in later.

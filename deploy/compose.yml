@@ -54,18 +54,18 @@ services:
     init: true
     environment:
       FDASH_PUBLIC_URL: https://files.example.com
-      # Compact root list: id=path:rw or id=path:ro. Or configure roots in /config/fdash.toml.
-      FDASH_ROOTS: media=/data/media:rw,backup=/data/backup:ro
       # The user and group fdash runs as and writes files as; match the owner of your data folders.
       PUID: "1000"
       PGID: "1000"
     volumes:
       # Configuration, settings, the job database and installed plugins. Back this up.
       - ./fdash-config:/config
+      # Your folders: fdash shows every folder mounted into the container, by its last name. Add `:ro` to one
+      # that fdash must not change.
       - /srv/media:/data/media
       - /srv/backup:/data/backup:ro
     # Optional hardening, tested with the image: a read-only root filesystem with a tmpfs for /tmp
-    # (fdash writes only to /config and the data roots), and no privilege escalation.
+    # (fdash writes only to /config and your folders), and no privilege escalation.
     read_only: true
     tmpfs:
       - /tmp

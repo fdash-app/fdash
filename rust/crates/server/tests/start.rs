@@ -12,6 +12,7 @@ use std::process::{Command, Output};
 
 fn fdash_server(arguments: &[&str]) -> Output {
     let mut command = Command::new(env!("CARGO_BIN_EXE_fdash-server"));
+    command.env("FDASH_STORAGE", "");
     command.args(arguments).output().expect("it starts")
 }
 
@@ -38,12 +39,14 @@ fn unknown_arguments_are_refused() {
     assert_ends(&["--port", "80"], 64, "Unknown arguments: --port 80");
 }
 
-/// A server that must not start, with its state in `folder`.
+/// A server that must not start, with its state in `folder` and `storage` as `FDASH_STORAGE`.
 #[track_caller]
-fn assert_does_not_start(folder: &Path, reason: &str) {
+fn assert_does_not_start(folder: &Path, storage: &str, reason: &str) {
     let mut command = Command::new(env!("CARGO_BIN_EXE_fdash-server"));
     command.env("FDASH_CONFIG", folder.join("fdash.toml"));
     command.env("FDASH_APP_DIR", folder);
+    // Never without it: the server would show the drives of this machine.
+    command.env("FDASH_STORAGE", storage);
     let output = command.output().expect("it starts");
     let errors = String::from_utf8_lossy(&output.stderr);
     assert_eq!(output.status.code(), Some(1), "{errors}");
@@ -58,29 +61,35 @@ fn a_mistake_in_the_configuration_stops_the_start() {
         "[server]\nport = 'many'\n",
     )
     .expect("a file");
-    assert_does_not_start(folder.path(), "server.port");
+    assert_does_not_start(folder.path(), "", "server.port");
 }
 
-/// Without roots it stops, and says where those of an older version are.
+/// What fdash works with is set nowhere: `[[roots]]` is a key like any unknown one.
 #[test]
-fn an_old_configuration_is_named_when_there_are_no_roots() {
+fn roots_in_the_configuration_stop_the_start() {
     let folder = tempfile::tempdir().expect("a folder");
-    fs::write(folder.path().join("fdash.yaml"), "roots: []\n").expect("a file");
-    assert_does_not_start(folder.path(), "fdash.yaml is not read any more");
+    fs::write(
+        folder.path().join("fdash.toml"),
+        "[[roots]]\nid = 'media'\npath = '/data/media'\n",
+    )
+    .expect("a file");
+    assert_does_not_start(folder.path(), "", "roots");
+}
+
+#[test]
+fn a_storage_list_that_is_none_stops_the_start() {
+    let folder = tempfile::tempdir().expect("a folder");
+    assert_does_not_start(folder.path(), "media", "FDASH_STORAGE entry 'media'");
 }
 
 /// It is never silently replaced (brief 10.2).
 #[test]
 fn a_broken_state_file_stops_the_start() {
     let folder = tempfile::tempdir().expect("a folder");
-    let media = folder.path().join("media").display().to_string();
-    fs::create_dir(&media).expect("a folder");
-    let roots = format!("[[roots]]\nid = 'media'\npath = '{media}'\n");
-    fs::write(folder.path().join("fdash.toml"), roots).expect("a file");
     let user = folder.path().join("users").join("owner");
     fs::create_dir_all(&user).expect("a folder");
     fs::write(user.join("settings.json"), "{ broken").expect("a file");
-    assert_does_not_start(folder.path(), "settings.json");
+    assert_does_not_start(folder.path(), "", "settings.json");
     let kept = fs::read_to_string(user.join("settings.json")).expect("the file");
     assert_eq!(kept, "{ broken");
 }

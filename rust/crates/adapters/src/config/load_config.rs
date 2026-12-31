@@ -7,11 +7,10 @@ use std::path::Path;
 use fdash_application::{
     ChangesConfig, InstanceConfig, JobsConfig, PlansConfig, PluginsConfig, UploadsConfig,
 };
-use fdash_contracts::{CONFIG_VERSION, Contract, FdashConfig, RootConfig, Wire, parse_with};
+use fdash_contracts::{CONFIG_VERSION, Contract, FdashConfig, parse_with};
 use fdash_json::{Json, JsonObject, from_integer, to_integer};
 
-use super::parse_compact_roots;
-use super::toml_text::{SINGLE_QUOTES, parse_toml};
+use super::toml_text::parse_toml;
 use crate::system::error_code;
 
 /// Why configuration could not be loaded. The text is meant for the operator, verbatim.
@@ -26,7 +25,7 @@ impl fmt::Display for ConfigError {
 
 impl Error for ConfigError {}
 
-/// Whose path rules decide whether a root's path is absolute (tests use another OS's).
+/// Whose path rules decide whether a path of the storage is absolute (tests use another OS's).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PathRules {
     Posix,
@@ -42,7 +41,7 @@ impl PathRules {
     };
 
     /// As `path.posix.isAbsolute` and `path.win32.isAbsolute` decide it.
-    fn is_absolute(self, path: &str) -> bool {
+    pub(super) fn is_absolute(self, path: &str) -> bool {
         let is_separator = |byte: &u8| match self {
             Self::Posix => *byte == b'/',
             Self::Windows => matches!(byte, b'/' | b'\\'),
@@ -58,11 +57,10 @@ impl PathRules {
 }
 
 pub struct ConfigSource<'source> {
-    /// Path of `fdash.toml`. A missing file is allowed when the environment provides the roots.
+    /// Path of `fdash.toml`; without the file every key has its default.
     pub file: &'source Path,
     /// The value of an environment variable.
     pub env: &'source dyn Fn(&str) -> Option<String>,
-    pub path_rules: PathRules,
 }
 
 impl fmt::Debug for ConfigSource<'_> {
@@ -79,60 +77,18 @@ pub fn load_config(source: &ConfigSource<'_>) -> Result<FdashConfig, ConfigError
     let file = source.file.display();
     let raw = with_environment(read_toml(source.file)?, source.env)?;
     let raw = migrate(raw, source.file)?;
-    let invalid = |problems: &str| {
-        let unread = unread_yaml(source.file).map(|text| format!("\n{text}"));
-        let unread = unread.unwrap_or_default();
+    parse_with(FdashConfig::SCHEMA, Json::Object(raw)).map_err(|issues| {
+        let problems = issues.iter().map(|issue| {
+            let path = match issue.path.as_str() {
+                "" => "(root)",
+                path => path,
+            };
+            format!("  - {path}: {}", issue.message)
+        });
+        let problems = problems.collect::<Vec<_>>().join("\n");
         ConfigError(format!(
-            "Invalid configuration ({file} and FDASH_* variables):\n{problems}{unread}"
+            "Invalid configuration ({file} and FDASH_* variables):\n{problems}"
         ))
-    };
-    let config: FdashConfig =
-        parse_with(FdashConfig::SCHEMA, Json::Object(raw)).map_err(|issues| {
-            let problems = issues.iter().map(|issue| {
-                let path = match issue.path.as_str() {
-                    "" => "(root)",
-                    path => path,
-                };
-                format!("  - {path}: {}", issue.message)
-            });
-            invalid(&problems.collect::<Vec<_>>().join("\n"))
-        })?;
-    if let Some(id) = duplicate_id(&config.roots) {
-        return Err(ConfigError(format!(
-            "Invalid configuration ({file}):\n  - roots: Duplicate root id '{id}'"
-        )));
-    }
-    let has_control = |root: &&RootConfig| {
-        source.path_rules == PathRules::Windows
-            && root.path.to_string_lossy().contains(char::is_control)
-    };
-    if let Some(root) = config.roots.iter().find(has_control) {
-        let id = &root.id;
-        return Err(invalid(&format!(
-            "  - roots: The path of root '{id}' has a control character: {SINGLE_QUOTES}"
-        )));
-    }
-    // A relative root would depend on the folder the process was started from.
-    let is_relative = |root: &&RootConfig| {
-        let path = root.path.to_string_lossy();
-        !source.path_rules.is_absolute(&path)
-    };
-    if let Some(root) = config.roots.iter().find(is_relative) {
-        let (path, id) = (root.path.to_string_lossy(), &root.id);
-        return Err(invalid(&format!(
-            "  - roots: The path '{path}' of root '{id}' must be absolute"
-        )));
-    }
-    Ok(config)
-}
-
-fn duplicate_id(roots: &[RootConfig]) -> Option<&str> {
-    let mut seen = Vec::new();
-    let mut ids = roots.iter().map(|root| root.id.as_str());
-    ids.find(|id| {
-        let is_known = seen.contains(id);
-        seen.push(*id);
-        is_known
     })
 }
 
@@ -154,17 +110,6 @@ fn migrate(raw: JsonObject, file: &Path) -> Result<JsonObject, ConfigError> {
 
 fn with(object: JsonObject, name: &str, value: Json) -> JsonObject {
     object.into_iter().chain([(name.into(), value)]).collect()
-}
-
-/// What to tell an operator who still has the `fdash.yaml` of an older fdash beside a missing `file`. It is
-/// neither read nor changed.
-pub fn unread_yaml(file: &Path) -> Option<String> {
-    let old = file.with_file_name("fdash.yaml");
-    let is_left = !file.exists() && old.is_file();
-    is_left.then(|| {
-        let (old, file) = (old.display(), file.display());
-        format!("{old} is not read any more: write its values into {file}")
-    })
 }
 
 fn read_toml(path: &Path) -> Result<JsonObject, ConfigError> {
@@ -209,10 +154,6 @@ fn with_environment(
     let mut result = raw;
     if !server.is_empty() {
         result = with(result, "server", Json::Object(server));
-    }
-    if let Some(roots) = env("FDASH_ROOTS") {
-        let roots = parse_compact_roots(&roots)?;
-        result = with(result, "roots", roots.to_json());
     }
     Ok(result)
 }

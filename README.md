@@ -33,6 +33,21 @@ approved plan is [`docs/brief.md`](docs/brief.md), the progress
 - **Installable web app** (PWA) with bookmarks, tab sets, light and dark themes and settings that
   follow you between devices.
 
+## Quick start
+
+Mount the folders you want to work with into the container and start it. There is nothing to configure: fdash shows
+every mounted folder, under its last name.
+
+```sh
+docker run -d --name fdash -p 127.0.0.1:8080:8080 -e PUID="$(id -u)" -e PGID="$(id -g)" \
+  -v "$PWD/fdash-config:/config" -v /srv/media:/data/media -v /srv/backup:/data/backup:ro \
+  damson/fdash:0.17
+```
+
+Then open <http://127.0.0.1:8080>. A folder mounted with `:ro` cannot be changed. fdash has **no login**: do not
+publish the port beyond your machine; for that, put it behind a proxy that asks who you are, as in
+[the example](#running-it-behind-a-login).
+
 ## Images
 
 | Registry   | Image                     | Tags                                         |
@@ -59,9 +74,9 @@ asks you to log in for the download.
 proxy: download it from the GitHub release `desktop-v0.8.0` (Linux AppImage and deb,
 Windows installer marked experimental; on macOS use the web app). The Linux files need glibc 2.34 or
 newer (Ubuntu 22.04, Debian 12). It keeps its data in the OS's application
-data folder (`fdash`) and starts with your home folder and every drive of the machine as roots; more roots go into
-`core/fdash.toml` there, in the format described under [Configuration](#configuration). It runs
-on an Electron beta (46) and has no auto-update yet.
+data folder (`fdash`) and works with every drive of the machine; your home folder is in the list as "Home", and you
+can add folders of your own under Settings, Locations. A file `core/fdash.toml` there may change the settings under
+[Configuration](#configuration). It runs on an Electron beta (46) and has no auto-update yet.
 
 The builds are not signed with a certificate: on Windows, SmartScreen warns about an unknown publisher;
 choose **More info**, **Run anyway**.
@@ -75,7 +90,7 @@ push to `dev`. The Windows build stays experimental; the known differences and f
 ## Security model: read this first
 
 fdash has **no authentication of its own**: no login, no passwords, no sessions. Anyone who can
-reach its port can read, change and delete every file in its roots. It is built to run behind a
+reach its port can read, change and delete every file that fdash is given. It is built to run behind a
 reverse proxy that authenticates users, for example Caddy or Traefik with
 [Authelia](https://www.authelia.com/) forward authentication.
 
@@ -91,12 +106,13 @@ reverse proxy that authenticates users, for example Caddy or Traefik with
 - If you took the rules for Authelia from the example of an older version, replace those with `policy: bypass` in your
   `authelia/configuration.yml` by its one rule of today, `- "^/api/v[0-9]+/public/"`. Authelia compares a rule with the
   path and the query together, and the one up to 0.13.0 let more pass without a login; fdash refuses these requests itself.
-- fdash only serves the folders configured as roots; read-only roots cannot be changed through it.
+- In Docker fdash serves the folders mounted into it; one mounted `:ro` cannot be changed through it. Without
+  Docker it serves every drive it has rights to.
 - The container drops root before fdash starts and runs as `PUID`/`PGID` (or as the `--user` you
   give it). Plugins run in separate processes, as WebAssembly in a sandbox or as JavaScript with
   Node's permission model.
 
-## Quick start
+## Running it behind a login
 
 A complete example with Caddy and Authelia is in [`deploy/`](deploy/):
 
@@ -125,8 +141,8 @@ certificates.
 2. Copy `deploy/` to where the stack should live and edit it:
    - replace `example.com` with your domain in `compose.yml`, `Caddyfile` and
      `authelia/configuration.yml`;
-   - in `compose.yml`, set `FDASH_ROOTS` and the matching `volumes` to your folders, and `PUID` and
-     `PGID` to the owner of those folders (`id -u`, `id -g`).
+   - in `compose.yml`, set the `volumes` to your folders, and `PUID` and `PGID` to the owner of those
+     folders (`id -u`, `id -g`).
 
 3. Create the Authelia secrets and a user:
 
@@ -145,7 +161,7 @@ certificates.
    docker compose up -d
    ```
 
-   You are sent to the Authelia login page; after logging in you see fdash with your roots.
+   You are sent to the Authelia login page; after logging in you see fdash with your folders.
 
 The image tags in `compose.yml` (`damson/fdash:0.17`, `caddy:2.11`, `authelia/authelia:4.39`) were
 current when the example was written and the example was verified with them. **Pin the versions you have tested**
@@ -166,7 +182,7 @@ file: it builds the image from the repository (in place of `damson/fdash:0.17`),
 `deploy/` under a test domain on `127.0.0.1:18086` (set
 `FDASH_VERIFY_PORT` to change it) with Caddy's local certificate authority, and checks that an
 unauthenticated request is redirected to Authelia, that a wrong password is refused, that after
-logging in fdash's health, its roots and a listing are reachable, that without a login only the files of plugin pages
+logging in fdash's health, its folders and a listing are reachable, that without a login only the files of plugin pages
 and requests with a valid token of fdash pass, and that fdash publishes no port and
 sits only on the internal network. It removes everything it created (`--keep` keeps it).
 
@@ -184,9 +200,8 @@ takes several minutes. Use the tag you built as `image:` in `compose.yml`.
 
 ## Configuration
 
-fdash reads `/config/fdash.toml` at startup and validates it; an invalid file stops the server with a
-message naming the problem. Without the file, the defaults apply and the roots must come from
-`FDASH_ROOTS`. Every key with its default:
+fdash needs no configuration. It reads `/config/fdash.toml` at startup if there is one and validates it; an invalid
+file stops the server with a message naming the problem. Every key with its default:
 
 ```toml
 version = 1
@@ -196,18 +211,6 @@ host = "127.0.0.1" # the image sets 0.0.0.0 through FDASH_HOST
 port = 8080
 # publicUrl = "https://files.example.org" # the address users open; used for the Origin check; not set by default
 logLevel = "info"
-
-[[roots]] # one of these for each root, at least one
-id = "media" # a-z, 0-9, _ and -, at most 32 characters; part of every path
-path = "/data/media" # a Windows path in single quotes: 'D:\Media'
-writable = true
-label = "Media" # optional: the name shown for the root (default: its id)
-windowsNames = false # optional: true for an SMB or NTFS volume the startup probe cannot detect
-
-[[roots]]
-id = "backup"
-path = "/data/backup"
-writable = false
 
 [jobs]
 maxConcurrent = 4
@@ -242,52 +245,55 @@ recycleAboveMegabytes = 600 # a plugin host above this resident memory restarts 
 [renditions]
 cacheMegabytes = 1024 # thumbnails kept in <config>/cache/renditions, oldest used go first
 renderTimeoutSeconds = 15
-
-[desktop] # only the desktop app reads this
-drives = true # every drive of the machine is a root too, after the roots above
 ```
 
-fdash 0.11 and older read `fdash.yaml`, which is not read any more: write its values into `fdash.toml` by hand, the
-keys are the same.
+## What fdash works with
 
-Roots may overlap: one may be a folder of another, or two mounts may show the same folder. fdash
+Its folders and disks are found, not configured:
+
+- **In Docker:** every folder mounted into the container, under its last name (`/data/media` is `media`); of two with
+  the same name the first by path has it and the other shows its whole path. Of a mount inside a mount only the outer
+  one is listed. `/config` and the folders of the system are left out. A folder mounted with `:ro` cannot be changed;
+  otherwise the rights of the user fdash runs as decide. Without any mounted folder fdash starts and says so.
+- **Without Docker** (a server from source, the desktop app): every drive fdash has rights to; on Windows a drive per
+  letter, on Linux the whole file system.
+
+Each user chooses under Settings, Locations what they see first: folders of their own, deep in a mounted one too, and
+own names. That gives no right to anything.
+
+**Updating from fdash 0.16 or older:** take `[[roots]]` (and `[desktop]`) out of `fdash.toml`, and `FDASH_ROOTS` out
+of your Compose file; a file that still has `[[roots]]` stops the start. A folder mounted at `/data/media` keeps the
+id `media`, and with it its bookmarks and tabs; one whose name differs from its old id is a new folder to them.
+
+Folders may overlap: one may be a folder of another, or two mounts may show the same folder. fdash
 compares the files themselves, not their paths, so it refuses to copy or move an item onto itself or
-a folder into itself through another root. That includes roots that show one folder with different file
+a folder into itself through another folder. That includes folders that show one folder with different file
 numbers, such as an overlay or mergerfs pool (or an Unraid user share) and one of its disks, or a share
 mounted twice: there fdash finds out with a small temporary file, sometimes only after it asked about a
 conflict. Between two separate mounts of one disk a move copies
 each file, writes it to disk, checks it and only then removes the source, because the kernel does
-not rename across mounts; one mount with several roots below it makes such a move instant. Prefer the
-pool itself as the root: a pool that puts new files on another disk than the one you also mount can
+not rename across mounts; one mount with several folders below it makes such a move instant. Mount the
+pool itself: a pool that puts new files on another disk than the one you also mount can
 split a folder between the disks when you move it through both.
-
-The desktop app reads the same file (`core/fdash.toml` in its data folder, `%APPDATA%\fdash` on Windows). It
-also shows every drive: `C:\` as the root `c`, on Linux `/` as `filesystem`. To make a drive read-only or give it
-another name, list it as a root with the same path; `drives = false` under `[desktop]` leaves only your roots. A server never adds
-roots.
-
-A folder that you list with `writable = false` can still be changed through its drive: `D:\Media` is also `/d/Media`. To
-protect it, list the whole drive (`D:\`) with `writable = false`, or set `drives = false`.
 
 Environment variables override single keys, which is convenient in Compose:
 
-| Variable           | Overrides or sets                                                                                                     |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| `FDASH_HOST`       | `server.host` (the image sets `0.0.0.0`)                                                                              |
-| `FDASH_PORT`       | `server.port` (the image sets `8080`)                                                                                 |
-| `FDASH_PUBLIC_URL` | `server.publicUrl`                                                                                                    |
-| `FDASH_LOG_LEVEL`  | `server.logLevel` (`fatal`, `error`, `warn`, `info`, `debug`, `trace`)                                                |
-| `FDASH_ROOTS`      | `roots`, compact: `media=/data/media:rw,backup=/data/backup:ro` (default `rw`; `:rw:windows` declares `windowsNames`) |
-| `FDASH_CONFIG`     | Path of the configuration file (image: `/config/fdash.toml`)                                                          |
-| `PUID`, `PGID`     | User and group fdash runs as (image entrypoint, default `1000`)                                                       |
+| Variable           | Overrides or sets                                                      |
+| ------------------ | ---------------------------------------------------------------------- |
+| `FDASH_HOST`       | `server.host` (the image sets `0.0.0.0`)                               |
+| `FDASH_PORT`       | `server.port` (the image sets `8080`)                                  |
+| `FDASH_PUBLIC_URL` | `server.publicUrl`                                                     |
+| `FDASH_LOG_LEVEL`  | `server.logLevel` (`fatal`, `error`, `warn`, `info`, `debug`, `trace`) |
+| `FDASH_CONFIG`     | Path of the configuration file (image: `/config/fdash.toml`)           |
+| `PUID`, `PGID`     | User and group fdash runs as (image entrypoint, default `1000`)        |
 
 ### Volumes
 
 - `/config`: the configuration file, personal settings (`users/`), the job database (`fdash.db`),
   installed plugins and plugin data. Mount a volume or folder here; without one, all state is lost
   with the container. It must be on a local disk (SQLite).
-- Your data folders, mounted anywhere (for example under `/data/...`) and listed as roots. Mount a
-  folder read-only (`:ro`) when fdash should never change it, and mark the root read-only as well.
+- Your data folders, mounted anywhere (for example under `/data/...`): each is found and shown. Mount a
+  folder read-only (`:ro`) when fdash should never change it.
 
 ### User and group (PUID, PGID)
 
@@ -315,7 +321,7 @@ it again. Without a restart policy the server stays stopped after such a restart
 
 The image is tested with these Compose options (all in the example):
 
-- `read_only: true` with `tmpfs: [/tmp]`: fdash writes only to `/config` and to its roots.
+- `read_only: true` with `tmpfs: [/tmp]`: fdash writes only to `/config` and to your folders.
 - `security_opt: [no-new-privileges:true]`.
 - `init: true`: a minimal init process reaps processes left over from a crashed job.
 
@@ -365,7 +371,7 @@ What a version changes is in the [changelog](CHANGELOG.md), breaking changes fir
 
 Before 1.0, stored data is not guaranteed to be migrated: when a new version changes a stored
 format, fdash may move the older file aside (`*.old` next to it, for example
-`users/owner/bookmarks.json.old`), log a warning and start that part empty; your files and roots are
+`users/owner/bookmarks.json.old`), log a warning and start that part empty; your files are
 never touched. The open tabs and the settings of a device are kept in the browser and may start with defaults too. Personal settings and the job database (`fdash.db`) are migrated in place so far;
 jobs that were running continue as interrupted jobs you can resume. An older version refuses a job
 database a newer one has changed, and may not start with other files of a newer one, so to go back, restore the backup instead of only starting the

@@ -6,5 +6,6 @@ pub mod plugins;
 pub mod process;
 pub mod renditions;
 pub mod server;
+mod storage_folder;
 pub mod system;
 pub mod vfs;

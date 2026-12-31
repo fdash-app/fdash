@@ -105,16 +105,14 @@ renderer (apps/web build, sandboxed, context isolation)
   (HID, serial, USB) and every `<webview>`. Electron would grant them by default.
 - **Data.** `userData` is `<appData>/fdash` (or `--fdash-data-dir=<folder>`); the core's state
   folder is `<userData>/core` (the server's state files and SQLite, apart from Chromium's own
-  folders, whose `Cache` would clash with fdash's `cache` on case-insensitive file systems). Roots
-  come from `<userData>/core/fdash.toml`, the server's configuration file: on first start the core
-  writes one with the home folder as root `home`, which the user edits like the server's.
-- **Drives (ADR-0044).** After the configured roots come the drives of the machine: on Windows each letter (id `c`,
+  folders, whose `Cache` would clash with fdash's `cache` on case-insensitive file systems). The
+  server's configuration file `<userData>/core/fdash.toml` is read when the user made one; the app writes none.
+- **Drives (ADR-0044).** The storage (ADR-0064) is the drives of the machine, also for a server without Docker: on Windows each letter (id `c`,
   label `C:`, the volume's name apart in `volumeName`, which only lists of roots show), on Linux `/` as `filesystem`. `LocalRootRegistry` knows every letter from the start,
   so a stored path stays valid without its drive; only `RootRegistry.list` asks `Drives.present`
   (`SystemDrives`: a thread for each drive, 1 s for all, no second wait for one that was late) which are there. The app lists the roots again when its window gets
-  the focus back, so nothing polls. A configured root with the id or the path of a drive stands for it, and
-  `desktop.drives = false` switches them off. A folder configured as read-only can still be written through its drive: make
-  the drive read-only, or switch the drives off. A job keeps the serial numbers of the disks in its drives
+  the focus back, so nothing polls. The core also
+  says where the user's home folder is within them (`GET /roots`, `home`; `open_storage.rs`). A job keeps the serial numbers of the disks in its drives
   (`job_disks.rs`), and its worker refuses every call on another one (`LocalVfs::open_root`). Drives are never probed by writing. `no_error_dialogs` keeps Windows
   from asking for a disk when a drive is empty.
 - **Packaging.** electron-builder (`apps/desktop/electron-builder.config.cjs`): app.asar holds only

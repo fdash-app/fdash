@@ -8,7 +8,7 @@ use fdash_application::mounts::RootResolver;
 use fdash_application::ports::{IdentityProvider, Logger, RequestMeta, TaskSpawner};
 use fdash_application::use_cases::UseCases;
 use fdash_contracts::{Route, RouteName, UserDataDefinition};
-use fdash_domain::{DomainError, DomainErrorCode, PathStyle};
+use fdash_domain::{DomainError, DomainErrorCode, PathStyle, VfsPath};
 use futures_util::future::{BoxFuture, FutureExt as _, ready};
 
 use super::api_errors::ApiErrors;
@@ -30,6 +30,7 @@ pub(crate) struct Context {
     pub(crate) mounts: RootResolver,
     pub(crate) changed_files: ChangedFiles,
     pub(crate) path_style: PathStyle,
+    pub(crate) home: Option<VfsPath>,
     pub(crate) user_data: &'static [&'static UserDataDefinition],
     pub(crate) max_upload_bytes: u64,
     pub(crate) version: String,

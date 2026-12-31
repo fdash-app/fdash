@@ -11,6 +11,11 @@
       "types": "./dist/remove-path.d.ts",
       "default": "./dist/remove-path.js"
     },
+    "./storage": {
+      "@fdash-app/source": "./src/storage.ts",
+      "types": "./dist/storage.d.ts",
+      "default": "./dist/storage.js"
+    },
     "./repository-core": {
       "@fdash-app/source": "./src/repository-core.ts",
       "types": "./dist/repository-core.d.ts",

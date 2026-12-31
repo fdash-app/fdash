@@ -87,6 +87,8 @@ impl SystemDrives {
             }))
         };
         let places = places.collect::<Result<_, DomainError>>()?;
+        // A drive may be empty, and nobody looks at this process. The workers inherit it.
+        fdash_os::process::no_error_dialogs();
         Ok(Self::with(places, connected, ask))
     }
 

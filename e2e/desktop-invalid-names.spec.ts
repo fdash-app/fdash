@@ -7,7 +7,7 @@ import { InvalidNameDialog } from "./pages/invalid-name-dialog.ts";
 
 /**
  * Names a target root cannot store (G45). The e2e `work` root is declared with Windows name rules
- * (`FDASH_ROOTS ...:rw:windows`), like an SMB share: a copy of `what?.txt` is asked about in the
+ * (`FDASH_STORAGE ...:rw:windows`), like an SMB share: a copy of `what?.txt` is asked about in the
  * job's scan phase, before anything is written, and the answer decides the name.
  */
 

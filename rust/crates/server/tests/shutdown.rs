@@ -61,6 +61,10 @@ impl Server {
         let process = command
             .env("FDASH_CONFIG", folder.join("fdash.toml"))
             .env("FDASH_APP_DIR", folder)
+            .env(
+                "FDASH_STORAGE",
+                format!("media={}", folder.join("media").display()),
+            )
             .env("FDASH_HOST", address.ip().to_string())
             .env("FDASH_PORT", address.port().to_string())
             .env("FDASH_LOG_LEVEL", "info")
@@ -127,14 +131,6 @@ fn count(folder: &Path) -> usize {
     fs::read_dir(folder).unwrap().count()
 }
 
-/// Makes `media` the one root.
-fn configure(folder: &Path) {
-    let root = folder.join("media");
-    let root = root.display();
-    let roots = format!("[[roots]]\nid = 'media'\npath = '{root}'\nwritable = true\n");
-    fs::write(folder.join("fdash.toml"), roots).unwrap();
-}
-
 /// A configured folder whose root holds the file `large`.
 fn folder_with_large_file() -> TempDir {
     let folder = tempfile::tempdir().unwrap();
@@ -142,7 +138,6 @@ fn folder_with_large_file() -> TempDir {
     fs::create_dir(&media).unwrap();
     let file = fs::File::create(media.join("large")).unwrap();
     file.set_len(LARGE_FILE).unwrap();
-    configure(folder.path());
     folder
 }
 
@@ -156,7 +151,6 @@ async fn a_running_job_is_stopped_and_all_its_finished_steps_are_saved() {
     for file in 0..FILES {
         fs::write(from.join(file.to_string()), "x").unwrap();
     }
-    configure(folder.path());
     let mut server = Server::start(folder.path()).await;
 
     let sources: Vec<_> = (0..FILES)

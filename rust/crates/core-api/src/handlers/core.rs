@@ -11,6 +11,7 @@ use fdash_domain::DriveRoot;
 use super::Handled;
 use crate::dispatch::{Context, Input, Reply};
 use crate::mapping::to_root_dto;
+use crate::wire::to_path_dto;
 
 pub(super) fn health(api: &Context, _: Input) -> Ready<Handled> {
     let version = api.version.as_str().into();
@@ -40,9 +41,11 @@ pub(super) async fn list_roots(api: &Context, input: Input) -> Handled {
     let roots = api.use_cases.list_roots.execute(input.caller()?).await;
     let roots = roots.iter().map(to_root_dto).collect();
     let windows_paths = api.path_style.drives().map(windows_paths_dto);
+    let home = api.home.as_ref().map(to_path_dto);
     Ok(Reply::new(ListRootsResponse {
         roots,
         windows_paths,
+        home,
     }))
 }
 

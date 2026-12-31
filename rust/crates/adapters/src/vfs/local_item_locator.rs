@@ -81,21 +81,20 @@ mod tests {
     use std::sync::Arc;
 
     use fdash_application::ports::{Clock, ItemLocator as _};
-    use fdash_contracts::RootConfig;
     use fdash_domain::{DomainErrorCode, EntryName, MountSpec, ProviderId, RootId, VfsPath};
 
     use super::LocalItemLocator;
     use crate::system::SystemClock;
-    use crate::vfs::LocalRootRegistry;
+    use crate::vfs::{LocalRootRegistry, StorageFolder};
 
     fn locator(folder: &str) -> LocalItemLocator {
         let clock: Arc<dyn Clock> = Arc::new(SystemClock);
-        let root = RootConfig {
+        let root = StorageFolder {
             id: "work".into(),
+            name: "work".into(),
             path: folder.into(),
-            label: None,
             writable: true,
-            windows_names: None,
+            windows_names: false,
         };
         LocalItemLocator::new(Arc::new(LocalRootRegistry::open(&[root], &clock).unwrap()))
     }
