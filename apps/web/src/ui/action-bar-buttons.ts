@@ -20,10 +20,10 @@ export function actionBarButtons(
   t: TFunction,
   registry: CommandRegistry<AppContext>,
   context: AppContext,
-  hasDraft: boolean,
+  canPaste: boolean,
   actionBar: ActionBarState,
 ): readonly ActionBarButton[] {
-  const state = menuState(registry, context, hasDraft, actionBar);
+  const state = menuState(registry, context, canPaste, actionBar);
   return actionBarItems(state).map((item): ActionBarButton => {
     if (item.kind === "command") {
       return {

@@ -80,7 +80,7 @@ export function standingMessages(
 export function menuState(
   registry: CommandRegistry<AppContext>,
   context: AppContext,
-  hasDraft: boolean,
+  canPaste: boolean,
   actionBar: ActionBarState,
 ): MenuState {
   const folder = activeFolder(context.workspace);
@@ -89,7 +89,7 @@ export function menuState(
     selectionMode: inSelectionMode(folder),
     selectionCount: folder?.selection.length ?? 0,
     showsFolder: folder !== undefined,
-    hasDraft,
+    canPaste,
     actionBar,
     isEnabled: (id) => registry.isEnabled(id, context),
     lookOf: (id) => commandLook(registry.get(id), id, lookup),
@@ -105,10 +105,10 @@ export function appMenuAttention(
   t: TFunction,
   registry: CommandRegistry<AppContext>,
   context: AppContext,
-  hasDraft: boolean,
+  canPaste: boolean,
   actionBar: ActionBarState,
 ): string | undefined {
-  const key = menuAttention("app", menuState(registry, context, hasDraft, actionBar));
+  const key = menuAttention("app", menuState(registry, context, canPaste, actionBar));
   return key === undefined ? undefined : t(key);
 }
 
@@ -124,11 +124,11 @@ export function menuItems(
   menu: CommandMenuKind,
   registry: CommandRegistry<AppContext>,
   context: AppContext,
-  hasDraft: boolean,
+  canPaste: boolean,
   keymap: Keymap,
   actionBar: ActionBarState,
 ): readonly MenuItem[] {
-  return drawnMenu(t, menu, menuState(registry, context, hasDraft, actionBar), keymap);
+  return drawnMenu(t, menu, menuState(registry, context, canPaste, actionBar), keymap);
 }
 
 /** The count and size of the shown tab's selection for the bar, or null when nothing is selected. */

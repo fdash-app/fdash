@@ -11,14 +11,14 @@ import type { BarModel } from "../layout-props.ts";
  * the shell's menus at their button.
  */
 export function PhoneActionBar(props: BarModel) {
-  const { registry, context, hasDraft, actionBar, selection, formats, run, onMenu } = props;
+  const { registry, context, canPaste, actionBar, selection, formats, run, onMenu } = props;
   const { t } = useTranslation();
   const menu = (kind: ActionBarMenu, anchor: MenuAnchor) => onMenu({ kind, anchor });
   const mode = selection === null ? "browsing" : "selection";
   return (
     <ActionBar
       label={t("actionBar.label")}
-      buttons={actionBarButtons(t, registry, context, hasDraft, actionBar)}
+      buttons={actionBarButtons(t, registry, context, canPaste, actionBar)}
       onSelect={(key, anchor) => {
         const opens = barMenu(key);
         if (opens !== undefined) menu(opens, anchor);

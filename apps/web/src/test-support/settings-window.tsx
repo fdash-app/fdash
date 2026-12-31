@@ -37,7 +37,7 @@ function Host(props: Options) {
       keymap={{ chordsOf: () => [] }}
       actionBar={{
         slots: { browsing: 6, selection: 4 },
-        hasDraft: false,
+        canPaste: false,
         titleOf: (id) => id,
         iconOf: () => "command",
         pluginCommandIds: [],

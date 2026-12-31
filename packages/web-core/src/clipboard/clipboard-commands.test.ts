@@ -1,7 +1,7 @@
 import type { EntryDto, JobDto, VfsPathDto } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
 import { CommandRegistry } from "../commands/command-registry.ts";
-import { DISCARD_JOB_COMMAND, START_JOB_COMMAND } from "../jobs/start-job.ts";
+import { DISCARD_JOB_COMMAND, START_JOB_COMMAND, type WaitingJobContext } from "../jobs/start-job.ts";
 import { entryRows, nameCollator, rootRows, viewEntries } from "../listing/listing-view.ts";
 import { fakeBrowseContext, folderIn } from "../testing/index.ts";
 import { workspaceReducer } from "../workspace/workspace.ts";
@@ -11,8 +11,9 @@ import {
   type WorkspaceAction,
   type WorkspaceState,
 } from "../workspace/workspace-state.ts";
-import { clipboardDrafts, draftToUse } from "./clipboard.ts";
-import { CLIPBOARD_COMMANDS, type ClipboardContext } from "./clipboard-commands.ts";
+import type { ClipboardContext } from "./clipboard-commands.ts";
+import { CLIPBOARD_COMMANDS } from "./clipboard-commands.ts";
+import { draftClipboard } from "./draft-clipboard.ts";
 
 const docs: VfsPathDto = { rootId: "media", segments: ["docs"] };
 const out: VfsPathDto = { rootId: "media", segments: ["out"] };
@@ -37,24 +38,6 @@ const copyDraft = job("c1", "draft", 10, { kind: "transfer", mode: "copy", sourc
 const cutDraft = job("x1", "draft", 20, { kind: "transfer", mode: "cut", sources: [b] });
 const running = job("r1", "running", 30);
 
-describe("clipboard model", () => {
-  it("lists draft jobs newest first and ignores other jobs", () => {
-    expect(clipboardDrafts([copyDraft, running, cutDraft])).toEqual([
-      { jobId: "x1", mode: "cut", sources: [b], label: cutDraft.label, createdAt: 20 },
-      { jobId: "c1", mode: "copy", sources: [a], label: copyDraft.label, createdAt: 10 },
-    ]);
-    expect(clipboardDrafts([running])).toEqual([]);
-  });
-
-  it("takes the named draft, else the newest", () => {
-    const drafts = clipboardDrafts([copyDraft, cutDraft]);
-    expect(draftToUse(drafts)?.jobId).toBe("x1");
-    expect(draftToUse(drafts, "c1")?.jobId).toBe("c1");
-    expect(draftToUse(drafts, "gone")).toBeUndefined();
-    expect(draftToUse([])).toBeUndefined();
-  });
-});
-
 function entry(name: string): EntryDto {
   return {
     path: { ...docs, segments: ["docs", name] },
@@ -66,8 +49,10 @@ function entry(name: string): EntryDto {
   };
 }
 
+type Context = ClipboardContext & WaitingJobContext;
+
 function setup(location: TabLocation, jobs: readonly JobDto[]) {
-  const registry = new CommandRegistry<ClipboardContext>();
+  const registry = new CommandRegistry<Context>();
   for (const command of [...CLIPBOARD_COMMANDS, START_JOB_COMMAND, DISCARD_JOB_COMMAND])
     registry.register(command);
   let workspace: WorkspaceState = createWorkspace({ panels: ["left", "right"], tabs: ["l1", "r1"] });
@@ -80,7 +65,7 @@ function setup(location: TabLocation, jobs: readonly JobDto[]) {
     (name: string) =>
     (...args: unknown[]) =>
       void calls.push([name, ...args]);
-  const context = (extra: Partial<ClipboardContext> = {}): ClipboardContext => ({
+  const context = (extra: Partial<Context> = {}): Context => ({
     ...fakeBrowseContext({
       workspace,
       dispatch,
@@ -96,19 +81,20 @@ function setup(location: TabLocation, jobs: readonly JobDto[]) {
     isWritable: (path) => path.rootId === "media",
     requestAction: () => undefined,
     jobs,
-    clipboard: {
-      createDraft: record("create"),
-      pasteDraft: record("paste"),
-      startDraft: record("start"),
-      clearDraft: record("clear"),
-    },
+    clipboard: draftClipboard(jobs, {
+      create: record("create"),
+      paste: record("paste"),
+      discard: record("clear"),
+    }),
+    startWaitingJob: record("start"),
+    runJobAction: record("job"),
     ...extra,
   });
   return { registry, context, dispatch, calls };
 }
 
 describe("clipboard commands", () => {
-  it("copies and cuts the selection into a new draft", async () => {
+  it("copies and cuts the selection into a new clipboard", async () => {
     const { registry, context, dispatch, calls } = setup(docs, [cutDraft]);
     dispatch({ type: "select", names: ["b.txt", "a.txt"], mode: "replace" });
     await registry.execute("clipboard.copy", context());
@@ -124,22 +110,22 @@ describe("clipboard commands", () => {
     expect(overview.registry.isEnabled("clipboard.copy", overview.context())).toBe(false);
   });
 
-  it("pastes the newest or the named draft into the shown folder, only with a draft and where writable", async () => {
+  it("pastes the newest draft into the shown folder, only with a draft and where writable", async () => {
     const { registry, context, calls } = setup(out, [copyDraft, cutDraft]);
     await registry.execute("clipboard.paste", context());
-    await registry.execute("clipboard.paste", context({ targetJobId: "c1" }));
+    await registry.execute("clipboard.clear", context());
     expect(calls).toEqual([
       ["paste", "x1", out],
-      ["paste", "c1", out],
+      ["clear", "x1"],
     ]);
-    expect(setup(out, [running]).registry.isEnabled("clipboard.paste", setup(out, [running]).context())).toBe(
-      false,
-    );
+    const none = setup(out, [running]);
+    expect(none.registry.isEnabled("clipboard.paste", none.context())).toBe(false);
+    expect(none.registry.isEnabled("clipboard.clear", none.context())).toBe(false);
     const readOnly = setup(backup, [copyDraft]);
     expect(readOnly.registry.isEnabled("clipboard.paste", readOnly.context())).toBe(false);
   });
 
-  it("starts any job waiting for Start (its Start button) into the shown folder through startDraft", async () => {
+  it("starts any job waiting for Start (its Start button) into the shown folder through startWaitingJob", async () => {
     const unpack = job("u1", "draft", 30, {
       kind: "planTemplate",
       pluginId: "archive-zip",
@@ -161,7 +147,9 @@ describe("clipboard commands", () => {
     const readOnly = setup(backup, [copyDraft]);
     expect(readOnly.registry.isEnabled("job.start", readOnly.context({ targetJobId: "c1" }))).toBe(false);
     // A plugin's waiting job is no clipboard: Ctrl+V pastes the newest clipboard draft.
-    expect(clipboardDrafts([unpack, copyDraft]).map((draft) => draft.jobId)).toEqual(["c1"]);
+    const { registry: keys, context: pressed, calls: pasted } = setup(out, [unpack, copyDraft]);
+    await keys.execute("clipboard.paste", pressed());
+    expect(pasted).toEqual([["paste", "c1", out]]);
   });
 
   it("discards the job a Discard button belongs to, of any kind", async () => {
@@ -176,22 +164,10 @@ describe("clipboard commands", () => {
     await registry.execute("job.discard", context({ targetJobId: "u1" }));
     await registry.execute("job.discard", context({ targetJobId: "c1" }));
     expect(calls).toEqual([
-      ["clear", "u1"],
-      ["clear", "c1"],
+      ["job", "u1", "discard"],
+      ["job", "c1", "discard"],
     ]);
     expect(registry.isEnabled("job.discard", context({ targetJobId: "r1" }))).toBe(false);
     expect(registry.isEnabled("job.discard", context())).toBe(false);
-  });
-
-  it("clears the named draft, or the clipboard", async () => {
-    const { registry, context, calls } = setup(out, [copyDraft]);
-    await registry.execute("clipboard.clear", context({ targetJobId: "c1" }));
-    await registry.execute("clipboard.clear", context());
-    expect(calls).toEqual([
-      ["clear", "c1"],
-      ["clear", "c1"],
-    ]);
-    const none = setup(out, [running]);
-    expect(none.registry.isEnabled("clipboard.clear", none.context())).toBe(false);
   });
 });

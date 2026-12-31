@@ -80,7 +80,7 @@ describe("the settings", () => {
     const { go } = showSettings(client, {
       commands: [{ id: "entry.copy", title: "Copy" }],
       actionBar: {
-        ...{ slots: { browsing: 6, selection: 4 }, hasDraft: false, titleOf: (id) => id },
+        ...{ slots: { browsing: 6, selection: 4 }, canPaste: false, titleOf: (id) => id },
         ...{ iconOf: () => "command", pluginCommandIds: ["plugin.x.y"], registered: () => true },
       },
     });

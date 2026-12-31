@@ -69,7 +69,7 @@ function menuState({ plugins = [], order = DEFAULT_ACTION_BAR_ORDER, disabled = 
     selectionMode: false,
     selectionCount: 0,
     showsFolder: true,
-    hasDraft: false,
+    canPaste: false,
     actionBar: { order, slots: { browsing: 5, selection: 5 } },
     isEnabled: (id) => !disabled.includes(id),
     lookOf: (id) => commandLook(commands.get(id), id),

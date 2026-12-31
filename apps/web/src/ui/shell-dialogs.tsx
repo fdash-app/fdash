@@ -35,8 +35,8 @@ export interface ShellDialogsProps {
   readonly t: TFunction;
   readonly registry: CommandRegistry<AppContext>;
   readonly commandContext: AppContext;
-  /** Whether a clipboard draft waits to be pasted (the app shell reads the drafts once). */
-  readonly hasDraft: boolean;
+  /** Whether the clipboard offers a paste (the app shell asks it once). */
+  readonly canPaste: boolean;
   readonly run: (commandId: string, extra?: RunExtra) => void;
   readonly keymap: Keymap;
   /** The phone's action bar lists and slots (what More lists follows them). */
@@ -84,7 +84,7 @@ export function ShellDialogs(props: ShellDialogsProps) {
   const { t, menu, commandContext: context, dialogs } = props;
   const workspace = context.workspace;
   const openTabs = tabFolders(allTabs(workspace));
-  const { hasDraft } = props;
+  const { canPaste } = props;
   const { registry } = props;
   // Read anew each time: the registry stays the same object while plugins add and remove their commands.
   const commands = registry.all().map((command) => ({
@@ -120,14 +120,14 @@ export function ShellDialogs(props: ShellDialogsProps) {
                     rootsLabel: t("panel.roots"),
                   }),
                 })
-              : menuTitle(t, menu.kind, menuState(props.registry, context, hasDraft, props.actionBar))
+              : menuTitle(t, menu.kind, menuState(props.registry, context, canPaste, props.actionBar))
           }
           items={menuItems(
             t,
             menu.kind,
             props.registry,
             { ...context, ...scope },
-            hasDraft,
+            canPaste,
             props.keymap,
             props.actionBar,
           )}
@@ -156,7 +156,7 @@ export function ShellDialogs(props: ShellDialogsProps) {
           keymap={props.keymap}
           actionBar={{
             slots: props.actionBar.slots,
-            hasDraft,
+            canPaste,
             titleOf: (commandId) => commandTitle(t, props.registry.get(commandId), commandId),
             iconOf: (commandId) => iconOf(props.registry.get(commandId)),
             pluginCommandIds: pluginBarCommandIds(props.registry.all()),

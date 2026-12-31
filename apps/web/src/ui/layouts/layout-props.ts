@@ -48,7 +48,7 @@ export interface BarModel {
   readonly keymap: Keymap;
   readonly registry: CommandRegistry<AppContext>;
   readonly context: AppContext;
-  readonly hasDraft: boolean;
+  readonly canPaste: boolean;
   /** The phone's action bar: the user's lists and the bar's slots per mode. */
   readonly actionBar: ActionBarState;
   /** What the shown tab has selected (items, and bytes of the selected files); `null`: nothing. */

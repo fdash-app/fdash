@@ -4,7 +4,7 @@
  */
 import { CLIPBOARD_COMMANDS, type ClipboardContext } from "../clipboard/clipboard-commands.ts";
 import { JOB_COMMANDS, type JobsContext } from "../jobs/job-commands.ts";
-import { DISCARD_JOB_COMMAND, START_JOB_COMMAND } from "../jobs/start-job.ts";
+import { DISCARD_JOB_COMMAND, START_JOB_COMMAND, type WaitingJobContext } from "../jobs/start-job.ts";
 import { ENABLED_MODULES } from "../modules/registry.ts";
 import { VIEWER_COMMANDS, type ViewerCommandContext } from "../plugins/viewer-commands.ts";
 import { STATUS_COMMANDS, type StatusCommandContext } from "../status/status-commands.ts";
@@ -21,6 +21,7 @@ import { TAB_MENU_COMMANDS, type TabMenuContext } from "./tab-commands.ts";
 /** What the core's commands see: the file panels, the jobs, the clipboard and the shell's services. */
 export type CoreCommandContext = JobsContext &
   ClipboardContext &
+  WaitingJobContext &
   TabMenuContext &
   ShellCommandContext &
   StatusCommandContext &

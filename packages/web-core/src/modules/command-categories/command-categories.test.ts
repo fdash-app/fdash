@@ -56,7 +56,7 @@ function fileMenu(
     selectionMode: false,
     selectionCount: 1,
     showsFolder: true,
-    hasDraft: false,
+    canPaste: false,
     actionBar: { order: DEFAULT_ACTION_BAR_ORDER, slots: { browsing: 7, selection: 6 } },
     isEnabled: (id) => !commands.has(id) || enabled(id),
     lookOf: (id): CommandLook => {
@@ -125,7 +125,7 @@ describe("command categories in menus (owner decision 2026-12-21)", () => {
         selectionMode: false,
         selectionCount: 1,
         showsFolder: true,
-        hasDraft: false,
+        canPaste: false,
         actionBar: { order: DEFAULT_ACTION_BAR_ORDER, slots: { browsing: 7, selection: 6 } },
         isEnabled: () => true,
         lookOf: (id) => ({ titleKey: id, title: id, icon: "command", fromPlugin: true }),

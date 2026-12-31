@@ -2,7 +2,6 @@ import {
   activeFolder,
   type BrowseContext,
   backEndsSelection,
-  clipboardDrafts,
   INITIAL_QUESTION_STATE,
   jobsAskedHere,
   mouseSettings,
@@ -25,6 +24,7 @@ import { useClipboard } from "../clipboard/use-clipboard.ts";
 import { useFiles } from "../files/use-files.ts";
 import { useFolderPicker } from "../folder-picker/use-folder-picker.ts";
 import { useJobCorner } from "../jobs/use-job-corner.ts";
+import { useStartWaitingJob } from "../jobs/use-start-waiting-job.ts";
 import { useKeyboard } from "../keyboard/use-keyboard.ts";
 import { useKeymap } from "../keyboard/use-keymap.ts";
 import { useLayout } from "../layout/use-layout.ts";
@@ -76,12 +76,13 @@ export function useShell(inputs: ShellInputs) {
   const surface = useLayoutSurface(shownTabId(workspace));
   const menus = useShellMenus(store, rowsRef);
   const [questions, setQuestions] = useState<QuestionState>(INITIAL_QUESTION_STATE);
-  const hasDraft = clipboardDrafts(jobs).length > 0;
   const formatters = useMemo(() => createFormatters(settings), [settings]);
   const actionBar = useActionBar(settings.actionBar, shape.width);
   const picker = useFolderPicker();
   const notices = useShellNotices({ t, store, save, now: platform.now, size: formatters.size });
-  const clipboard = useClipboard(notices.clipboardEvents);
+  const clipboard = useClipboard(notices.clipboardEvents, jobs);
+  const { canPaste } = clipboard;
+  const startWaitingJob = useStartWaitingJob(notices.clipboardEvents);
   const dialogs = useShellDialogActions(notices.setNotice, platform);
   const homeFolder = settings.homeFolder ?? null;
   const post = notices.setNotice;
@@ -107,7 +108,7 @@ export function useShell(inputs: ShellInputs) {
     roots,
     files,
     picker,
-    clipboard,
+    pasting: { clipboard, startWaitingJob },
     jobs,
     runJobAction: jobActions.run,
     corner,
@@ -199,7 +200,7 @@ export function useShell(inputs: ShellInputs) {
     tabJobs,
     carrier,
     screenReset,
-    hasDraft,
+    canPaste,
     formatters,
     actionBar,
     picker,

@@ -11,12 +11,12 @@ export interface DetachedWindowContext {
 /** What the menus know of a window with one tab: it lists no files and has no action bar. */
 export const DETACHED_MENU_STATE: Pick<
   MenuState,
-  "selectionMode" | "selectionCount" | "showsFolder" | "hasDraft" | "actionBar"
+  "selectionMode" | "selectionCount" | "showsFolder" | "canPaste" | "actionBar"
 > = {
   selectionMode: false,
   selectionCount: 0,
   showsFolder: false,
-  hasDraft: false,
+  canPaste: false,
   actionBar: { order: { browsing: [], selection: [] }, slots: { browsing: 0, selection: 0 } },
 };
 

@@ -48,7 +48,7 @@ function withMarker(list: HTMLElement): (string | null)[] {
 
 interface PageOptions {
   readonly order: ActionBarOrder;
-  readonly hasDraft: boolean;
+  readonly canPaste: boolean;
   readonly plugins: { readonly offered: readonly string[]; readonly registered: readonly string[] };
   readonly onReset: () => void;
   /** Hears the lists after each change. */
@@ -58,7 +58,7 @@ interface PageOptions {
 }
 
 /** The page on settings that make each change once, in order, on what is stored; one that failed is gone. */
-function Host({ order, hasDraft, plugins, onReset, onSave, ends }: PageOptions) {
+function Host({ order, canPaste, plugins, onReset, onSave, ends }: PageOptions) {
   const [stored, setStored] = useState(order);
   const [pending, setPending] = useState<readonly ActionBarMove[]>([]);
   const now = pending.reduce((lists, move) => move(lists), stored);
@@ -73,7 +73,7 @@ function Host({ order, hasDraft, plugins, onReset, onSave, ends }: PageOptions) 
       }}
       resetText="Reset to defaults"
       slots={{ browsing: 6, selection: 4 }}
-      hasDraft={hasDraft}
+      canPaste={canPaste}
       titleOf={(id) => TITLES[id] ?? id}
       iconOf={() => "command"}
       pluginCommandIds={plugins.offered}
@@ -93,7 +93,7 @@ function Host({ order, hasDraft, plugins, onReset, onSave, ends }: PageOptions) 
 
 function open(
   order = DEFAULT_ACTION_BAR_ORDER,
-  hasDraft = false,
+  canPaste = false,
   plugins: PageOptions["plugins"] = { offered: [], registered: [] },
 ) {
   const onSave = vi.fn();
@@ -101,7 +101,7 @@ function open(
   const ends: PageOptions["ends"] = [];
   renderWithApp(
     <main>
-      <Host {...{ order, hasDraft, plugins, onReset, onSave, ends }} />
+      <Host {...{ order, canPaste, plugins, onReset, onSave, ends }} />
     </main>,
   );
   const page = screen.getByRole("main");

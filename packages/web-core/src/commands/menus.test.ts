@@ -35,7 +35,7 @@ const state = (enabled: readonly string[], overrides: Partial<MenuState> = {}): 
   selectionMode: false,
   selectionCount: 0,
   showsFolder: true,
-  hasDraft: false,
+  canPaste: false,
   actionBar: { order: DEFAULT_ACTION_BAR_ORDER, slots: { browsing: 7, selection: 6 } },
   isEnabled: (id) => enabled.includes(id),
   lookOf: (id) => ({

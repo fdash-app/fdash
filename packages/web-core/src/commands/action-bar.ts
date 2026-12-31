@@ -51,8 +51,8 @@ export const MENU_OPENING_COMMANDS: Readonly<Record<string, "sort">> = { "view.s
 export interface ActionBarInput {
   /** Whether the shown tab is in selection mode (a selection exists). */
   readonly selectionMode: boolean;
-  /** Whether a clipboard draft exists (Paste is in the list only then). */
-  readonly hasDraft: boolean;
+  /** Whether the clipboard offers a paste (Paste is in the list only then). */
+  readonly canPaste: boolean;
   /** The user's lists, complete (`decodeActionBarOrder`). */
   readonly order: ActionBarOrder;
   /** Button slots of the bar in this mode, More included (measured by the bar). */
@@ -96,9 +96,9 @@ export const LISTED_ONLY_WHEN_ENABLED: ReadonlySet<string> = new Set([
     .flatMap((contribution) => partCommandIds(contribution.entry)),
 ]);
 
-/** Whether an item of a list shows on the bar or in More now: Paste only while a draft exists. */
-export function shownOnBar(commandId: string, hasDraft: boolean): boolean {
-  return commandId !== "clipboard.paste" || hasDraft;
+/** Whether an item of a list shows on the bar or in More now: Paste only while the clipboard offers it. */
+export function shownOnBar(commandId: string, canPaste: boolean): boolean {
+  return commandId !== "clipboard.paste" || canPaste;
 }
 
 /**
@@ -110,7 +110,7 @@ export function shownOnBar(commandId: string, hasDraft: boolean): boolean {
  * {@link LISTED_ONLY_WHEN_ENABLED}.
  */
 function actionBarList(
-  input: Pick<ActionBarInput, "selectionMode" | "hasDraft" | "order" | "isEnabled" | "has">,
+  input: Pick<ActionBarInput, "selectionMode" | "canPaste" | "order" | "isEnabled" | "has">,
 ): {
   readonly mode: ActionBarMode;
   readonly ids: readonly string[];
@@ -120,7 +120,7 @@ function actionBarList(
     mode,
     ids: input.order[mode].filter(
       (id) =>
-        shownOnBar(id, input.hasDraft) &&
+        shownOnBar(id, input.canPaste) &&
         input.has?.(id) !== false &&
         ((!isPluginCommandId(id) && !LISTED_ONLY_WHEN_ENABLED.has(id)) || input.isEnabled(id)),
     ),

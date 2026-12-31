@@ -134,6 +134,10 @@ with `job.removed`, after asking the `AccessPolicy` (`control`) for each; failed
 draft and unfinished jobs stay. It answers how many it removed; a repeat removes nothing more.
 The web app's button and command are the feature module `clear-finished` ([Features are modules](modules.md)); the route stays a core API.
 
+The web client knows the clipboard only as `ClipboardActions` (web-core `clipboard/`: copy, cut, paste, whether a paste can
+be offered). The drafts are its implementation, chosen in `apps/web/src/features/clipboard/`;
+`clipboard-kinds.test.ts` keeps other code from naming it. Start and Discard of a waiting job are job commands.
+
 **Jobs that wait for Start** (ADR-0027, owner decisions 2026-12-21): a job with status `draft`
 holds a `JobDraft`, a union on `kind`: a clipboard draft (`transfer`: Copy or Cut, brief 11.5; a user has one, as the
 coordinator removes the earlier one, with its `job.removed`, when it saves a new one) or a

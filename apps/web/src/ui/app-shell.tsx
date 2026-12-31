@@ -44,7 +44,7 @@ export function AppShell({ reloadSuggested, onReload, onReloadAnyway, ...inputs 
   const shellState = useShell(inputs);
   const { t, workspace, shape, layout, data, settingsQuery, settings, roots, jobs, panels } = shellState;
   const { collator, signals, modules, views, tabDefaults, surface, corner, menus } = shellState;
-  const { hasDraft, formatters, actionBar, picker, notices, dialogs, commandContext } = shellState;
+  const { canPaste, formatters, actionBar, picker, notices, dialogs, commandContext } = shellState;
   const { files, inlineEditor, shell, registry, run, keymap, longPress, listEvents, hold, drag } = shellState;
   const { desk, isAttended } = useFrameDesk(store);
   const onTab = commandsOnTab({ store, registry, context: shell.context, run });
@@ -91,7 +91,7 @@ export function AppShell({ reloadSuggested, onReload, onReloadAnyway, ...inputs 
                   header={{
                     menuOpen: menus.menu?.kind === "app",
                     openMenu: (anchor) => menus.setMenu({ kind: "app", anchor }),
-                    attention: appMenuAttention(t, registry, commandContext, hasDraft, actionBar),
+                    attention: appMenuAttention(t, registry, commandContext, canPaste, actionBar),
                   }}
                   frame={{
                     top: (
@@ -157,7 +157,7 @@ export function AppShell({ reloadSuggested, onReload, onReloadAnyway, ...inputs 
                     keymap,
                     registry,
                     context: commandContext,
-                    hasDraft,
+                    canPaste,
                     actionBar,
                     selection: shellState.shownSelection,
                     formats: formatters,
@@ -204,7 +204,7 @@ export function AppShell({ reloadSuggested, onReload, onReloadAnyway, ...inputs 
               keymap={keymap}
               actionBar={actionBar}
               commandContext={commandContext}
-              hasDraft={hasDraft}
+              canPaste={canPaste}
               run={run}
               menu={menus.menu}
               onMenuClose={() => menus.setMenu(null)}

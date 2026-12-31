@@ -39,8 +39,8 @@ export interface ActionBarPageProps {
   readonly difference?: Pick<SettingRowProps, "mark" | "note">;
   /** The bar's button slots per mode on this device (measured, or estimated from the width). */
   readonly slots: Readonly<Record<ActionBarMode, number>>;
-  /** Whether a clipboard draft exists (Paste shows on the bar only then). */
-  readonly hasDraft: boolean;
+  /** Whether the clipboard offers a paste (Paste shows on the bar only then). */
+  readonly canPaste: boolean;
   /** The title of a command. */
   readonly titleOf: (commandId: string) => string;
   /** The icon of a command. */
@@ -72,7 +72,7 @@ export function ActionBarPage({
   onReset,
   difference,
   slots,
-  hasDraft,
+  canPaste,
   titleOf,
   iconOf,
   pluginCommandIds,
@@ -149,7 +149,7 @@ export function ActionBarPage({
             },
           }}
           divider={{
-            index: moreStartsAt(shown, slots[mode], (id) => !shownOnBar(id, hasDraft)),
+            index: moreStartsAt(shown, slots[mode], (id) => !shownOnBar(id, canPaste)),
             above: t("actionBarSettings.icons"),
             below: t("actionBarSettings.more"),
           }}

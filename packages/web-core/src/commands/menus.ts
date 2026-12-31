@@ -70,8 +70,8 @@ export interface MenuState {
    * menus list what is about that folder (`LISTED_ONLY_ON_A_FOLDER`).
    */
   readonly showsFolder: boolean;
-  /** Whether a clipboard draft exists. */
-  readonly hasDraft: boolean;
+  /** Whether the clipboard offers a paste. */
+  readonly canPaste: boolean;
   /** The user's action bar lists and the bar's button slots per mode (More's content follows them). */
   readonly actionBar: {
     readonly order: ActionBarOrder;
@@ -118,7 +118,7 @@ const LISTED_ONLY_ON_A_FOLDER: ReadonlySet<string> = new Set([
 export function actionBarItems(state: MenuState): readonly ActionBarItem[] {
   return actionBar({
     selectionMode: state.selectionMode,
-    hasDraft: state.hasDraft,
+    canPaste: state.canPaste,
     order: state.actionBar.order,
     slots: state.actionBar.slots[state.selectionMode ? "selection" : "browsing"],
     isEnabled: state.isEnabled,

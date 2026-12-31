@@ -15,7 +15,7 @@ const withoutModules = (ids: readonly string[]): string[] =>
 
 const input = (overrides: Partial<Parameters<typeof actionBar>[0]> = {}) => ({
   selectionMode: false,
-  hasDraft: false,
+  canPaste: false,
   order: DEFAULT_ACTION_BAR_ORDER,
   slots: 7,
   isEnabled: () => true,
@@ -24,7 +24,7 @@ const input = (overrides: Partial<Parameters<typeof actionBar>[0]> = {}) => ({
 
 describe("action bar", () => {
   it("shows Paste with a draft, New folder, Select all, Sort, Refresh and More by default on a wide bar", () => {
-    const bar = actionBar(input({ hasDraft: true }));
+    const bar = actionBar(input({ canPaste: true }));
     expect(bar.map(label)).toEqual([...DEFAULT_ACTION_BAR_ORDER.browsing.slice(0, 6), "menu:more"]);
     expect(withoutModules(bar.map(label)).slice(0, 5)).toEqual([
       "clipboard.paste",
@@ -49,7 +49,7 @@ describe("action bar", () => {
   });
 
   it("shows Delete, Copy, Cut, Rename, Info and More in selection mode; More holds the rest", () => {
-    const bar = actionBar(input({ selectionMode: true, slots: 6, hasDraft: true }));
+    const bar = actionBar(input({ selectionMode: true, slots: 6, canPaste: true }));
     expect(bar.map(label)).toEqual([
       "entry.delete",
       "clipboard.copy",
@@ -79,7 +79,7 @@ describe("action bar", () => {
   it("never lists an item of the bar in More, whatever the order and the slots", () => {
     for (let slots = 1; slots < 20; slots += 1) {
       for (const selectionMode of [false, true]) {
-        const bar = actionBar(input({ slots, selectionMode, hasDraft: true }));
+        const bar = actionBar(input({ slots, selectionMode, canPaste: true }));
         const icons = bar.flatMap((item) => (item.kind === "command" ? [item.commandId] : []));
         expect(more(bar).filter((id) => icons.includes(id))).toEqual([]);
       }

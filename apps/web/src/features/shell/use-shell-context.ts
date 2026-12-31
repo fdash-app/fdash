@@ -1,7 +1,6 @@
 import { formatPathText, type PluginDto, type RootDto, type VfsPathDto } from "@fdash-app/contracts";
 import {
   activeTab,
-  type ClipboardActions,
   folderOf,
   type InputMode,
   isWritableLocation,
@@ -59,7 +58,8 @@ export interface ShellContextDeps extends Omit<JobContextDeps, "plugins" | "path
   readonly roots: readonly RootDto[];
   readonly files: ReturnType<typeof useFileActions>;
   readonly picker: ReturnType<typeof useFolderPicker>;
-  readonly clipboard: ClipboardActions;
+  /** What pastes: the clipboard, and Start on a waiting job. */
+  readonly pasting: Pick<AppContext, "clipboard" | "startWaitingJob">;
   readonly saveSettingsChange: (change: UserSettingsChange, done: string) => void;
   /** The user's home folder (settings), which Go home opens; `null` while none is set. */
   readonly homeFolder: VfsPathDto | null;
@@ -185,7 +185,7 @@ export function useShellContext(deps: ShellContextDeps) {
     uploading: files.uploading !== null || files.uploadAsked,
     ...jobContext({ ...deps, plugins, paths }),
     ...deps.views,
-    clipboard: deps.clipboard,
+    ...deps.pasting,
     invokePluginCommand: plugins.invoke,
     viewers: viewers.controls,
     setHome: (path) => deps.saveSettingsChange({ homeFolder: path }, t("tabMenu.homeSet")),
