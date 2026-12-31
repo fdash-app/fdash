@@ -7,6 +7,8 @@ import {
   LinkFrameDecoder,
   LinkFrameEncoder,
 } from "@fdash-app/contracts";
+import { helperServing } from "./helper-serving.ts";
+import type { OfferedFiles } from "./offered-files.ts";
 import type { ClipboardFailure, SystemClipboard } from "./system-clipboard.ts";
 
 /** A helper longer at one question than this is stopped. */
@@ -33,24 +35,49 @@ type Question = ClipboardLinkAppMessage extends infer Message
     : never
   : never;
 
+type Answer = Extract<ClipboardLinkHelperMessage, { id: number }>;
+
 interface Helper {
-  ask(question: Question): Promise<ClipboardLinkHelperMessage | undefined>;
+  /** `files`: what the question offers, asked for under its id from then on. */
+  ask(question: Question, files?: OfferedFiles): Promise<Answer | undefined>;
   end(): void;
   readonly alive: boolean;
 }
 
-/** One running helper: questions go one at a time, so there is one waiting answer at most. */
+/**
+ * One running helper: questions go one at a time, so there is one waiting answer at most. What the helper asks for
+ * while somebody pastes is answered beside them.
+ */
 function helperOn(child: HelperProcess, onProblem: (problem: string) => void): Helper {
   const encoder = new LinkFrameEncoder();
   let alive = true;
   let nextId = 0;
-  let waiting: { id: number; answer: (message: ClipboardLinkHelperMessage | undefined) => void } | undefined;
+  let waiting: { id: number; answer: (message: Answer | undefined) => void } | undefined;
   let parts: Uint8Array[] = [];
+  const frame = (kind: number, stream: number, payload?: Uint8Array): void => {
+    if (!alive) return;
+    child.stdin.write(encoder.header(kind, stream, payload?.length ?? 0));
+    if (payload !== undefined) child.stdin.write(payload);
+  };
+  const tell = (message: object): void =>
+    frame(LINK_MESSAGE, 0, Buffer.from(JSON.stringify(message), "utf8"));
+  const serving = helperServing({
+    message: (message) => {
+      try {
+        tell(message);
+      } catch {
+        // Too long for a frame.
+        tell({ type: "clipboard.refused", request: message.request });
+      }
+    },
+    frame,
+  });
   const stop = (problem?: string): void => {
     if (!alive) return;
     alive = false;
     if (problem !== undefined) onProblem(problem);
     child.kill("SIGKILL");
+    serving.end();
     waiting?.answer(undefined);
   };
   const received = (bytes: Uint8Array): void => {
@@ -61,7 +88,9 @@ function helperOn(child: HelperProcess, onProblem: (problem: string) => void): H
       json = undefined;
     }
     const parsed = ClipboardLinkHelperMessageSchema.safeParse(json);
-    if (parsed.success && "id" in parsed.data && parsed.data.id === waiting?.id) waiting.answer(parsed.data);
+    const message = parsed.success ? parsed.data : undefined;
+    if (message !== undefined && !("id" in message)) serving.ask(message);
+    else if (message !== undefined && message.id === waiting?.id) waiting.answer(message);
     else stop("The clipboard helper answered wrongly");
   };
   const unexpected = (): void => stop("The clipboard helper sent what is no answer");
@@ -76,7 +105,7 @@ function helperOn(child: HelperProcess, onProblem: (problem: string) => void): H
     data: unexpected,
     end: unexpected,
     abort: unexpected,
-    credit: unexpected,
+    credit: (request, bytes) => serving.credit(request, bytes),
     close: () => stop("The clipboard helper closed the link"),
     invalid: unexpected,
   });
@@ -89,29 +118,29 @@ function helperOn(child: HelperProcess, onProblem: (problem: string) => void): H
     get alive() {
       return alive;
     },
-    ask(question) {
+    ask(question, files) {
       if (!alive) return Promise.resolve(undefined);
       nextId += 1;
       const id = nextId;
+      if (files !== undefined) serving.add(id, files);
       return new Promise((resolve) => {
         const timer = setTimeout(
           () => stop("The clipboard helper did not answer in time"),
           CLIPBOARD_TIMEOUT_MS,
         );
-        const answer = (message: ClipboardLinkHelperMessage | undefined): void => {
+        const answer = (message: Answer | undefined): void => {
           waiting = undefined;
           clearTimeout(timer);
           resolve(message);
         };
         waiting = { id, answer };
-        const bytes = Buffer.from(JSON.stringify({ ...question, id }), "utf8");
-        child.stdin.write(encoder.header(LINK_MESSAGE, 0, bytes.length));
-        child.stdin.write(bytes);
+        tell({ ...question, id });
       });
     },
     end() {
-      // It ends with its input.
+      // It ends with its input, and takes back what it offered.
       alive = false;
+      serving.end();
       child.stdin.end();
     },
   };
@@ -134,21 +163,25 @@ export function helperClipboard({ start, onProblem }: HelperClipboardDeps): Syst
     }
   };
 
-  const ask = (question: Question): Promise<ClipboardLinkHelperMessage | undefined> => {
+  const ask = (question: Question, files?: OfferedFiles): Promise<Answer | undefined> => {
     const answer = last.then(() => {
       if (helper?.alive !== true) helper = startHelper();
-      return helper?.ask(question);
+      return helper?.ask(question, files);
     });
     last = answer;
     return answer;
   };
 
-  const failure = (message: ClipboardLinkHelperMessage | undefined): ClipboardFailure =>
+  const failure = (message: Answer | undefined): ClipboardFailure =>
     message?.type === "clipboard.failed" ? message.reason : "failed";
 
   return {
     async write({ mode, record, paths }) {
       const answer = await ask({ type: "clipboard.write", mode, record, paths: [...paths] });
+      return answer?.type === "clipboard.written" ? undefined : failure(answer);
+    },
+    async offer(record, files) {
+      const answer = await ask({ type: "clipboard.offer", record }, files);
       return answer?.type === "clipboard.written" ? undefined : failure(answer);
     },
     async read() {

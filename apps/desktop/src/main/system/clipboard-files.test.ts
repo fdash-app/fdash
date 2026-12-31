@@ -1,5 +1,6 @@
 import type { VfsPathDto } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
+import { fakeFilesCore } from "../../test-support/fake-files-core.ts";
 import type { IdentifiedItem, ItemAnswer } from "../core/running-core.ts";
 import { clipboardFiles } from "./clipboard-files.ts";
 import { plainOsPath } from "./plain-os-path.ts";
@@ -39,7 +40,14 @@ function setup() {
       if (!path.startsWith("C:\\work\\")) return { type: "refused", reason: "outside" };
       return { type: "found", path: item(...path.slice("C:\\work\\".length).split("\\")) };
     });
-  const ask = clipboardFiles({ clipboard, locate, identify, run: () => run });
+  const core = fakeFilesCore({
+    "/work": [
+      { name: "a.txt", kind: "f", text: "a" },
+      { name: "gone", kind: "f", text: "g" },
+    ],
+    "/work/a.zip//zip.zip:/": [{ name: "inside.txt", kind: "f", text: "from the archive" }],
+  });
+  const ask = clipboardFiles({ clipboard, locate, identify, run: () => run, fetch: core.fetch });
   return {
     ask,
     asked,
@@ -51,6 +59,7 @@ function setup() {
       run = "second";
     },
     written: () => lines.filter(({ how }) => how === "clipboard.write"),
+    offered: () => lines.filter(({ how }) => how === "clipboard.offer"),
     cleared: () => lines.filter(({ how }) => how === "clipboard.clear"),
   };
 }
@@ -60,20 +69,41 @@ const read = { type: "read" };
 const pasted = (token: number, accepted: boolean) => ({ type: "pasted", token, accepted });
 
 describe("copy and cut", () => {
-  it("writes the paths of the system and its own record, and counts what has no path", async () => {
-    const { ask, asked, written } = setup();
-    await expect(ask(write("copy", item("a.txt"), inArchive, item("gone")))).resolves.toEqual({
-      type: "written",
-      onlyHere: 2,
-    });
-    expect(asked).toEqual([item("a.txt"), item("gone")]);
+  it("writes the paths of the system and its own record", async () => {
+    const { ask, written, offered } = setup();
+    await expect(ask(write("copy", item("a.txt")))).resolves.toEqual({ type: "written", onlyHere: 0 });
     expect(written()).toEqual([expect.objectContaining({ mode: "copy", paths: ["C:\\work\\a.txt"] })]);
+    expect(offered()).toEqual([]);
+  });
+
+  it("offers all items as files when one has no path, and no part of them as paths", async () => {
+    const { ask, asked, written, offered } = setup();
+    await expect(ask(write("copy", item("a.txt"), inArchive))).resolves.toEqual({
+      type: "written",
+      onlyHere: 0,
+    });
+    expect(asked).toEqual([item("a.txt")]);
+    expect(written()).toEqual([]);
+    expect(offered()[0]?.files).toEqual([
+      { name: "a.txt", folder: false, text: "a" },
+      { name: "inside.txt", folder: false, text: "from the archive" },
+    ]);
     await expect(ask(read)).resolves.toEqual({
       type: "files",
       mode: "copy",
-      sources: [item("a.txt"), inArchive, item("gone")],
+      sources: [item("a.txt"), inArchive],
       token: 1,
     });
+  });
+
+  it("keeps a cut of an item without a path for fdash alone", async () => {
+    const { ask, written, offered } = setup();
+    await expect(ask(write("cut", item("a.txt"), inArchive))).resolves.toEqual({
+      type: "written",
+      onlyHere: 2,
+    });
+    expect(written()).toEqual([expect.objectContaining({ mode: "cut", paths: [] })]);
+    expect(offered()).toEqual([]);
   });
 
   it("keeps the order of many items, asked for together", async () => {
@@ -85,7 +115,7 @@ describe("copy and cut", () => {
 
   it("reads the record of an earlier run of the core for its paths alone", async () => {
     const { ask, restartCore } = setup();
-    await ask(write("copy", item("a.txt"), inArchive));
+    await ask(write("copy", item("a.txt")));
     restartCore();
     await expect(ask(read)).resolves.toMatchObject({ type: "files", sources: [item("a.txt")] });
   });
@@ -151,6 +181,7 @@ describe("paste", () => {
       locate: async () => undefined,
       identify: async () => [{ type: "found", path: item("a") }],
       run: () => "run",
+      fetch: async () => new Response(null, { status: 503 }),
     });
     await ask(read);
     await ask(pasted(7, true));

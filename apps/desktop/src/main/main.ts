@@ -177,6 +177,7 @@ async function start(): Promise<void> {
           clipboard,
           locate: (path) => core.locate(path),
           identify: (osPaths) => core.identify(osPaths),
+          fetch: (request) => core.fetch(request),
           run: () => core.run,
         });
   // As for items to open: only the app's own page.

@@ -9,6 +9,7 @@ import {
   type VfsPathDto,
 } from "@fdash-app/contracts";
 import type { IdentifiedItem, ItemAnswer } from "../core/running-core.ts";
+import { offeredFiles } from "./offered-files.ts";
 import { plainOsPath } from "./plain-os-path.ts";
 import type { SystemClipboard } from "./system-clipboard.ts";
 
@@ -20,6 +21,8 @@ export interface ClipboardFilesDeps {
   readonly identify: (osPaths: readonly string[]) => Promise<readonly IdentifiedItem[] | undefined>;
   /** Names the run of the core that is running. */
   readonly run: () => string;
+  /** A request to the core's API, by which the content of offered files is read. */
+  readonly fetch: (request: Request) => Promise<Response>;
 }
 
 /** Questions to the core that wait for their answer at once, so that many items take no round trip each. */
@@ -34,7 +37,7 @@ type Answer = DesktopClipboardWritten | DesktopClipboardRead | null;
  * that the last copy stays in the clipboard.
  */
 export function clipboardFiles(deps: ClipboardFilesDeps): (message: unknown) => Promise<Answer> {
-  const { clipboard, locate, identify, run } = deps;
+  const { clipboard, locate, identify, run, fetch } = deps;
   /** The state of the clipboard whose cut is being pasted, and of the one that was. */
   let pasting: number | undefined;
   let pasted: number | undefined;
@@ -58,14 +61,24 @@ export function clipboardFiles(deps: ClipboardFilesDeps): (message: unknown) => 
     return paths;
   };
 
+  /**
+   * Puts the items on the clipboard as paths of the system when all of them have one. Otherwise a copy is offered
+   * as files that are read when they are pasted, and a cut, which no other program could carry out, is kept for
+   * fdash alone: never a part of the items.
+   */
   const write = async ({ mode, sources }: Ask<"write">): Promise<DesktopClipboardWritten> => {
     const paths = await pathsOf(sources);
     if (paths === undefined) return { type: "problem", reason: "failed" };
-    const record = JSON.stringify({ run: run(), sources } satisfies ClipboardRecord);
+    const at = run();
+    const record = JSON.stringify({ run: at, sources } satisfies ClipboardRecord);
     if (record.length > CLIPBOARD_RECORD_MAX_LENGTH) return { type: "problem", reason: "tooLarge" };
-    const failure = await clipboard.write({ mode, record, paths });
+    const all = paths.length === sources.length;
+    const failure =
+      all || mode === "cut"
+        ? await clipboard.write({ mode, record, paths: all ? paths : [] })
+        : await clipboard.offer(record, offeredFiles(sources, { fetch, current: () => run() === at }));
     if (failure !== undefined) return { type: "problem", reason: failure };
-    return { type: "written", onlyHere: sources.length - paths.length };
+    return { type: "written", onlyHere: all || mode === "copy" ? 0 : sources.length };
   };
 
   /** The items of a record that this run of fdash wrote. */

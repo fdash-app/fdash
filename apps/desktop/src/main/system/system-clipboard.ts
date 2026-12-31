@@ -1,4 +1,5 @@
 import type { ClipboardLinkHelperMessage } from "@fdash-app/contracts";
+import type { OfferedFiles } from "./offered-files.ts";
 
 type Content = Extract<ClipboardLinkHelperMessage, { type: "clipboard.content" }>;
 
@@ -24,9 +25,14 @@ type ClipboardRead =
 export interface SystemClipboard {
   /** Replaces what the clipboard holds. */
   write(files: ClipboardFiles & { readonly record: string }): Promise<ClipboardFailure | undefined>;
+  /**
+   * Replaces what the clipboard holds with `files`, which have no path of the system, and the record. They are
+   * copied, and can be pasted only while the app runs.
+   */
+  offer(record: string, files: OfferedFiles): Promise<ClipboardFailure | undefined>;
   read(): Promise<ClipboardRead>;
   /** Empties the clipboard if it is still in the state `token`. */
   clear(token: number): Promise<ClipboardFailure | undefined>;
-  /** Ends what serves it; the files stay in the clipboard. */
+  /** Ends what serves it. Files with paths stay in the clipboard; offered ones are taken back. */
   dispose(): void;
 }

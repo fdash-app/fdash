@@ -85,6 +85,13 @@ renderer (apps/web build, sandboxed, context isolation)
   with the frames of the process links (`contracts/src/ipc/clipboard-link.ts`); none on Linux. A packaged app has the helper beside
   the core in `resources/core`. From source there is one only when asked: `pnpm --filter @fdash-app/desktop start` builds the debug
   helper and passes `--fdash-use-clipboard` (or `FDASH_DESKTOP_CLIPBOARD_EXECUTABLE` names it); in tests a recorder stands in.
+- **Files without a path of the system** (in archives). When a copy has one, the app writes no paths: it asks the helper to
+  offer all of the items (`clipboard.offer`), which puts an OLE data object on the clipboard, served by a thread of its own
+  (`fdash-os`, `offer_thread.rs`). When a program pastes, the helper asks for the list (`clipboard.list`) and for each
+  file's bytes (`clipboard.open`), which come as streams of the link with the credit of its frames. The main process answers
+  from the core's API as any client: `GET /fs/list/parts` folder by folder and `GET /fs/content` with a range
+  (`offered-files.ts`, `helper-serving.ts`), so nothing asks what a path is in. A core started anew refuses them; a cut of
+  such items is kept for fdash alone.
 - **Who asks for it.** Where there is a clipboard, the preload has `clipboard` in the bridge, and the page's platform
   `clipboardFiles`, which makes `ClipboardActions` the computer's instead of the core's drafts
   (`apps/web/src/features/clipboard/`). The page sends and gets `VfsPath` only (`contracts/src/ipc/desktop-clipboard.ts`); the

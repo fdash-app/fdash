@@ -25,7 +25,7 @@ export type DesktopClipboardAsk = z.infer<typeof DesktopClipboardAskSchema>;
 const ProblemSchema = z.enum(["busy", "tooLarge", "failed", "refused"]);
 export type DesktopClipboardProblem = z.infer<typeof ProblemSchema>;
 
-/** The answer to `write`; `onlyHere`: items with no path of the system, which only fdash can paste. */
+/** The answer to `write`; `onlyHere`: how many of the items only fdash can paste. */
 export const DesktopClipboardWrittenSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("written"), onlyHere: CountSchema }),
   z.object({ type: z.literal("problem"), reason: ProblemSchema }),

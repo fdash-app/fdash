@@ -25,7 +25,10 @@ test("files are copied, cut and pasted through the computer's clipboard, with no
   const work = join(DESKTOP_ROOT, "work");
   for (const folder of ["clip", "second"]) mkdirSync(join(work, folder));
   for (const name of ["a.txt", "b.txt"]) writeFileSync(join(work, "clip", name), name);
-  writeFileSync(join(work, "clip", "old.zip"), zipBytes({ "inside.txt": "from the archive" }));
+  writeFileSync(
+    join(work, "clip", "old.zip"),
+    zipBytes({ "inside.txt": "from the archive", "sub/deep.txt": "deeper" }),
+  );
   const there =
     (...of: string[]) =>
     () =>
@@ -93,18 +96,28 @@ test("files are copied, cut and pasted through the computer's clipboard, with no
     await app.messages.expectInfo("Nothing was pasted: 1 item is no longer there.");
     expect(existsSync(join(work, "target", "a.txt"))).toBe(true);
 
-    // A file in an archive has no path of the system: only fdash can paste it.
+    // Files in an archive have no path of the system: they are offered, and read when they are pasted. The
+    // recorder reads them at once, through the app and the core, as another program would.
     await app.left.goTo("/work/clip");
     await app.left.expectFolder("clip");
     await app.left.openWithDoubleClick("old.zip");
-    await app.left.click("inside.txt");
+    await app.left.click("sub", ["Control"]);
+    await app.left.click("inside.txt", ["Control"]);
     await app.press("Control+c");
-    await app.messages.expectInfo("Copied 1 item to the clipboard. 1 of them can be pasted only in fdash.");
-    expect(clipboardAsked(dataDir).at(-1)).toMatchObject({ how: "clipboard.write", paths: [] });
+    await app.messages.expectInfo("Copied 2 items to the clipboard.");
+    expect(clipboardAsked(dataDir).at(-1)).toMatchObject({
+      how: "clipboard.offer",
+      files: [
+        { name: "sub", folder: true },
+        { name: "inside.txt", folder: false, text: "from the archive" },
+        { name: "sub/deep.txt", folder: false, text: "deeper" },
+      ],
+    });
+    // fdash itself pastes from its record, with a job.
     await app.left.goTo("/work/second");
     await app.left.expectFolder("second");
     await app.press("Control+v");
-    await expect.poll(there("second/inside.txt")).toBe(true);
+    await expect.poll(there("second/inside.txt", "second/sub/deep.txt")).toBe(true);
   } finally {
     await electron.close();
   }

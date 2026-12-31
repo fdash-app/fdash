@@ -1,4 +1,18 @@
+import type { OfferedFiles } from "./offered-files.ts";
 import type { ClipboardFiles, SystemClipboard } from "./system-clipboard.ts";
+
+/** What a program that pastes offered files would get, each file read as text; `null`: they cannot be given. */
+async function pasted(files: OfferedFiles): Promise<object[] | null> {
+  const items = await files.list();
+  if (items === undefined) return null;
+  const found: object[] = [];
+  for (const [at, { segments, folder }] of items.entries()) {
+    const content = folder ? undefined : await files.open(at, 0, new AbortController().signal);
+    const text = content === undefined ? {} : { text: await new Response(content).text() };
+    found.push({ name: segments.join("/"), folder, ...text });
+  }
+  return found;
+}
 
 /**
  * A clipboard of the app's own that writes down what it is asked: for the tests of the desktop app, so that none ever
@@ -17,6 +31,13 @@ export function recordingClipboard(
       held = files;
       token += 1;
       await record({ how: "clipboard.write", ...files });
+      return undefined;
+    },
+    // As if it were pasted at once, so that a test sees what a program would get.
+    async offer(own, files) {
+      held = { mode: "copy", paths: [], record: own };
+      token += 1;
+      await record({ how: "clipboard.offer", record: own, files: await pasted(files) });
       return undefined;
     },
     async read() {
