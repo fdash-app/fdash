@@ -13,6 +13,11 @@ const BUILDS = process.env.FDASH_E2E_BUILT === "1" ? [] : ["pnpm build:e2e", SER
 /** Its result is empty or ends with `&&`. */
 const BUILD = BUILDS.map((build) => `${build} && `).join("");
 
+// The whole path is matched: each pattern is anchored, so that the name of a folder above never hides specs.
+const desktopSpecs = /[\\/]desktop-[^\\/]*\.spec\.ts$/;
+const mobileSpecs = /[\\/]mobile-[^\\/]*\.spec\.ts$/;
+const electronSpecs = /[\\/]e2e[\\/]electron[\\/]/;
+
 /** End-to-end tests in Chromium only: desktop and one Android profile (decisions-log, Q6). */
 export default defineConfig({
   testDir: "e2e",
@@ -40,12 +45,12 @@ export default defineConfig({
     {
       name: "desktop-chromium",
       use: { ...devices["Desktop Chrome"] },
-      testIgnore: [/mobile-.*\.spec\.ts/, /electron\//],
+      testIgnore: [mobileSpecs, electronSpecs],
     },
     {
       name: "android-chromium",
       use: { ...devices["Pixel 7"] },
-      testIgnore: [/desktop-.*\.spec\.ts/, /electron\//],
+      testIgnore: [desktopSpecs, electronSpecs],
     },
   ],
   webServer: {
