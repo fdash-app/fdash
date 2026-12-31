@@ -94,7 +94,7 @@ Steps 1 and 2 need nothing of Windows and are worth having alone. Step 5 is the 
 - A cut that was pasted in fdash empties the clipboard, if it still holds the same. A cut pasted in Explorer is moved by Explorer.
 - The page never sees a path of the system. It sends and gets `VfsPath`; the app and the core translate.
 - The helper is a process of its own: a program that reads slowly or an error in it must stop neither the window nor the core. It gets messages over stdin and stdout, checked by schemas of `contracts`, and no command line made from names. Its size counts in the package, not in `fdash-server`.
-- **Tests never touch the clipboard of who runs them.** All but the helper use the recorder. The helper is tested in a window station of its own (`CreateWindowStation`), which has its own clipboard; if that does not work, its real calls stay untested by machine and the report says so. A hidden desktop is not enough, it shares the clipboard.
+- **Tests never touch the clipboard of who runs them.** All but the helper's calls use the recorder. The real calls are tested in CI alone, where the clipboard is nobody's ([ADR-0063](../adr/0063-the-clipboard-of-the-system.md)). A hidden desktop is not enough, it shares the clipboard.
 
 ### State
 
@@ -103,7 +103,7 @@ Steps 1 and 2 need nothing of Windows and are worth having alone. Step 5 is the 
 | 1    | done      | HTTP API 8.0.0: the route that added to a draft is gone, so the line 7 is dropped                                                                          |
 | 2    | done      | `job.discard` is now a job action, so its failure is said as that of a job, not of the clipboard                                                           |
 | 3    | done      | `item.identify` on the desktop link only; no conformance cases, as `item.locate` has none (adapter and link tests); the app does not send it before step 5 |
-| 4    | done      | ADR-0063; nothing calls the port yet. The real calls of the clipboard are untested: a window station of the test's own refused `OpenClipboard`             |
+| 4    | done      | ADR-0063; nothing calls the port yet. The real calls are tested in CI alone                                                                                |
 | 5    | not begun |                                                                                                                                                            |
 | 6    | not begun |                                                                                                                                                            |
 | 7    | not begun |                                                                                                                                                            |

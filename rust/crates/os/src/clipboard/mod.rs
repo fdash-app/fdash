@@ -1,10 +1,12 @@
 //! The files in the clipboard of the system, on Windows (ADR-0063): paths, copy or cut, and a record of the caller's own.
 
 mod drop_files;
+mod effect;
 #[cfg(windows)]
 mod windows;
 
 pub use drop_files::{drop_files, paths_of_drop_files};
+pub use effect::{DROP_COPY, DROP_MOVE, is_cut};
 #[cfg(windows)]
 pub use windows::{clear_clipboard, read_clipboard, write_clipboard};
 

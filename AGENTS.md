@@ -150,10 +150,11 @@ rust/              The core, one crate per layer in `rust/crates/`, one per remo
   application/     Use cases, ports, JobCoordinator. No I/O.
   core-api/        Transport-neutral core API: routes, validation, identity, DTO mapping, error bodies, stream
                    routes, event protocol; `wire`: domain to wire codecs (OQ-3 A)
-  os/              Calls of the operating system (files, processes); the only `unsafe` code
+  os/              Calls of the operating system (files, processes, the clipboard); the only `unsafe` code
   adapters/        Implementations of the application ports
   job-runtime/     Code executed inside worker processes
   wasm-host/       Runs one WebAssembly plugin in wasmtime, in a process of its own
+  clipboard/       The clipboard helper of the desktop app on Windows (`fdash-clipboard`, ADR-0063), a process of its own
   server/          The executable `fdash-server`: composition root, HTTP/WS transport, static web assets, the
                    desktop app's core, and the modes of a worker, a WebAssembly plugin, its compiler and the reader of
                    plugin repositories

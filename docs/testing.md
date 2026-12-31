@@ -182,6 +182,10 @@ cargo it fails and says how to get it. CI runs it on Linux and Windows with `--a
 the lints (`--part lints`) beside the tests (`--part tests`), which compile nothing in common. The rules
 that need no compiler are in `tooling/architecture/src/rust-workspace.ts` and run in the unit suite.
 
+**The clipboard of the system** (`rust/crates/os/tests/system_clipboard.rs`, ADR-0063): no test on anybody's computer may open it.
+Its tests run only with `FDASH_TEST_SYSTEM_CLIPBOARD=1` and `GITHUB_ACTIONS=true` together, which the job `rust`, tests on
+Windows, has; elsewhere they say that they are left out. Never set the variable on a computer somebody uses.
+
 A module of the core (`rust/modules/<name>/`, ADR-0056) has its tests in its own crate, so `cargo test -p fdash-<name>` runs all of them but the
 conformance cases. Its routes are tested through the real dispatcher with `module_api`, and one test runs `route_problems` over them
 (`fdash-core-api`, feature `testing`): each needs a request that works, and is refused under a deny-all policy. Its layers are proven by

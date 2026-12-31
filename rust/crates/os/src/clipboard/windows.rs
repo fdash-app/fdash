@@ -15,11 +15,9 @@ use windows_sys::Win32::System::Memory::{
 use windows_sys::Win32::UI::WindowsAndMessaging::{CreateWindowExW, DestroyWindow, HWND_MESSAGE};
 
 use super::{ClipboardError, ClipboardFiles, ClipboardLimits, Units};
-use super::{drop_files, paths_of_drop_files};
+use super::{DROP_COPY, DROP_MOVE, drop_files, is_cut, paths_of_drop_files};
 
 const CF_HDROP: u32 = 15;
-const COPY: u32 = 1;
-const MOVE: u32 = 2;
 const TRIES: u32 = 5;
 const PAUSE: Duration = Duration::from_millis(20);
 /// More bytes of names than this are not taken in.
@@ -190,7 +188,12 @@ pub fn write_clipboard(cut: bool, record: &[u16], paths: &[Units]) -> Result<(),
     clipboard.empty()?;
     let written = list
         .map_or(Ok(()), |list| clipboard.set(CF_HDROP, &list))
-        .and_then(|()| clipboard.set(effect, &(if cut { MOVE } else { COPY }).to_le_bytes()))
+        .and_then(|()| {
+            clipboard.set(
+                effect,
+                &(if cut { DROP_MOVE } else { DROP_COPY }).to_le_bytes(),
+            )
+        })
         .and_then(|()| clipboard.set(own, &record));
     if written.is_err() {
         // A part of it would be read as the whole.
@@ -215,7 +218,7 @@ pub fn read_clipboard(limits: ClipboardLimits) -> Result<ClipboardFiles, Clipboa
         .ok()
         .flatten();
     Ok(ClipboardFiles {
-        cut: effect.is_some_and(|effect| effect & MOVE != 0),
+        cut: effect.is_some_and(is_cut),
         paths,
         record: record.and_then(|bytes| record_of(&bytes, limits.record)),
         token: sequence(),

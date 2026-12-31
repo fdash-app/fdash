@@ -15,7 +15,7 @@ a program that hands it over late or wrongly must stop neither the window nor th
   at. The core only turns a `VfsPath` into a path of the system and back (`item.locate`, `item.identify`, ADR-0062).
 - **No page sees a path of the system** (owner), nor the record below: the page sends and gets `VfsPath`, and the main
   process composes and reads what stands in the clipboard.
-- **A helper of its own on Windows** (owner): `fdash-clipboard.exe`, the crate `fdash-clipboard`, with the calls in
+- **A helper of its own on Windows:** `fdash-clipboard.exe`, the crate `fdash-clipboard`, with the calls in
   `fdash-os` as they need `unsafe`. The main process starts it at the first use and keeps it; it ends with its stdin.
   It takes no arguments and speaks over stdin and stdout in the frames of ADR-0014, with the messages of
   `contracts/src/ipc/clipboard-link.ts`: write, read, and clear if the clipboard is still in the state that was read
@@ -24,6 +24,8 @@ a program that hands it over late or wrongly must stop neither the window nor th
 - **Plain data for now:** `CF_HDROP`, `Preferred DropEffect` and the registered format `fdash clipboard` for fdash's own
   record, all set in one opening, so the files stay in the clipboard after fdash ends. Files that have to be fetched only
   when they are pasted (in archives) need OLE and come with their own step.
+- **A cut is a move and no copy:** what is read is a cut only when the effect names a move and not a copy too. A program
+  that offers both means a copy, as a wrong move is worse than a wrong copy.
 - **Bounded and checked:** at most as many paths as a plan has sources, a list of at most 16 MiB with its terminator and
   wide characters (an ANSI list is refused), a record of at most 8 Mi units (a longer one is left out). A clipboard that
   another program holds is tried five times within a tenth of a second, then `busy`.
@@ -45,8 +47,9 @@ a program that hands it over late or wrongly must stop neither the window nor th
 ## Consequences
 
 - One more executable in the Windows packages, with its own size limit (docs/releasing.md).
-- **The real calls of the clipboard are tested by no machine.** A test may never open the clipboard of who runs it. A
-  window station of its own has a clipboard of its own, but in one made with `CreateWindowStationW` without a name,
-  `OpenClipboard` was refused (2026-12-31, Windows 11, a normal user). Tested are the layout of the list of files, the
-  helper's link and answers over a stand-in, and the app over a fake helper and the recorder. The calls are to be tried
-  by hand before the feature ships.
+- **The real calls of the clipboard are tested in CI alone** (`rust/crates/os/tests/system_clipboard.rs`, with Windows
+  PowerShell 5.1 as the other program): a test may never open the clipboard of who runs it, and a runner's is nobody's.
+  They need `FDASH_TEST_SYSTEM_CLIPBOARD=1`, which only the workflow sets, and `GITHUB_ACTIONS=true`. A window station
+  of a test's own has a clipboard of its own, but in one made with `CreateWindowStationW` without a name,
+  `OpenClipboard` was refused (2026-12-31, Windows 11, a normal user). The layout of the list of files, the helper's
+  link and answers over a stand-in, and the app over a fake helper and the recorder are tested everywhere.

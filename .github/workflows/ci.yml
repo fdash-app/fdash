@@ -310,6 +310,9 @@ jobs:
         # Not Git Bash: see the job `windows`. With the backup privilege Windows also lets a file be read
         # that a program shares with nobody (held_files.rs).
         shell: pwsh
+        env:
+          # A runner's clipboard is nobody's: only here do the tests open it (ADR-0063).
+          FDASH_TEST_SYSTEM_CLIPBOARD: ${{ matrix.part == 'tests' && runner.os == 'Windows' && '1' || '' }}
         run: node tooling/rust/check.mjs --always --part ${{ matrix.part }}
       - uses: ./.github/actions/rust-save
         with:
