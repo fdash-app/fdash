@@ -9,9 +9,11 @@ inputs:
 runs:
   using: composite
   steps:
+    # Without the version of the image (docs/testing.md "Records").
     - id: image
       if: github.event_name != 'pull_request'
-      uses: ./.github/actions/image
+      shell: bash
+      run: echo "id=${ImageOS:-$(uname -s)}" >> "$GITHUB_OUTPUT"
     - if: github.event_name != 'pull_request'
       shell: bash
       env:

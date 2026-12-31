@@ -52,10 +52,10 @@ jobs:
       linux-arm64: ${{ steps.image.outputs.linux-arm64 }}
       windows: ${{ steps.image.outputs.windows }}
     steps:
-      # As in ./.github/actions/image, which would need a checkout.
+      # The system without the version of its image, as ./.github/actions/record-pass writes it.
       - id: image
         shell: bash
-        run: echo "${{ matrix.id }}=${ImageOS:-$(uname -s)}-${ImageVersion:-$(uname -r)}" >> "$GITHUB_OUTPUT"
+        run: echo "${{ matrix.id }}=${ImageOS:-$(uname -s)}" >> "$GITHUB_OUTPUT"
 
   plan:
     name: Plan

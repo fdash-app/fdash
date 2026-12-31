@@ -1,15 +1,15 @@
 import type { Runner } from "./gated-jobs.ts";
 
 /**
- * A record says that a part passed with some content on some image of the runner. It is an entry of the cache of
+ * A record says that a part passed with some content on some system of the runner. It is an entry of the cache of
  * GitHub Actions without a content that matters: its name says everything, and GitHub says which ref wrote it.
  */
 const PREFIX = "passed";
 
-/** The images of the runners in use, `<ImageOS>-<ImageVersion>`. */
+/** The systems of the runners in use, such as "ubuntu26", without the version of the image: GitHub changes it every week. */
 export type Images = Readonly<Record<Runner, string>>;
 
-/** The name of a record without the image, which the job adds that writes it (`.github/actions/record-pass`). */
+/** The name of a record without the system, which the job adds that writes it (`.github/actions/record-pass`). */
 export const recordName = (part: string, hash: string): string => `${PREFIX}-${part}-${hash}`;
 
 export const recordKey = (name: string, image: string): string => `${name}-${image}`;

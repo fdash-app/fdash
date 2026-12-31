@@ -100,7 +100,7 @@ is the single required check. What a run does is decided in `tooling/ci`, with t
 "The same content" is a hash over **every file of the commit** except the areas that the job is known not to depend on
 (`areas.ts`: documents, the web app or only its sources, the browser tests, the desktop app, the conformance suite). So the toolchain, the lock files,
 the workflows, the tooling and also a new folder that nobody thought of count for every job, and lead to a full run. The
-image of the runner with its version counts too. A path goes into an area only when nothing that ignores the area reads it. Files that one part reads all the same are
+system of the runner counts too (`ubuntu26`), the version of its image does not. A path goes into an area only when nothing that ignores the area reads it. Files that one part reads all the same are
 in its `reads`: the `process` suite drives the text logic through three modules of the web app and needs its words, so a change of these runs that suite, and
 none of the other jobs of the core. `reads.test.ts` compares that list with what the test imports.
 
@@ -117,10 +117,12 @@ run against the unpacked app.
 **What is released is compiled once** in a run (docs/releasing.md "Files of a release"): the startup measurement, the image and the desktop packages take
 the same executable, plugins and licence texts.
 
-**Records.** The last step of a job writes a record, an entry of GitHub's cache named `passed-<part>-<hash>-<image>`; it runs
+**Records.** The last step of a job writes a record, an entry of GitHub's cache named `passed-<part>-<hash>-<system>`; it runs
 only when every step before it passed. A record of any branch of the repository counts on every other, because the name holds the content. One
 of a pull request never does: its workflow could have been changed. When GitHub does not answer, everything runs. GitHub
-deletes entries that nobody restored for seven days, and records are only listed, so each part runs again at least once a week.
+deletes entries that nobody restored for seven days, and records are only listed, so each part runs again at least once a week. That is also when
+a new version of the runner's image is tried, besides a release: GitHub puts one out about every week and hands out the old and the new one side by side
+for days, so with the version in the name a change of a text ran everything again.
 
 **Full runs.** When started by hand (`gh workflow run ci.yml --ref dev`) no record counts and the core, the
 plugins and the image are built from nothing. Only tools and packages with a fixed version come from caches there (pnpm's store,
