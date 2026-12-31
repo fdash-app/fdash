@@ -50,6 +50,27 @@ describe("the workflow ci.yml", () => {
       expect(job("images")).toContain(`      ${id}: \${{ steps.image.outputs.${id} }}\n`);
   });
 
+  it("lets the planner and the builders read other runs, and nobody else", () => {
+    const readers = [...jobs].flatMap(([id, block]) =>
+      block.includes("\n      actions: read\n") ? [id] : [],
+    );
+    expect(readers.sort()).toEqual(["plan", ...BUILD_JOBS].sort());
+  });
+
+  it.each(["build-core", "build-release-files"])(
+    "takes the build of another run in %s only to build on it",
+    (name) => {
+      const action = readFileSync(
+        join(import.meta.dirname, `../../../.github/actions/${name}/action.yml`),
+        "utf8",
+      );
+      expect(action.replaceAll("\r\n", "\n")).toMatch(
+        /- id: taken\n {6}if: inputs\.fresh != 'true' && github\.event_name != 'pull_request' && .+\n {6}uses: \.\/\.github\/actions\/take-build\n/,
+      );
+      expect(action).toContain("uses: ./.github/actions/keep-build");
+    },
+  );
+
   it.each(BUILD_JOBS)("runs %s when the plan names it", (id) => {
     expect(needsOf(id)).toEqual(["plan"]);
     expect(job(id)).toContain(`    if: contains(fromJSON(needs.plan.outputs.plan).builds, '${id}')\n`);

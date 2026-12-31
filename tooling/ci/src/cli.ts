@@ -1,14 +1,16 @@
 import { execFile } from "node:child_process";
 import { appendFile } from "node:fs/promises";
 import { promisify } from "node:util";
+import { buildSources } from "./build-sources.ts";
 import { parseTree, type TreeFile } from "./content-hash.ts";
 import { RUNNERS } from "./gated-jobs.ts";
 import { makePlan, type Plan, planSummary } from "./plan.ts";
 import { type Images, parseEntries, provesPass } from "./records.ts";
+import { takeBuild } from "./take-build.ts";
 import { type JobResults, verdictProblems } from "./verdict.ts";
 
 const USAGE =
-  "Usage: node tooling/ci/src/cli.ts plan | verdict (in the workflow ci.yml, which sets the variables)";
+  "Usage: node tooling/ci/src/cli.ts plan | verdict | take <artifact> <key> <folder> (in ci.yml, which sets the variables)";
 
 function variable(name: string): string {
   const value = process.env[name];
@@ -73,9 +75,19 @@ function verdict(): void {
   else console.log("Every job passed, now or before with the same content");
 }
 
-const [command] = process.argv.slice(2);
+/** Takes what another run built of the same content (.github/actions/take-build). Never fails: then the job compiles. */
+async function take(name: string, key: string, folder: string): Promise<void> {
+  const repository = { name: variable("GITHUB_REPOSITORY"), id: Number(variable("GITHUB_REPOSITORY_ID")) };
+  const api = `${variable("GITHUB_API_URL")}/repos/${repository.name}`;
+  const sources = buildSources(api, variable("GH_TOKEN"), folder);
+  const run = await takeBuild({ name, key }, repository, sources, (line) => console.log(line));
+  await appendFile(variable("GITHUB_OUTPUT"), `hit=${run !== undefined}\n`);
+}
+
+const [command, ...args] = process.argv.slice(2);
 if (command === "plan") await plan();
 else if (command === "verdict") verdict();
+else if (command === "take" && args.length === 3) await take(...(args as [string, string, string]));
 else {
   console.error(USAGE);
   process.exitCode = 64;

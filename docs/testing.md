@@ -135,6 +135,16 @@ otherwise build them only check that they are there. The same content on the sam
 The WebAssembly modules among them (the plugins and the text logic) take longer than the core and change less often, so they are also kept alone (`modules-*`):
 their builds compare the hash of their sources and of the toolchain, and make only anew what differs.
 
+**Builds of other runs.** What the build jobs make (the core for the tests and the files of a release) is taken, not made again, when a
+run of **any branch** finished it from the same content: the usual way from `ci/<name>` to `dev`. The cache cannot do that (a branch reads
+only its own entries, those of its base and of `main`), artifacts can. Beside the archive, `.github/actions/keep-build` uploads a tiny
+artifact `built-<key>`, whose name is that of the content (and of the image where it links). On a cache miss `take-build` asks for it
+by name (`tooling/ci/src/take-build.ts`) and downloads the archive of that run. Trust is as for the records: only a push or manual run
+of `ci.yml` whose head is this repository, never a pull request, also not one from a branch of the repository. The download must have the
+digest GitHub names and the archive the files of its kind (`built-files.ts`). When anything is missing or odd, or GitHub does not answer,
+the job compiles. A run from nothing takes nothing (it offers what it built), and a pull request neither takes nor offers. Artifacts and
+their names are kept for three days; after that the branch's cache or a new build serves.
+
 To add a job: a row in `gated-jobs.ts`, the job in `ci.yml` with `record-pass` as its last step, and its name in the list of the job `ci`.
 
 ### Browser tests in CI
@@ -154,7 +164,8 @@ changed has about 10 others beside them, and on `dev` up to 8 that package; more
 ### Caches of CI
 
 GitHub keeps 10 GB for the repository and deletes what was not used for the longest time. A branch reads its own entries and those of
-`main`, where no run writes any; a pull request also those of its base, and what it writes nobody else can read.
+`main`, where no run writes any; a pull request also those of its base, and what it writes nobody else can read. What is built from content
+is therefore also handed from run to run as artifacts ("Builds of other runs" above).
 
 | Entry                                           | Size                                                     | New one                                               |
 | ----------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------- |
@@ -170,7 +181,9 @@ GitHub keeps 10 GB for the repository and deletes what was not used for the long
 Of cargo's folder only the crates of others are kept (`.github/actions/rust-save`). Ours would compile again anyway, because cargo goes by the times of
 files and a checkout makes all of them new, and with their test programs they made the former cache 3.2 GB, which took up to two minutes to
 unpack in every job. A lost entry costs time and never a wrong answer. `dev` needs about 2.5 GB for the crates, so the rest
-stays for what is built from each content; of those the oldest go first. The image has no cache of its layers: with the files of a release handed over,
+stays for what is built from each content; of those the oldest go first. A branch whose build was taken from another run compiles
+nothing and saves no crates, so `dev` does not keep a second copy of them; a commit pushed to `dev` alone compiles with whatever crates
+`dev` still has. The image has no cache of its layers: with the files of a release handed over,
 only the installation and the web build are left of it, about a minute.
 
 ## Rust workspace

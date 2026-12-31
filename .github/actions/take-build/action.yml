@@ -1,0 +1,30 @@
+name: Take what another run built
+description: >-
+  A build of the same content that a push or manual run of this repository finished, on any branch: the cache of GitHub
+  is not read across branches, artifacts are (docs/testing.md "Builds of other runs"). The job needs `actions: read` and
+  the Node of .node-version. Never fails: without an answer to be sure of, the job compiles.
+inputs:
+  name:
+    description: The name of the artifact with the files
+    required: true
+  key:
+    description: The name of their content, as ./.github/actions/keep-build got it
+    required: true
+  into:
+    description: The folder for the archive
+    required: true
+outputs:
+  hit:
+    description: '"true" when the archive is there'
+    value: ${{ steps.take.outputs.hit }}
+runs:
+  using: composite
+  steps:
+    - id: take
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        NAME: ${{ inputs.name }}
+        KEY: ${{ inputs.key }}
+        INTO: ${{ inputs.into }}
+      run: node tooling/ci/src/cli.ts take "$NAME" "$KEY" "$INTO"

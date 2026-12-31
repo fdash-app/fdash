@@ -1,0 +1,40 @@
+name: Keep a build for other jobs and runs
+description: >-
+  The archive as the artifact that the jobs of this run take, and beside it the artifact `built-<key>`, by which
+  ./.github/actions/take-build of a later run finds this one. Uploaded only after the build succeeded.
+inputs:
+  name:
+    description: The name of the artifact with the files
+    required: true
+  key:
+    description: The name of their content
+    required: true
+  path:
+    description: The archive
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ inputs.path }}
+        if-no-files-found: error
+        compression-level: 3
+        # Long enough to run failed jobs again, and to go from a `ci/` branch to `dev`.
+        retention-days: 3
+        overwrite: true
+    # Nobody takes anything from a pull request (tooling/ci/src/built-answers.ts), so it offers nothing.
+    - if: github.event_name != 'pull_request'
+      shell: bash
+      env:
+        RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: mkdir -p .test-tmp/built && echo "$RUN" > .test-tmp/built/run.txt
+    - if: github.event_name != 'pull_request'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: built-${{ inputs.key }}
+        path: .test-tmp/built/run.txt
+        if-no-files-found: error
+        retention-days: 3
+        overwrite: true
