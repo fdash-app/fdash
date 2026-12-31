@@ -19,7 +19,7 @@ use fdash_adapters::vfs::{LocalItemLocator, LocalRootRegistry};
 use fdash_application::ports::{
     Clock, Drives, IdGenerator as _, Logger, ProcessLauncher, TaskSpawner,
 };
-use fdash_application::use_cases::LocateItem;
+use fdash_application::use_cases::{IdentifyItems, LocateItem};
 use fdash_contracts::{FdashConfig, USER_DATA_DEFINITIONS};
 use fdash_core_api::modules::{ModuleParts, ModuleRoute};
 use fdash_core_api::{CoreApi, CoreApiParts};
@@ -48,6 +48,13 @@ pub(crate) struct StartCoreOptions<'start> {
     pub(crate) drives: Option<Arc<dyn Drives>>,
 }
 
+/// The two ways between an item and its real path.
+#[derive(Debug, Clone)]
+pub(crate) struct ItemPaths {
+    pub(crate) locate: LocateItem,
+    pub(crate) identify: IdentifyItems,
+}
+
 /// A wired and started core, ready for a transport.
 #[derive(Debug)]
 pub(crate) struct StartedCore {
@@ -55,7 +62,7 @@ pub(crate) struct StartedCore {
     pub(crate) api: CoreApi,
     pub(crate) logger: Arc<dyn Logger>,
     /// Real paths, for the desktop app alone: not part of `api` (ADR-0062).
-    pub(crate) items: LocateItem,
+    pub(crate) items: ItemPaths,
     shutdown: Arc<Shutdown>,
 }
 
@@ -178,15 +185,19 @@ pub(crate) async fn start_core(
         config,
         api,
         logger,
-        items: item_locator(&core, roots),
+        items: item_paths(&core, roots),
         shutdown,
     })
 }
 
 /// Real paths of items in the local roots (ADR-0062).
-fn item_locator(core: &Core, roots: Arc<LocalRootRegistry>) -> LocateItem {
+fn item_paths(core: &Core, roots: Arc<LocalRootRegistry>) -> ItemPaths {
     let locator = Arc::new(LocalItemLocator::new(roots));
-    LocateItem::new(Arc::clone(&core.use_case_deps), locator)
+    let deps = &core.use_case_deps;
+    ItemPaths {
+        locate: LocateItem::new(Arc::clone(deps), locator.clone()),
+        identify: IdentifyItems::new(Arc::clone(deps), locator),
+    }
 }
 
 async fn start_or_end(core: &Core, shutdown: &Shutdown) -> Result<(), String> {

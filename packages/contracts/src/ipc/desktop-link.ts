@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { VfsPathSchema } from "../common.ts";
+import { MAX_PLAN_SOURCES } from "../plans.ts";
 import { BYTE_FRAME_MAX_BYTES, BYTE_FRAME_WINDOW } from "./desktop-channel.ts";
 import { MAX_STREAM_ID } from "./link-frames.ts";
 
@@ -28,6 +29,17 @@ const WindowIdSchema = z.string().min(1).max(64);
 const StreamIdSchema = z.number().int().min(1).max(MAX_STREAM_ID);
 const SchemeRequestIdSchema = z.number().int().nonnegative();
 const LocateIdSchema = z.number().int().nonnegative();
+/** A path as the system writes it; 32,767 is the longest Windows takes. */
+const OsPathSchema = z.string().min(1).max(32_767);
+/** What the path of an item of the system is in fdash, or why it is none. */
+const IdentifiedItemSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("found"), path: VfsPathSchema }),
+  /** `outside`: in no root of fdash; `gone`: nothing is there; `unsupported`: fdash cannot name it. */
+  z.object({
+    type: z.literal("refused"),
+    reason: z.enum(["outside", "gone", "denied", "unsupported", "failed"]),
+  }),
+]);
 const LinkHeadersSchema = z.array(z.tuple([z.string().max(256), z.string().max(65_536)])).max(200);
 
 /** One text of a window's channel. Texts of a window are delivered in the order of their messages. */
@@ -89,6 +101,15 @@ export const DesktopLinkClientMessageSchema = z.discriminatedUnion("type", [
    * has the message: neither a window's channel nor the HTTP API can ask for a real path.
    */
   z.object({ type: z.literal("item.locate"), id: LocateIdSchema, path: VfsPathSchema }),
+  /**
+   * The way back: which items of fdash these paths of the system are, for files that another program put
+   * into the clipboard. Only this link has the message, as `item.locate`.
+   */
+  z.object({
+    type: z.literal("item.identify"),
+    id: LocateIdSchema,
+    osPaths: z.array(OsPathSchema).min(1).max(MAX_PLAN_SOURCES),
+  }),
   StreamCreditSchema,
   StreamCancelSchema,
 ]);
@@ -116,6 +137,12 @@ export const DesktopLinkCoreMessageSchema = z.discriminatedUnion("type", [
     osPath: z.string().min(1),
     kind: z.enum(["file", "folder"]),
     mayRun: z.boolean(),
+  }),
+  /** The answer to `item.identify`: one for each path, in the order asked. */
+  z.object({
+    type: z.literal("item.identified"),
+    id: LocateIdSchema,
+    items: z.array(IdentifiedItemSchema).max(MAX_PLAN_SOURCES),
   }),
   /** The other answer to `item.locate`. */
   z.object({

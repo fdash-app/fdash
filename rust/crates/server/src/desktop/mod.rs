@@ -4,6 +4,7 @@
 mod app_link;
 mod app_server;
 mod first_config;
+mod identify;
 mod locate;
 mod scheme;
 mod window;

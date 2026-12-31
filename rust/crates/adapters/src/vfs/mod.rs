@@ -20,6 +20,7 @@ mod probes;
 mod remove_tree;
 #[cfg(feature = "disk-faults")]
 mod rename_stop;
+mod root_of_path;
 mod system_drives;
 mod watched_root;
 

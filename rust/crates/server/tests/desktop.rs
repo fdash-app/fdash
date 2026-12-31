@@ -524,3 +524,39 @@ fn needs_the_app() {
     assert_eq!(output.status.code(), Some(64), "{errors}");
     assert!(errors.contains("must be started by the app"), "{errors}");
 }
+
+/// The paths of the system that another program put into the clipboard (ADR-0062): only this link asks.
+#[tokio::test]
+async fn tells_which_items_paths_of_the_system_are() {
+    let folder = tempfile::tempdir().expect("a folder");
+    prepare(folder.path());
+    // Without the drives of the machine, on Windows too, so that a path can be in no root.
+    let config = folder.path().join("state").join("fdash.toml");
+    let roots = fs::read_to_string(&config).expect("the config");
+    fs::write(&config, format!("{roots}[desktop]\ndrives = false\n")).expect("a file");
+    let mut core = Core::spawn(&[]);
+    core.send_start(folder.path());
+    Core::assert_ready(core.message().await);
+    let text = |path: &str| Json::from(folder.path().join(path).display().to_string()).to_text();
+    let paths = [
+        text("media/a.txt"),
+        text("media/none.txt"),
+        text("state/fdash.toml"),
+        r#""a.txt""#.to_owned(),
+    ]
+    .join(",");
+    core.send(&format!(
+        r#"{{"type":"item.identify","id":7,"osPaths":[{paths}]}}"#
+    ));
+    let LinkEvent::Message(answer, _) = core.next().await else {
+        panic!("no answer about the paths");
+    };
+    let answered = answer.to_text();
+    let expected = concat!(
+        r#"{"type":"item.identified","id":7,"#,
+        r#""items":[{"type":"found","path":{"rootId":"media","segments":["a.txt"]}},"#,
+        r#"{"type":"refused","reason":"gone"},{"type":"refused","reason":"outside"},"#,
+        r#"{"type":"refused","reason":"unsupported"}]"#,
+    );
+    assert!(answered.contains(expected), "{answered}");
+}

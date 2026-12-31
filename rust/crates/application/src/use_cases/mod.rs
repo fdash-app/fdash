@@ -32,6 +32,7 @@ mod file_hint_types;
 mod file_hints;
 mod get_root;
 mod get_settings;
+mod identify_items;
 mod job_control;
 mod job_queries;
 mod keep_changed_file;
@@ -91,6 +92,7 @@ pub use file_hint_types::{
 pub use file_hints::{GetFileHints, MAX_FILE_HINTS};
 pub use get_root::GetRoot;
 pub use get_settings::GetSettings;
+pub use identify_items::IdentifyItems;
 pub use job_control::{AnswerJob, CancelJob, ClearFinishedJobs, DiscardJob, ResumeJob};
 pub use job_queries::{GetJob, ListJobs};
 pub use keep_changed_file::{KeepChangedFile, NewChanges};

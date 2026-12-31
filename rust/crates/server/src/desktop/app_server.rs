@@ -4,7 +4,6 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use fdash_application::ports::{IncomingStream, Logger};
-use fdash_application::use_cases::LocateItem;
 use fdash_contracts::DesktopLinkClientMessage;
 use fdash_core_api::CoreApi;
 use fdash_json::WireText;
@@ -12,16 +11,18 @@ use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 use tokio::task::{AbortHandle, JoinSet};
 
 use super::app_link::AppLink;
+use super::identify::identify;
 use super::locate::locate;
 use super::scheme::Scheme;
 use super::window::{Heard, Window};
+use crate::composition::ItemPaths;
 use crate::static_files::WebApp;
 
 /// Everything the app has open. Dropping it ends all of it.
 #[derive(Debug)]
 pub(super) struct AppServer {
     api: CoreApi,
-    items: LocateItem,
+    items: ItemPaths,
     link: Arc<AppLink>,
     logger: Arc<dyn Logger>,
     scheme: Arc<Scheme>,
@@ -40,7 +41,7 @@ struct OpenWindow {
 impl AppServer {
     pub(super) fn new(
         api: CoreApi,
-        items: LocateItem,
+        items: ItemPaths,
         link: Arc<AppLink>,
         logger: Arc<dyn Logger>,
         web: Option<WebApp>,
@@ -97,10 +98,15 @@ impl AppServer {
                 }
             }
             Message::ItemLocate(asked) => {
-                let (items, link) = (self.items.clone(), Arc::clone(&self.link));
+                let (items, link) = (self.items.locate.clone(), Arc::clone(&self.link));
                 // A disk that does not answer holds up only this question.
                 self.tasks
                     .spawn(async move { link.tell(&locate(&items, asked).await) });
+            }
+            Message::ItemIdentify(asked) => {
+                let (items, link) = (self.items.identify.clone(), Arc::clone(&self.link));
+                self.tasks
+                    .spawn(async move { link.tell(&identify(&items, asked).await) });
             }
             Message::StreamCredit(credit) => {
                 self.link.streams.granted(credit.stream, credit.bytes);

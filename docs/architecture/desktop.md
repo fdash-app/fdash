@@ -76,6 +76,8 @@ renderer (apps/web build, sandboxed, context isolation)
 - **The system's programs (ADR-0062).** `window.fdashDesktop.openItem({ path, how })` (`ipcRenderer.invoke`) is answered only for the
   main frame of `fdash://app/` and a message of `DesktopOpenItemSchema`. The main process asks the core where the item is with `item.locate`
   on the link (`desktop/locate.rs`, use case `LocateItem`, port `ItemLocator`); neither a window's channel nor the HTTP API has this.
+  The way back, for paths that another program put into the clipboard, is `item.identify` on the same link (`desktop/identify.rs`, use case
+  `IdentifyItems`, `ItemLocator::item_at`): for each path an item, or why none (in no root, gone, denied, unsupported). The app does not send it yet.
   `SystemActions` (`src/main/system/`, one implementation for each system, chosen in `system-actions-of.ts`) opens, shows or starts. The app of
   the repository writes what it would ask into the file of `FDASH_DESKTOP_SYSTEM_RECORD` instead, for tests.
 - **Permissions.** `installPermissionPolicy` (`src/main/permissions.ts`) installs request and

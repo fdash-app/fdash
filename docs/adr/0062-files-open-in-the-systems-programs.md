@@ -23,6 +23,11 @@ Enter takes none either. A macro key's presses stay presses (ui-kit `heldKeyTrac
 can learn a real path. The core answers through `LocateItem`: the access policy is asked, only local roots answer, a mount, a name that is no text and a link that leads out of its root or nowhere are refused. The path of
 a link is that of the link, which the system follows.
 
+**The way back.** `item.identify` on the same link, again no page's and not HTTP's, takes up to as many paths of the system as a plan takes sources and answers each with a `VfsPath` or a reason: `outside` every root,
+`gone`, `denied`, `unsupported` or `failed`. `IdentifyItems` asks the access policy. The path is compared as text, by the case rule of the root; long and UNC forms of Windows are read; the innermost root wins,
+a configured one before a drive. `..`, relative and device paths are refused, and so is an item that a link would lead out of its root to. Not covered: short 8.3 names are not expanded, a root that is configured
+through a link or a mapped drive does not match the other way of naming it, and names that are no valid text do not travel (Windows cannot use them at all, Linux ones are no JSON text).
+
 **The system.** One interface, `SystemActions`, with one implementation for each system, chosen in one place. No command line is put together from a name. Windows gives everything to the shell. Linux opens and shows with the
 desktop's programs; a file with the right to run whose first bytes say ELF (an AppImage too) is started directly, without a shell, detached, in its folder, without what fdash, its AppImage and Electron put into the
 environment. Scripts open as texts.

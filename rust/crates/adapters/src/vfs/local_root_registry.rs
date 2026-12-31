@@ -124,6 +124,21 @@ impl LocalRootRegistry {
         })
     }
 
+    /// Every known root with its folder and whether its disk tells names apart by case; the configured ones
+    /// first.
+    pub(super) fn folders(&self) -> Vec<(RootId, PathBuf, bool)> {
+        let current = self.current();
+        let folders = current.all().map(|known| {
+            let id = known.root.path.root_id().clone();
+            (
+                id,
+                known.os_path.clone(),
+                known.root.capabilities.case_sensitive,
+            )
+        });
+        folders.collect()
+    }
+
     /// Where a root is on this machine.
     pub(super) fn folder_of_root(&self, id: &RootId) -> Result<PathBuf, DomainError> {
         let current = self.current();

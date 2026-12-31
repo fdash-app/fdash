@@ -15,6 +15,7 @@ mod folder;
 #[cfg(windows)]
 mod held_files;
 mod hidden;
+mod identify_items;
 mod item_identity;
 mod links;
 mod listing;

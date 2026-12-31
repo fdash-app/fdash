@@ -1,13 +1,15 @@
 //! The real paths of items in the local roots, for the desktop app (ADR-0062).
 
-use std::path::PathBuf;
+use std::ffi::OsStr;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use fdash_application::ports::ItemLocator;
-use fdash_domain::{DomainError, DomainErrorCode, VfsPath};
+use fdash_domain::{DomainError, DomainErrorCode, EntryName, RootId, VfsPath};
 
 use super::LocalRootRegistry;
 use super::platform_names::os_names;
+use super::root_of_path::Parts;
 
 #[derive(Debug)]
 pub struct LocalItemLocator {
@@ -34,6 +36,39 @@ impl ItemLocator for LocalItemLocator {
         let text = found.into_os_string().into_string();
         text.map_err(|_| no_path("This name cannot be written as text"))
     }
+
+    fn item_at(&self, os_path: &OsStr) -> Result<Option<VfsPath>, DomainError> {
+        let given = Parts::of(Path::new(os_path));
+        let given =
+            given.ok_or_else(|| no_path("Only an absolute path without '..' is an item"))?;
+        let mut best: Option<((bool, usize), RootId, &[&OsStr])> = None;
+        for (id, folder, case_sensitive) in self.roots.folders() {
+            let Some(folder) = Parts::of(&folder) else {
+                continue;
+            };
+            let Some(names) = given.below(&folder, case_sensitive) else {
+                continue;
+            };
+            // A root that holds it as an item wins over the root it is; then the deeper one.
+            let rank = (!names.is_empty(), folder.depth());
+            if best.as_ref().is_none_or(|(other, ..)| rank > *other) {
+                best = Some((rank, id, names));
+            }
+        }
+        best.map(|(_, id, names)| item_of(id, names)).transpose()
+    }
+}
+
+/// The item `names` below `root`, each name one that `os_path` would write the same way again.
+fn item_of(id: RootId, names: &[&OsStr]) -> Result<VfsPath, DomainError> {
+    let root = VfsPath::root(id);
+    let names = names.iter();
+    let names = names.map(|name| EntryName::from_bytes(name.as_encoded_bytes()));
+    let item = names
+        .collect::<Result<Vec<_>, _>>()
+        .map(|names| root.with_segments(names))
+        .and_then(|item| os_names(&item).map(|_| item));
+    item.map_err(|_| no_path("This name is none that an item of fdash can have"))
 }
 
 fn no_path(message: &str) -> DomainError {

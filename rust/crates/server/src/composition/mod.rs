@@ -17,5 +17,5 @@ mod workers;
 
 pub(crate) use run_async::{end_core, run_async};
 pub(crate) use run_server::run_server;
-pub(crate) use start_core::{StartCoreOptions, StartedCore, start_core};
+pub(crate) use start_core::{ItemPaths, StartCoreOptions, StartedCore, start_core};
 pub(crate) use stop_signals::StopSignals;

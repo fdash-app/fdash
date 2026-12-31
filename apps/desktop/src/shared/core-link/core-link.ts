@@ -205,6 +205,10 @@ export class CoreLink {
       case "item.located":
       case "item.refused":
         this.#handlers.onReport(message);
+        return;
+      // The app asks nothing yet that this answers.
+      case "item.identified":
+        return;
     }
   }
 
