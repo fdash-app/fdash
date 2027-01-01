@@ -22,6 +22,11 @@ export type FolderAction =
       readonly cursor?: EntryNameDto | null;
       readonly freshTrail?: boolean;
     }
+  /**
+   * Starts the breadcrumb trail of the active tab at the folder shown, dropping the deeper crumbs. A locked tab
+   * too: only its path row changes.
+   */
+  | { readonly type: "trimTrail" }
   | { readonly type: "back" }
   | { readonly type: "forward" }
   /**

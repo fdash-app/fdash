@@ -1,6 +1,12 @@
 import type { VfsPathDto } from "@fdash-app/contracts";
 import type { MenuAnchor } from "@fdash-app/ui-kit";
-import { navigateIn, type PanelIndex, type TabLocation, type TabMoveNote } from "@fdash-app/web-core";
+import {
+  chooseCrumb,
+  navigateIn,
+  type PanelIndex,
+  type TabLocation,
+  type TabMoveNote,
+} from "@fdash-app/web-core";
 import type { TFunction } from "i18next";
 import { useCoreClient } from "../core-client-context.tsx";
 import { errorText } from "../errors/error-text.ts";
@@ -11,6 +17,7 @@ import type { WorkspaceStore } from "../workspace/workspace-store.ts";
 export interface PanelHandlers {
   readonly onActivateTab: (tabId: string) => void;
   readonly onNewTab: () => void;
+  /** A crumb of the path row was chosen. */
   readonly onNavigate: (location: TabLocation) => void;
   readonly onSubmitPath: (text: string) => void;
   readonly onPathDone: () => void;
@@ -57,7 +64,7 @@ export function usePanelHandlers(options: {
       run("tab.new");
     },
     onNavigate: (location) => {
-      navigateIn(navigation(), panel, location);
+      chooseCrumb(navigation(), panel, location);
       focusList(panel);
     },
     onSubmitPath: (text) => {

@@ -154,6 +154,7 @@ function applyAction(state: WorkspaceState, action: WorkspaceAction): WorkspaceS
         })),
       };
     case "navigate":
+    case "trimTrail":
     case "back":
     case "forward":
     case "setCursor":

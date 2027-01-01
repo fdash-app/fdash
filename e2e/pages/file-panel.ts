@@ -192,6 +192,11 @@ export class FilePanel extends FileRows {
     await this.crumbs.getByRole("button", { name, exact: true }).click();
   }
 
+  /** Two clicks on a crumb in the same place, as a double click sends them. */
+  async doubleClickCrumb(name: string): Promise<void> {
+    await this.crumbs.getByRole("button", { name, exact: true }).dblclick();
+  }
+
   /** The crumbs of the trail, in order (the first is the roots overview), and the one shown. */
   async expectTrail(names: readonly string[], current: string): Promise<void> {
     await expect(this.crumbs.getByRole("button")).toHaveCount(names.length);

@@ -35,6 +35,8 @@ function reduce(folder: FolderData, action: FolderAction, locked: boolean): Fold
         cursor: action.cursor ?? null,
         ...(action.freshTrail === true ? { trail: action.location } : {}),
       };
+    case "trimTrail":
+      return sameLocation(folder.trail, folder.location) ? folder : { ...folder, trail: folder.location };
     case "back": {
       const previous = folder.history.back.at(-1);
       if (locked || previous === undefined) return folder;

@@ -8,6 +8,7 @@ import {
   otherPanel,
   type PanelIndex,
   panelOf,
+  sameLocation,
   type TabLocation,
 } from "../workspace/workspace-state.ts";
 import type { BrowseContext } from "./browse-context.ts";
@@ -46,6 +47,25 @@ export function navigateIn(
     ...(options.freshTrail === true ? { freshTrail: true } : {}),
   });
   return true;
+}
+
+/**
+ * A crumb of a panel's path row was chosen. The crumb of the folder shown drops the deeper ones of the trail, if any
+ * (owner decision 2027-01-01), and does nothing else, also in a locked tab; any other crumb opens its folder
+ * ({@link navigateIn}).
+ */
+export function chooseCrumb(
+  context: Parameters<typeof navigateIn>[0],
+  panel: PanelIndex,
+  location: TabLocation,
+): void {
+  const folder = folderData(activeTab(context.workspace, panel));
+  if (folder !== undefined && sameLocation(folder.location, location)) {
+    context.dispatch({ type: "focusPanel", panel });
+    context.dispatch({ type: "trimTrail" });
+    return;
+  }
+  navigateIn(context, panel, location);
 }
 
 /** Shows `location` in the active panel ({@link navigateIn}). */

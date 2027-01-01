@@ -50,7 +50,7 @@ export {
   menuCommandIds,
   menuEntries,
 } from "./menus.ts";
-export { navigateIn, parentOf, showFileFrom } from "./navigation.ts";
+export { chooseCrumb, navigateIn, parentOf, showFileFrom } from "./navigation.ts";
 export { type PlatformInfo, WEB_PLATFORM } from "./platform-info.ts";
 export { isPluginCommandId, pluginCommandId } from "./plugin-command-id.ts";
 export { type LayoutSurface, SHELL_COMMANDS, type ShellCommandContext } from "./shell-commands.ts";
