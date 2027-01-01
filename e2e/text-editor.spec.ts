@@ -121,6 +121,8 @@ test("a page that is loaded again goes on with what was typed", async ({ page, r
   await text.type("w", 0);
   await expectKept(request, "wone\ntwo\n");
   await text.type("or");
+  // Until it has arrived at the plugin the page rightly asks before it goes.
+  await expectFreeToGo(page);
   await goWithoutQuestion(page, async () => {
     await page.reload();
   });
