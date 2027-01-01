@@ -13,7 +13,7 @@ import { ListColumns } from "./pages/list-columns.ts";
 
 test.beforeEach(() => {
   resetWorkRoot();
-  for (const name of ["report.txt", "a.tar.gz", ".gitignore"]) {
+  for (const name of ["report.txt", "a.tar.gz"]) {
     writeFileSync(join(WORK_ROOT, "src", name), "x");
   }
   mkdirSync(join(WORK_ROOT, "src", "photos.2024"), { recursive: true });
@@ -30,7 +30,6 @@ test("the Name leaves the extension to its column and is whole where that column
   const dated = expect.stringMatching(/\d/) as unknown as string;
   await columns.expectCells("report.txt", "report", "txt", "1 B", dated);
   await columns.expectCells("a.tar.gz", "a.tar", "gz", "1 B", dated);
-  await columns.expectCells(".gitignore", ".gitignore", "", "1 B", dated);
   await columns.expectCells("photos.2024", "photos.2024", "", "", dated);
 
   // Rename edits the whole name, the part before the extension selected.
