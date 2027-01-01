@@ -9,9 +9,10 @@ import { actsAs, type Row } from "./listing-view.ts";
 
 export type EntryIcon = "root" | "parent" | "folder" | "symlink" | "file" | "other";
 
-/** The generic icon of a row, a link as what it leads to. A location that is a folder in a storage looks like one. */
+/** The generic icon of a row, a link as what it leads to and a shortcut to a folder as a folder. A location that is a folder in a storage looks like one. */
 export function rowEntryIcon(row: Row): EntryIcon {
-  return row.kind === "root" && !isRootPath(row.path) ? "folder" : entryIcon(actsAs(row));
+  const isFolder = row.shortcut !== undefined || (row.kind === "root" && !isRootPath(row.path));
+  return isFolder ? "folder" : entryIcon(actsAs(row));
 }
 
 /** The generic icon of a kind of row. */

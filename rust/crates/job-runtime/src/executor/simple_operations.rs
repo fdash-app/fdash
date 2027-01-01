@@ -200,6 +200,7 @@ pub(super) fn new_file(path: &VfsPath, size: Option<u64>, mtime_ms: i64) -> Entr
         mode: None,
         is_hidden: false,
         symlink: None,
+        shortcut: None,
         child_count: None,
         identity: None,
         born: None,

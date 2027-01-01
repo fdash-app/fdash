@@ -49,6 +49,7 @@ pub struct ListingItemPart {
     pub hidden: Option<Vec<u64>>,
     pub display_names: Option<Vec<ListingItemPartDisplayNamesItem>>,
     pub targets: Option<Vec<ListingItemPartTargetsItem>>,
+    pub shortcuts: Option<Vec<ListingItemPartShortcutsItem>>,
     pub child_counts: Option<Vec<ListingItemPartChildCountsItem>>,
 }
 
@@ -61,6 +62,7 @@ wire_object!(ListingItemPart = LISTING_ITEM_PART_SCHEMA, ["type" = Literal::Text
     optional hidden "hidden",
     optional display_names "displayNames",
     optional targets "targets",
+    optional shortcuts "shortcuts",
     optional child_counts "childCounts",
 });
 
@@ -74,6 +76,7 @@ pub static LISTING_ITEM_PART_SCHEMA: Schema = Schema::Object { others: OtherFiel
     Field { name: "hidden", required: false, schema: &Schema::List { item: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] }, checks: &[] } },
     Field { name: "displayNames", required: false, schema: &Schema::List { item: &LISTING_ITEM_PART_DISPLAY_NAMES_ITEM_SCHEMA, checks: &[] } },
     Field { name: "targets", required: false, schema: &Schema::List { item: &LISTING_ITEM_PART_TARGETS_ITEM_SCHEMA, checks: &[] } },
+    Field { name: "shortcuts", required: false, schema: &Schema::List { item: &LISTING_ITEM_PART_SHORTCUTS_ITEM_SCHEMA, checks: &[] } },
     Field { name: "childCounts", required: false, schema: &Schema::List { item: &LISTING_ITEM_PART_CHILD_COUNTS_ITEM_SCHEMA, checks: &[] } },
 ] };
 
@@ -110,6 +113,22 @@ pub static LISTING_ITEM_PART_TARGETS_ITEM_SCHEMA: Schema = Schema::Object { othe
     Field { name: "at", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "path", required: false, schema: &common::VFS_PATH_SCHEMA },
     Field { name: "kind", required: false, schema: &entries::LINK_TARGET_KIND_SCHEMA },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ListingItemPartShortcutsItem {
+    pub at: u64,
+    pub path: common::VfsPathDto,
+}
+
+wire_object!(ListingItemPartShortcutsItem = LISTING_ITEM_PART_SHORTCUTS_ITEM_SCHEMA, [], {
+    required at "at",
+    required path "path",
+});
+
+pub static LISTING_ITEM_PART_SHORTCUTS_ITEM_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "at", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "path", required: true, schema: &common::VFS_PATH_SCHEMA },
 ] };
 
 #[derive(Debug, Clone, PartialEq)]

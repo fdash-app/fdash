@@ -21,6 +21,7 @@ class PartRow implements Row {
   readonly isHidden: boolean;
   readonly childCount: number | undefined;
   readonly link: LinkTo | undefined;
+  readonly shortcut: VfsPathDto | undefined;
 
   constructor(folder: VfsPathDto, at: number, part: ListingPart, few: FewColumns) {
     const name = part.names[at] ?? "";
@@ -33,6 +34,7 @@ class PartRow implements Row {
     this.isHidden = few.hidden.has(at);
     this.childCount = few.childCounts.get(at);
     this.link = few.links.get(at);
+    this.shortcut = few.shortcuts.get(at);
   }
 
   /** The same object each time: caches are keyed by it. */
@@ -52,6 +54,7 @@ interface FewColumns {
   readonly displayNames: ReadonlyMap<number, string>;
   readonly childCounts: ReadonlyMap<number, number>;
   readonly links: ReadonlyMap<number, LinkTo>;
+  readonly shortcuts: ReadonlyMap<number, VfsPathDto>;
 }
 
 /** The rows of a part of `folder`'s listing (ADR-0057); `undefined` when its columns do not have the same length. */
@@ -68,6 +71,7 @@ export function partRows(folder: VfsPathDto, part: ListingPart): readonly Row[] 
         kind ? [[at, path ? { kind, path } : { kind }] as const] : [],
       ),
     ),
+    shortcuts: new Map(part.shortcuts?.map(({ at, path }) => [at, path])),
   };
   return part.names.map((_name, at) => new PartRow(folder, at, part, few));
 }

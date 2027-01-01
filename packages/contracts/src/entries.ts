@@ -69,6 +69,11 @@ export const EntrySchema = z.object({
   symlink: z
     .object({ target: VfsPathSchema.optional(), targetKind: LinkTargetKindSchema.optional() })
     .optional(),
+  /**
+   * Of a file that is a shortcut of Windows (`.lnk`) to a folder of the storage: that folder. The shortcut alone is read,
+   * so the folder may be gone. The entry stays the file it is.
+   */
+  shortcut: VfsPathSchema.optional(),
   /** Direct children of a directory (hidden ones included); absent when the server did not count. */
   childCount: z.int().nonnegative().optional(),
 });

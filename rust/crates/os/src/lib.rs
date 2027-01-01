@@ -9,3 +9,4 @@ pub mod clipboard;
 pub mod compiled_plugin;
 pub mod fs;
 pub mod process;
+pub mod text;

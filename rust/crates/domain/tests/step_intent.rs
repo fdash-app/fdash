@@ -20,6 +20,7 @@ fn file(born: Option<&str>, born_uncertain: bool) -> Entry {
         mode: None,
         is_hidden: false,
         symlink: None,
+        shortcut: None,
         child_count: None,
         identity: Some("1:10".to_owned()),
         born: born.map(str::to_owned),

@@ -26,6 +26,9 @@ pub struct Entry {
     pub is_hidden: bool,
     /// Present for symlinks.
     pub symlink: Option<Symlink>,
+    /// Present for a file that is a shortcut of Windows to a folder of the storage: that folder, by the text of the
+    /// shortcut alone. The entry stays the file it is.
+    pub shortcut: Option<Box<VfsPath>>,
     /// Number of direct children of a directory, hidden ones included. Present only for directories
     /// whose provider counted them; absent when not computed (too many folders, time budget spent,
     /// no permission, a symlink, or a provider that does not count).

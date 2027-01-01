@@ -13,6 +13,7 @@ mod reading;
 mod relation;
 mod renaming;
 mod replacing;
+mod shortcuts;
 mod syncing;
 mod writing;
 

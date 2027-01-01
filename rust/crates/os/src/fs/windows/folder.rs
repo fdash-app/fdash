@@ -17,7 +17,8 @@ use windows_sys::Win32::Foundation::{
     STATUS_INVALID_INFO_CLASS, STATUS_INVALID_PARAMETER, STATUS_NOT_SUPPORTED,
 };
 use windows_sys::Win32::Storage::FileSystem::{
-    DELETE, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_NORMAL, FILE_ATTRIBUTE_READONLY,
+    DELETE, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_NORMAL, FILE_ATTRIBUTE_OFFLINE,
+    FILE_ATTRIBUTE_READONLY, FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS, FILE_ATTRIBUTE_RECALL_ON_OPEN,
     FILE_BASIC_INFO, FILE_DISPOSITION_FLAG_DELETE, FILE_DISPOSITION_FLAG_IGNORE_READONLY_ATTRIBUTE,
     FILE_DISPOSITION_FLAG_POSIX_SEMANTICS, FILE_DISPOSITION_INFO, FILE_DISPOSITION_INFO_EX,
     FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_INFO_BY_HANDLE_CLASS, FILE_LIST_DIRECTORY,
@@ -68,6 +69,16 @@ impl Folder {
             }
             Err(error) => Err(error),
         }
+    }
+
+    /// The attributes of the item `name`, asked without opening its content.
+    fn attributes_of(&self, name: &OsStr) -> io::Result<u32> {
+        if let Ok(found) = query_by_name(&self.0, name)? {
+            return Ok(found.FileAttributes);
+        }
+        let item = self.open(name, FILE_READ_ATTRIBUTES, 0)?;
+        let basic: FILE_BASIC_INFO = information(item.as_raw_handle(), FileBasicInfo)?;
+        Ok(basic.FileAttributes)
     }
 
     /// Whether somebody said that the file `name` is not to be written; Windows never replaces such a file.
@@ -123,8 +134,12 @@ impl Folder {
         })
     }
 
-    /// The first bytes of the file `name`, at most `limit`; a link is none.
+    /// The first bytes of the file `name`, at most `limit`; a link is none. A file whose content is not on this disk is
+    /// refused (`Unsupported`): reading it would fetch it from a server that may not answer.
     pub fn read_start(&self, name: &OsStr, limit: usize) -> io::Result<Vec<u8>> {
+        if is_elsewhere(self.attributes_of(name)?) {
+            return Err(io::Error::from(io::ErrorKind::Unsupported));
+        }
         let file = self.open(name, FILE_GENERIC_READ, FILE_NON_DIRECTORY_FILE)?;
         File::new(file.into()).read_start(limit)
     }
@@ -329,4 +344,34 @@ pub(in crate::fs) fn close(file: std::fs::File) -> io::Result<()> {
     let handle = file.into_raw_handle();
     // SAFETY: the file owned the handle and gave it up just now, so it is closed once.
     succeeded(unsafe { CloseHandle(handle) })
+}
+
+/// A placeholder of a cloud client, or a file moved to another storage: its content is fetched when it is read.
+const fn is_elsewhere(attributes: u32) -> bool {
+    let elsewhere = FILE_ATTRIBUTE_OFFLINE
+        | FILE_ATTRIBUTE_RECALL_ON_OPEN
+        | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS;
+    attributes & elsewhere != 0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        FILE_ATTRIBUTE_NORMAL, FILE_ATTRIBUTE_OFFLINE, FILE_ATTRIBUTE_READONLY,
+        FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS, FILE_ATTRIBUTE_RECALL_ON_OPEN, is_elsewhere,
+    };
+
+    #[test]
+    fn content_that_is_fetched_when_read_is_told_by_the_attributes() {
+        for elsewhere in [
+            FILE_ATTRIBUTE_OFFLINE,
+            FILE_ATTRIBUTE_RECALL_ON_OPEN,
+            FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS,
+        ] {
+            assert!(is_elsewhere(elsewhere | FILE_ATTRIBUTE_READONLY));
+        }
+        assert!(!is_elsewhere(
+            FILE_ATTRIBUTE_NORMAL | FILE_ATTRIBUTE_READONLY
+        ));
+    }
 }

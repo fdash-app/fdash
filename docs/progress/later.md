@@ -7,6 +7,7 @@ is said. Questions with options stand in [open-questions.md](open-questions.md),
 
 - **Live updates.** Folders are not watched (OQ-17), also not those reached through a link: a change made outside fdash shows when the folder is read again (after a job, on reconnect, when the window gets focus). It would
   need a watcher in the core for the folders that tabs show (following links to the real folder, with a fallback for shares that tell of nothing) and an event of the API.
+- **A share that does not answer, behind a link,** holds file threads of the root the link is in, not threads of its own. Sixteen calls that hang there would stall that whole root until the system gives up (2027-01-01).
 
 ## Described screens
 

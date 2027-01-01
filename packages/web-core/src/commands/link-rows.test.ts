@@ -1,5 +1,6 @@
 import type { EntryDto, LinkTargetKindDto, VfsPathDto } from "@fdash-app/contracts";
 import { describe, expect, it } from "vitest";
+import { rowEntryIcon } from "../listing/file-type.ts";
 import {
   actsAs,
   entryRows,
@@ -38,6 +39,7 @@ const ENTRIES = [
   entry("c.zip", "symlink", "file", "real.zip"),
   entry("d", "symlink"),
   entry("e", "directory"),
+  { ...entry("f.lnk", "file"), shortcut: at("e") },
 ];
 
 const view = (): readonly Row[] =>
@@ -85,9 +87,9 @@ async function open(name: string) {
 
 describe("a link behaves as what it leads to", () => {
   it("stands among the folders when it leads to one, and has its extension only as a file", () => {
-    expect(view().map((row) => row.displayName)).toEqual(["b.dir", "e", "a.txt", "c.zip", "d"]);
-    expect(view().map(extensionOf)).toEqual(["", "", "txt", "zip", ""]);
-    expect(view().map(actsAs)).toEqual(["directory", "directory", "file", "file", "symlink"]);
+    expect(view().map((row) => row.displayName)).toEqual(["b.dir", "e", "a.txt", "c.zip", "d", "f.lnk"]);
+    expect(view().map(extensionOf)).toEqual(["", "", "txt", "zip", "", "lnk"]);
+    expect(view().map(actsAs)).toEqual(["directory", "directory", "file", "file", "symlink", "file"]);
   });
 
   it("is a row of a listing in parts as of one in one piece", () => {
@@ -112,6 +114,25 @@ describe("a link behaves as what it leads to", () => {
       viewed: ["c.zip"],
       location: media,
     });
+  });
+
+  it("goes to the folder of a shortcut, which has the folder icon and stays a file", async () => {
+    await expect(open("f.lnk")).resolves.toMatchObject({ location: at("e"), mounted: [], viewed: [] });
+    const row = view().at(-1);
+    expect(row).toMatchObject({ kind: "file", shortcut: at("e") });
+    expect(row && rowEntryIcon(row)).toBe("folder");
+  });
+
+  it("knows a shortcut of a listing in parts", () => {
+    const rows = partRows(media, {
+      type: "part",
+      names: ["f.lnk"],
+      kinds: "f",
+      sizes: [1],
+      times: [0],
+      shortcuts: [{ at: 0, path: at("e") }],
+    });
+    expect(rows?.map((row) => row.shortcut)).toEqual([at("e")]);
   });
 
   it("says that it leads nowhere and stays where it is", async () => {

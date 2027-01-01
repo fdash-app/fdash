@@ -20,6 +20,7 @@ use super::LocalVfs;
 use super::child_counts::ChildCounts;
 use super::link_targets::LinkLooks;
 use super::place::Place;
+use super::shortcuts::ShortcutReads;
 
 /// After so many items it is known how fast the disk answers.
 const PROBED_ITEMS: usize = 64;
@@ -52,6 +53,7 @@ struct Listing {
     /// Absent when nobody wants to know.
     child_counts: Option<ChildCounts>,
     links: LinkLooks,
+    shortcuts: ShortcutReads,
     signal: Option<CancelSignal>,
 }
 
@@ -117,6 +119,7 @@ impl LocalVfs {
         names.sort_unstable();
         Ok(Listing {
             links: LinkLooks::default(),
+            shortcuts: ShortcutReads::new(),
             dir: dir.clone(),
             place,
             names,
@@ -143,6 +146,8 @@ impl LocalVfs {
         let stats = stats.map_err(|error| fs_error(&error, path))?;
         let mut entry = [self.entry(path.clone(), &stats.look())];
         self.tell_links(&mut LinkLooks::default(), &place, &mut entry);
+        let reads = &mut ShortcutReads::new();
+        self.tell_shortcuts(reads, &place, &mut entry, &*self.clock, None);
         let [entry] = entry;
         Ok(with_identity(entry, &stats))
     }
@@ -188,6 +193,7 @@ impl LocalVfs {
                 .is_some_and(|name| look.is_hidden || is_own_temporary_name(name)),
             // Where it leads is told afterwards.
             symlink: (kind == EntryKind::Symlink).then(Symlink::default),
+            shortcut: None,
             child_count: None,
             identity: None,
             born: None,
@@ -234,6 +240,8 @@ impl Listing {
             entries.extend(disk.call_each(DiskUse::Metadata, key, look)?);
         }
         vfs.tell_links(&mut self.links, &self.place, &mut entries);
+        let (reads, signal) = (&mut self.shortcuts, listed.signal);
+        vfs.tell_shortcuts(reads, &self.place, &mut entries, &*vfs.clock, signal);
         if let Some(counts) = &mut self.child_counts {
             counts.count(&mut entries, &self.place.folder, &*vfs.clock, listed.signal);
         }

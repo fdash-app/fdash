@@ -42,6 +42,7 @@ mod plugin_form;
 mod rendition_size_policy;
 mod root;
 mod semver;
+mod shell_link;
 mod step_intent;
 mod upload_job;
 mod vfs_path;
@@ -110,6 +111,7 @@ pub use rendition_size_policy::{
 };
 pub use root::{Root, RootCapabilities};
 pub use semver::{SemanticVersion, VersionRange, satisfies_range};
+pub use shell_link::{SHORTCUT_BYTES, ShellPath, ShellText, folder_shortcut};
 pub use step_intent::{
     EditMarks, FolderAtSource, IntendedStep, ItemMark, Proof, RecordedOutcome, RecordedStep,
     StepIntent, ended_outcome, is_same_item, looks_copied,

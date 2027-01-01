@@ -36,6 +36,11 @@ export interface Row {
    * opened, a row behaves as this (`actsAs`); what changes or removes files takes it for its `kind`, the link.
    */
   readonly link?: LinkTo | undefined;
+  /**
+   * Of a file that is a shortcut to a folder of the storage (`.lnk`): that folder. Opening the row goes there and it
+   * has the folder icon; for all else it is the file it is.
+   */
+  readonly shortcut?: VfsPathDto | undefined;
   readonly size?: number | undefined;
   readonly mtimeMs: number;
   readonly isHidden: boolean;
@@ -60,6 +65,7 @@ export function entryRows(entries: readonly EntryDto[]): readonly Row[] {
     isHidden: entry.isHidden,
     path: entry.path,
     readOnly: false,
+    ...(entry.shortcut === undefined ? {} : { shortcut: entry.shortcut }),
     ...(entry.childCount === undefined ? {} : { childCount: entry.childCount }),
     ...linkOf(entry.symlink?.target, entry.symlink?.targetKind),
   }));

@@ -2416,6 +2416,9 @@
               }
             }
           },
+          "shortcut": {
+            "$ref": "#/types/VfsPath"
+          },
           "childCount": {
             "type": "integer",
             "minimum": 0,
@@ -2543,6 +2546,23 @@
                     }
                   },
                   "required": ["at"]
+                }
+              },
+              "shortcuts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "path": {
+                      "$ref": "#/types/VfsPath"
+                    }
+                  },
+                  "required": ["at", "path"]
                 }
               },
               "childCounts": {

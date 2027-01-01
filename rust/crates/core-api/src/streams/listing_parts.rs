@@ -201,6 +201,7 @@ mod tests {
             mode: None,
             is_hidden: false,
             symlink: None,
+            shortcut: None,
             child_count: None,
             identity: None,
             born: None,

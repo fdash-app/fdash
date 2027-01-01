@@ -17,6 +17,7 @@ fn file() -> Entry {
         mode: None,
         is_hidden: false,
         symlink: None,
+        shortcut: None,
         child_count: None,
         identity: Some("1:10".to_owned()),
         born: Some("7".to_owned()),

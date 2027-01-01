@@ -7,6 +7,7 @@ const texts: RowTexts = {
   parent: "Parent folder",
   link: (to) => (to === undefined ? "link" : `link to a ${to}`),
   hidden: "hidden",
+  shortcut: "shortcut to a folder",
   folder: (count, formatted) => (count === undefined ? "Folder" : `Folder, ${formatted} items`),
 };
 
@@ -22,6 +23,12 @@ const row = (overrides: Partial<Row>): Row => ({
 });
 
 describe("rowDescription (m6-accessibility item 11)", () => {
+  it("says of a shortcut to a folder what it is", () => {
+    const cells = { size: "1 KB", modified: "2027-01-01", count: "" };
+    const shortcut = { rootId: "r", segments: [] };
+    expect(rowDescription(row({ shortcut }), cells, texts)).toBe("shortcut to a folder, 1 KB, 2027-01-01");
+  });
+
   it("reads a file's size and date after its name", () => {
     expect(rowDescription(row({}), { size: "1.2 KB", modified: "2026-12-23 10:00", count: "" }, texts)).toBe(
       "1.2 KB, 2026-12-23 10:00",

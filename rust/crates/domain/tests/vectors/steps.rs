@@ -87,6 +87,7 @@ fn entry(json: &Json) -> Entry {
             target: option(link, "target").map(path),
             target_kind: None,
         }),
+        shortcut: None,
         child_count: None,
         identity: mark.identity,
         born: mark.born,

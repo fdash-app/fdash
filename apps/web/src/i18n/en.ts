@@ -81,6 +81,7 @@ export const EN = {
     rowLink: "link",
     linkToFolder: "link to a folder",
     linkToFile: "link to a file",
+    shortcutToFolder: "shortcut to a folder",
     deadLink: "This link leads nowhere fdash can open",
   },
   columns: { name: "Name", ext: "Ext", size: "Size", mtime: "Modified" },

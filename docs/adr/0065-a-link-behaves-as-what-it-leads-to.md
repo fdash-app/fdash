@@ -36,6 +36,17 @@ what it leads to, wherever it leads.
   second, after two that do not answer the listing asks no other, and a root has at most 16 looks that hang. What was
   not looked at shows as a plain link.
 
+**Shortcuts of Windows (`.lnk`).** A shortcut to a folder that lies in the storage has the folder icon and stays a file
+among the files; Enter, a double click or a tap goes to the real folder, and every other command treats it as the file
+it is. The core reads the format itself (MS-SHLLINK, `fdash_domain::folder_shortcut`): the header's file attributes say
+that it is a folder, `LinkInfo` gives the local path or the share, in UTF-16 where present, else in the system's code
+page. No shell or COM call. Only the shortcut is read, never the target, so a shortcut to a folder that is gone still
+looks like one and opening it says that the folder does not exist. A shortcut without a `LinkInfo` (only an item list,
+environment variables or a relative path) stays a plain file. The same on every system; on Linux the paths are in no
+root. A shortcut whose content is not on the disk (a
+placeholder of a cloud client, the offline attribute) is not read and stays a plain file. At most 64 KiB of a shortcut are read, and a listing spends at most 1 s on them. The entry carries `shortcut`,
+which plugin pages are not given.
+
 ## Alternatives considered
 
 - **Keep the confinement and offer a setting to open links:** two behaviours to explain, and the safe one is not
@@ -46,6 +57,13 @@ what it leads to, wherever it leads.
   a share that does not answer. Looking only at targets on fixed local disks is possible later.
 - **Skip links that leave the root when copying:** loses them silently in all but a warning; a link copied as a link
   keeps what the user had.
+
+For shortcuts:
+
+- **Ask the shell (COM) what a shortcut leads to:** may reach for the target, which hangs on a dead share, and only
+  works on Windows.
+- **Make a shortcut a link among the folders:** what copies and deletes it is right as the file it is; only opening it
+  should differ.
 
 ## Consequences
 

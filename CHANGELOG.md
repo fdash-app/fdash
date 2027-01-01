@@ -23,6 +23,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 ### Changed
 
 - A link (symbolic link or junction) works like what it leads to, wherever that is, also on another disk, on a network share or outside the folders fdash shows: a linked folder stands among the folders, opens and takes files; a linked file opens. Deleting, renaming or moving touches only the link. Whoever can put a link into a folder fdash shows can point it at anything fdash may read, so what you mount into the container and the rights of the user fdash runs as are the limit. A link into a folder mounted read-only still cannot be written through. Where fdash runs on Windows, a link to something that is gone looks like what it was and says so only when opened.
+- A shortcut (`.lnk`) to a folder that fdash shows has the folder icon, and opening it goes to that folder. For copying, renaming or deleting it stays the file it is. This works where fdash runs on Windows.
 - A copy of a folder with links copies them as links; where no link can be made, they are left out with a warning.
 - A new Copy or Cut replaces the last one, as in other programs: fdash no longer asks "New clipboard" or "Add to existing", and at most one copy or cut waits to be pasted.
 - Where fdash runs on Windows, paths are shown, typed and copied as Windows writes them: `\C:\Users` in the path bar, `C:\Users` in its field and from "Copy path", so that a path pasted from Explorer opens the folder and one copied from fdash works there. On Linux nothing changes.

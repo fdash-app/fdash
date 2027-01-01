@@ -7,6 +7,8 @@ export interface RowTexts {
   /** A link's description: what it leads to, or that it is a link when that is not known. */
   readonly link: (to: "file" | "directory" | "other" | undefined) => string;
   readonly hidden: string;
+  /** The description of a shortcut to a folder. */
+  readonly shortcut: string;
   /** A folder's description: "Folder", or "Folder, 3 items" when its child count is known. */
   readonly folder: (count: number | undefined, formatted: string) => string;
 }
@@ -22,7 +24,8 @@ export function rowDescription(
 ): string {
   const folder = row.kind === "directory" ? texts.folder(row.childCount, cells.count) : "";
   const link = row.kind === "symlink" ? texts.link(row.link?.kind) : "";
+  const shortcut = row.shortcut === undefined ? "" : texts.shortcut;
   const state = [row.readOnly ? texts.readOnly : "", row.isHidden ? texts.hidden : ""];
-  const parts = [...state, link, folder, cells.size, cells.modified];
+  const parts = [...state, link, shortcut, folder, cells.size, cells.modified];
   return parts.filter((part) => part !== "").join(", ");
 }

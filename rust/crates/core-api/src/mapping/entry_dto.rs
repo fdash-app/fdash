@@ -29,6 +29,7 @@ pub(crate) fn to_entry_dto(entry: &Entry) -> EntryDto {
             target: symlink.target.as_ref().map(to_path_dto),
             target_kind: symlink.target_kind.and_then(link_target_kind_to_dto),
         }),
+        shortcut: entry.shortcut.as_deref().map(to_path_dto),
         child_count: entry.child_count,
     }
 }
@@ -65,6 +66,7 @@ mod tests {
             mode: None,
             is_hidden: false,
             symlink: None,
+            shortcut: None,
             child_count: None,
             identity: None,
             born: None,

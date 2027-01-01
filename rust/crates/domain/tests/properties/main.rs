@@ -5,6 +5,7 @@
 mod jobs;
 mod names;
 mod paths;
+mod shell_link;
 mod steps;
 mod strategies;
 mod versions;

@@ -96,6 +96,7 @@ mod tests {
             mode: None,
             is_hidden: false,
             symlink: None,
+            shortcut: None,
             child_count: None,
             links: None,
             identity: mark.identity,

@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures/test.ts";
 import { resetWorkRoot } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
-import { expectLinkMark, linkInWorkRoot } from "./pages/link-rows.ts";
+import { expectLinkMark, linkInWorkRoot, shortcutInWorkRoot } from "./pages/link-rows.ts";
 
 /** A tap on a link to a folder enters it. */
 
@@ -18,4 +18,12 @@ test("a tap on a link to a folder enters it", async ({ page }) => {
   await expectLinkMark(row, true);
   await app.any.openRow("to-dst");
   await app.any.expectFolder("to-dst");
+});
+
+test("a tap on a shortcut to a folder goes to that folder", async ({ page }) => {
+  shortcutInWorkRoot("dst", "src/dst.lnk");
+  const app = new FdashApp(page);
+  await app.open("/?path=/work/src");
+  await app.any.openRow("dst.lnk");
+  await app.any.expectFolder("dst");
 });

@@ -24,6 +24,13 @@ of a folder that still loads, and small callers.
   (`leadsToFolder`, `leadsToFile`, `actsAs`); what changes or removes files takes the row's own kind. Plugin pages are
   not told the kind. Through a link, as anywhere, folders are not watched (OQ-17): a listing is read again after every
   finished job, on reconnect and when the window gets focus.
+- **Shortcuts** (ADR-0065). For a file named `*.lnk` of at most 1 MiB the first 64 KiB are read and parsed
+  (`local_vfs/shortcuts.rs`, domain `shell_link.rs`); `shortcut` is the folder of the storage it names, by the text
+  alone. On Windows one that a cloud client keeps elsewhere (attributes offline or recall) is not read, which
+  would fetch it. One listing spends at most 1 s on it; what it did not reach are plain files. Measured on an NVMe disk of
+  Windows, release build: 10,000 shortcuts add about 0.27 s to the 25 ms of their listing. A read
+  that does not answer is bounded only by the system, like the calls of the listing itself, and holds one of the 16
+  file threads of its root until then.
 - **Hidden.** The system's part of `fdash-os` says it in `ItemLook` (Windows: the hidden attribute, read with the rest
   of the look; Linux: a name that starts with a dot); `LocalVfs` passes it on and adds fdash's own temporary names
   (domain `is_own_temporary_name`). Nothing marks those on disk: the mark would stay on the final file. Mounts have no

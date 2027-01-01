@@ -74,6 +74,7 @@ export const BROWSE_COMMANDS: readonly BrowseCommand[] = [
       if (row === undefined) return;
       if (row.kind === "parent") goParent(context);
       else if (leadsToFolder(row)) go(context, row.path);
+      else if (row.shortcut !== undefined) go(context, row.shortcut);
       else if (leadsToFile(row)) await openFile(context, row);
       else if (row.kind === "symlink") context.noteDeadLink?.();
     },

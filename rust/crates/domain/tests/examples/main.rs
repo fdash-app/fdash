@@ -29,6 +29,7 @@ mod plugin;
 mod plugin_form;
 mod rendition_size_policy;
 mod semver;
+mod shell_link;
 mod step_intent;
 mod support;
 mod upload_job;

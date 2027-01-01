@@ -1,6 +1,6 @@
 # Status
 
-State of 2026-12-31. A new session begins with [HANDOFF.md](HANDOFF.md).
+State of 2027-01-01. A new session begins with [HANDOFF.md](HANDOFF.md).
 
 ## Now
 
@@ -19,15 +19,15 @@ State of 2026-12-31. A new session begins with [HANDOFF.md](HANDOFF.md).
 
 ### What 0.17.0 and desktop 0.8.0 will bring
 
-| Part                                                                 | State                         | Where                                                    |
-| -------------------------------------------------------------------- | ----------------------------- | -------------------------------------------------------- |
-| Paths written as Windows writes them                                 | on `dev`                      | [addresses.md](../architecture/addresses.md)             |
-| Files open in the system's program, "Show in Explorer" (desktop)     | on `dev`                      | [system-open-plan.md](system-open-plan.md), ADR-0062     |
-| A new copy replaces the last one                                     | on `dev`                      | [system-menu-plan.md](system-menu-plan.md), step 1       |
-| One clipboard with Windows, also for files in archives (desktop)     | on `dev`                      | the same, steps 2 to 6, ADR-0063                         |
-| A link behaves as what it leads to, wherever it leads                | on `feat/links-lead-anywhere` | ADR-0065                                                 |
-| CI takes builds and passes of other runs                             | on `dev`                      | [testing.md](../testing.md) "CI"                         |
-| Storage is found by fdash and set nowhere; Locations are each user's | on `dev` (parts 1 to 3)       | [roots-manager-plan.md](roots-manager-plan.md), ADR-0064 |
+| Part                                                                 | State                   | Where                                                    |
+| -------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------- |
+| Paths written as Windows writes them                                 | on `dev`                | [addresses.md](../architecture/addresses.md)             |
+| Files open in the system's program, "Show in Explorer" (desktop)     | on `dev`                | [system-open-plan.md](system-open-plan.md), ADR-0062     |
+| A new copy replaces the last one                                     | on `dev`                | [system-menu-plan.md](system-menu-plan.md), step 1       |
+| One clipboard with Windows, also for files in archives (desktop)     | on `dev`                | the same, steps 2 to 6, ADR-0063                         |
+| A link behaves as what it leads to, shortcuts to folders open them   | on `dev`                | ADR-0065                                                 |
+| CI takes builds and passes of other runs                             | on `dev`                | [testing.md](../testing.md) "CI"                         |
+| Storage is found by fdash and set nowhere; Locations are each user's | on `dev` (parts 1 to 3) | [roots-manager-plan.md](roots-manager-plan.md), ADR-0064 |
 
 **Before the release** the owner tries the beta, then says yes. `[[roots]]` has to be taken out of an old `fdash.toml` first. To try by hand on Windows, as no test does it: copy and paste
 between fdash and Explorer both ways, files from inside an archive pasted in Explorer with its progress and a cancel, a file opened by Enter, "Show in Explorer", and a stick or a second drive.

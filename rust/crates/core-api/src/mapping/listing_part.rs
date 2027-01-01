@@ -2,7 +2,7 @@
 
 use fdash_contracts::{
     ListingItemPart, ListingItemPartChildCountsItem, ListingItemPartDisplayNamesItem,
-    ListingItemPartTargetsItem, PathSegmentDto,
+    ListingItemPartShortcutsItem, ListingItemPartTargetsItem, PathSegmentDto,
 };
 use fdash_domain::{Entry, EntryKind};
 
@@ -38,6 +38,10 @@ pub(crate) fn to_listing_part(entries: &[Entry]) -> Option<ListingItemPart> {
         let kind = link.target_kind.and_then(link_target_kind_to_dto);
         (path.is_some() || kind.is_some()).then_some(ListingItemPartTargetsItem { at, path, kind })
     });
+    let shortcuts = numbered(entries).filter_map(|(at, entry)| {
+        let path = entry.shortcut.as_deref().map(to_path_dto)?;
+        Some(ListingItemPartShortcutsItem { at, path })
+    });
     let child_counts = numbered(entries).filter_map(|(at, entry)| {
         let count = entry.child_count?;
         Some(ListingItemPartChildCountsItem { at, count })
@@ -50,6 +54,7 @@ pub(crate) fn to_listing_part(entries: &[Entry]) -> Option<ListingItemPart> {
         hidden: some(numbered(entries).filter_map(|(at, entry)| entry.is_hidden.then_some(at))),
         display_names: some(display_names),
         targets: some(targets),
+        shortcuts: some(shortcuts),
         child_counts: some(child_counts),
         names,
     })
@@ -90,6 +95,7 @@ mod tests {
             mtime_ms: 1_700_000_000_000,
             mode: None,
             symlink: None,
+            shortcut: None,
             child_count: None,
             identity: None,
             born: None,

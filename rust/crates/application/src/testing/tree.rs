@@ -134,6 +134,7 @@ impl Node {
             mtime_ms: 0,
             mode: None,
             symlink: None,
+            shortcut: None,
             child_count: None,
             identity: None,
             born: None,

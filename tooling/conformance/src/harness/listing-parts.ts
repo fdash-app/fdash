@@ -52,6 +52,7 @@ function entriesOf(folder: VfsPathDto, part: ListingPart): EntryDto[] {
     const size = part.sizes[index] ?? undefined;
     const mode = part.modes?.[index];
     const link = at(part.targets, index);
+    const shortcut = at(part.shortcuts, index)?.path;
     const childCount = at(part.childCounts, index)?.count;
     return {
       path: { ...folder, segments: [...folder.segments, name] },
@@ -62,6 +63,7 @@ function entriesOf(folder: VfsPathDto, part: ListingPart): EntryDto[] {
       ...(size === undefined ? {} : { size }),
       ...(mode === undefined ? {} : { mode }),
       ...(kind === "symlink" ? { symlink: linkOf(link) } : {}),
+      ...(shortcut === undefined ? {} : { shortcut }),
       ...(childCount === undefined ? {} : { childCount }),
     };
   });

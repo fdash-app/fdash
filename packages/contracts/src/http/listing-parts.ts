@@ -27,6 +27,8 @@ const PartSchema = z.object({
   targets: z
     .array(z.object({ at: AtSchema, path: VfsPathSchema.optional(), kind: LinkTargetKindSchema.optional() }))
     .optional(),
+  /** As `shortcut` of an entry. */
+  shortcuts: z.array(z.object({ at: AtSchema, path: VfsPathSchema })).optional(),
   /** As `childCount` of an entry. */
   childCounts: z.array(z.object({ at: AtSchema, count: z.int().nonnegative() })).optional(),
 });

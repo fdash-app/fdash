@@ -142,7 +142,7 @@ export function rowIcon(
   } = {},
 ): RowIcon {
   const icon = rowEntryIcon(row);
-  if (!leadsToFile(row)) return { icon };
+  if (!leadsToFile(row) || row.shortcut !== undefined) return { icon };
   const decided = decideFileType(row.displayName, table, options);
   return decided.pending || decided.fileType === undefined ? { icon } : { icon, fileType: decided.fileType };
 }

@@ -39,6 +39,7 @@ pub struct EntryDto {
     pub mode: Option<u64>,
     pub is_hidden: bool,
     pub symlink: Option<EntrySymlink>,
+    pub shortcut: Option<common::VfsPathDto>,
     pub child_count: Option<u64>,
 }
 
@@ -51,6 +52,7 @@ wire_object!(EntryDto = ENTRY_SCHEMA, [], {
     optional mode "mode",
     required is_hidden "isHidden",
     optional symlink "symlink",
+    optional shortcut "shortcut",
     optional child_count "childCount",
 });
 
@@ -63,6 +65,7 @@ pub static ENTRY_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped,
     Field { name: "mode", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
     Field { name: "isHidden", required: true, schema: &Schema::Bool },
     Field { name: "symlink", required: false, schema: &ENTRY_SYMLINK_SCHEMA },
+    Field { name: "shortcut", required: false, schema: &common::VFS_PATH_SCHEMA },
     Field { name: "childCount", required: false, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
 ] };
 

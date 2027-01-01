@@ -1440,3 +1440,4 @@ Significant decisions get an ADR in `adr/` instead.
 - 2027-01-01: Within one job a folder path has to keep leading to the same real folder as when the job first went through it. Reason: with links leading anywhere, "inside the root" no longer tells a link swapped in during a job (ADR-0065).
 - 2027-01-01: A link is copied as a link to the same place, relative only when it and its target are in one root; skipped with a warning where no link can be made. Reason: the simplest rule that loses nothing silently (ADR-0065).
 - 2027-01-01: A plan job is told of every read-only root, not only of those its plan names. Reason: a link in the plan may lead into one (ADR-0065).
+- 2027-01-01: A shortcut to a folder is recognised from its bytes alone, also when the folder is gone; plugin pages are not given the field. Reason: a listing waits for no target, and the plugin API 0.7.2 stays as released (ADR-0065).

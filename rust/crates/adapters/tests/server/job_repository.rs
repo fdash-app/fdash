@@ -522,6 +522,7 @@ fn what_a_step_was_about_to_do_is_kept_until_the_step_ends() {
             mode: None,
             is_hidden: false,
             symlink: None,
+            shortcut: None,
             child_count: None,
             identity: source.identity,
             born: source.born,
