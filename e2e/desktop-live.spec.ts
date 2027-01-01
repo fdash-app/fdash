@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures/test.ts";
 import { patchSettings } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
+import { PARENT_ROW } from "./pages/file-rows.ts";
 
 /**
  * Live state across devices (ADR-0015, ADR-0019): settings changed elsewhere arrive live, a save
@@ -14,7 +15,8 @@ async function openMedia(app: FdashApp): Promise<void> {
   await app.left.cursorTo("media");
   await app.press("Enter");
   await app.left.expectFolder("media");
-  await app.left.expectCursor("Documents");
+  await app.left.expectCursor(PARENT_ROW);
+  await app.left.cursorTo("Documents");
 }
 
 test("the theme setting recolours the app whatever the system's scheme is", async ({ page }) => {

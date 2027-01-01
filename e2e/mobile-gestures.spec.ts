@@ -146,6 +146,9 @@ test("rows are compact (36 px) with 44 px touch targets, and the list never scro
   await openTwoTabs(app);
   await app.single.checks.expectTouchTargets(app.single.rowTargets, "row");
   await app.single.checks.expectTouchTargets(app.single.rowIconTargets, "rowIcon");
+  // The file actions are enabled once they have a target: a row held and let go of keeps the cursor.
+  await app.single.longPressRow("file-001.txt");
+  await app.single.done();
   await app.single.checks.expectTouchTargets(app.single.actionTargets);
   await app.single.checks.expectTouchTargets(app.single.tabTargets);
   await app.single.checks.expectTouchTargets(app.single.headerTargets);
@@ -171,6 +174,8 @@ test("the comfortable density of this device makes rows 44 px tall", async ({ pa
   await app.single.checks.expectTouchTargets(app.single.rowIconTargets, "rowIcon", "comfortable");
   await app.single.checks.expectPathRowHeight("comfortable");
   await app.single.checks.expectTouchTargets(app.single.pathRowTargets, "pathRow", "comfortable");
+  await app.single.longPressRow("file-001.txt");
+  await app.single.done();
   await app.single.checks.expectTouchTargets(app.single.actionTargets);
   await app.single.expectCompactRow("file-001.txt");
 });

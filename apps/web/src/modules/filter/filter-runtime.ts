@@ -143,7 +143,7 @@ export class FilterRuntime implements ModuleInstance, FilterInputSource {
     focusList(panel);
   }
 
-  /** New filters after the query of `tab` changed; an unset cursor is on the first entry shown. */
+  /** New filters after the query of `tab` changed; an unset cursor then goes to the first entry shown. */
   #queryTo(tab: TabState, filters: FilterState, focusTabId: string | undefined): void {
     this.#update(filters, focusTabId);
     const folder = folderData(tab);

@@ -150,7 +150,7 @@ function setup() {
 describe("browse commands", () => {
   it("opens a root and a folder with Enter and goes up with the cursor on the folder left", async () => {
     const { run, state } = setup();
-    await run("cursor.down", "entry.open", "entry.open");
+    await run("cursor.down", "entry.open", "cursor.down", "entry.open");
     expect(folderIn(activeTab(state())).location).toEqual(movies);
     await run("navigate.parent");
     expect(activeTab(state())).toMatchObject({
@@ -223,8 +223,9 @@ describe("browse commands", () => {
   it("moves the cursor by pages and to the ends", async () => {
     const { run, state, context } = setup();
     context().dispatch({ type: "navigate", location: movies });
+    // From the parent row, where the folder opens its cursor.
     await run("cursor.pageDown");
-    expect(folderIn(activeTab(state())).cursor).toBe("c.mkv");
+    expect(folderIn(activeTab(state())).cursor).toBe("b.mkv");
     await run("cursor.pageDown", "cursor.first");
     // Home goes to the parent row, End to the last entry.
     expect(folderIn(activeTab(state())).cursor).toBe("..");
@@ -235,7 +236,8 @@ describe("browse commands", () => {
   it("toggles selection moving down, extends with Shift and selects all", async () => {
     const { run, state, context } = setup();
     context().dispatch({ type: "navigate", location: movies });
-    // A folder opens with the cursor on its first entry, after the parent row.
+    // A folder opens with the cursor on the parent row.
+    await run("cursor.down");
     await run("selection.toggleAndDown", "selection.toggleAndDown");
     expect(activeTab(state())).toMatchObject({
       kindData: { selection: ["a.mkv", "b.mkv"], cursor: "c.mkv" },
@@ -253,7 +255,7 @@ describe("browse commands", () => {
     expect(registry.isEnabled("selection.invert", context())).toBe(false);
     expect(registry.isEnabled("selection.info", context())).toBe(false);
     context().dispatch({ type: "navigate", location: movies });
-    await run("selection.toggleAndDown", "selection.invert");
+    await run("cursor.down", "selection.toggleAndDown", "selection.invert");
     expect(folderIn(activeTab(state())).selection).toEqual(["b.mkv", "c.mkv", "d.mkv"]);
     await run("selection.invert");
     expect(folderIn(activeTab(state())).selection).toEqual(["a.mkv"]);
@@ -379,7 +381,7 @@ describe("browse commands", () => {
     const { run, refreshed, reloaded, failReloads } = setup();
     await run("view.refresh");
     expect(reloaded).toEqual([null]);
-    await run("cursor.down", "entry.open", "entry.open", "view.refresh");
+    await run("cursor.down", "entry.open", "cursor.down", "entry.open", "view.refresh");
     expect(reloaded).toEqual([null, movies]);
     failReloads();
     await run("view.refresh");

@@ -24,6 +24,11 @@ export class InlineRenameEditor {
     return this.#rows.listArea.getByRole("textbox", { name: `New name of ${name}`, exact: true });
   }
 
+  /** No row is being renamed. */
+  async expectNone(): Promise<void> {
+    await expect(this.#rows.listArea.getByRole("textbox")).toHaveCount(0);
+  }
+
   /**
    * The field is open over the row of `name` and has the focus. It lies over the row, outside the
    * listbox, whose options hold no controls (m6-accessibility item 12).

@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures/test.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
 import { PARENT_ROW } from "./pages/file-rows.ts";
+import { InlineRenameEditor } from "./pages/inline-rename.ts";
 
 /**
  * The parent row (owner decision 2026-12-20, brief 11.6): `..` first in every folder listing, a
@@ -13,7 +14,7 @@ async function openMovies(app: FdashApp): Promise<void> {
   await app.left.cursorTo("media");
   await app.press("Enter");
   await app.left.expectFolder("media");
-  await app.left.expectCursor("Documents");
+  await app.left.expectCursor(PARENT_ROW);
   await app.left.cursorTo("Movies");
   await app.press("Enter");
   await app.left.expectFolder("Movies");
@@ -25,9 +26,7 @@ test("is first in a folder and opens the parent with Enter and a double click; B
   const app = new FdashApp(page);
   await openMovies(app);
   await app.left.expectParentRowFirst();
-  // A folder opens with the cursor on its first entry, not on the parent row.
-  expect(await app.left.cursor()).not.toBe(PARENT_ROW);
-  await app.press("Home");
+  // A folder opens with the cursor on the parent row, so Enter goes straight back up.
   await app.left.expectCursor(PARENT_ROW);
   await app.press("Enter");
   await app.left.expectFolder("media");
@@ -52,6 +51,21 @@ test("a root's listing has it and it opens the roots overview, which has none", 
   await app.left.expectFolder("Locations");
   await app.left.expectCursor("media");
   await expect(app.left.parentRow).toHaveCount(0);
+});
+
+test("a folder just opened offers no action on an entry until the cursor or a mark names one", async ({
+  page,
+}) => {
+  const app = new FdashApp(page);
+  await openMovies(app);
+  await app.left.expectParentRowFirst();
+  await app.left.expectCursor(PARENT_ROW);
+  for (const key of ["Copy", "Move", "Delete", "View"]) await expect(app.functionKey(key)).toBeDisabled();
+  await app.press("F2", "F5", "F6", "F8", "Delete");
+  for (const title of ["Copy", "Move", "Delete", "Rename"]) await expect(app.dialog(title)).toHaveCount(0);
+  await new InlineRenameEditor(app.left).expectNone();
+  await app.press("ArrowDown");
+  await expect(app.functionKey("Copy")).toBeEnabled();
 });
 
 test("takes no mark and no action: Insert, Select all, F5 and the status line skip it", async ({ page }) => {

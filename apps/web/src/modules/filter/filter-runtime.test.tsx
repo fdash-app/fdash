@@ -146,7 +146,7 @@ describe("the filter in the shell", () => {
   });
 
   it("draws an editable input at the panel's foot while the filter is open", () => {
-    const { runtime, runs, focused, tabId } = setup();
+    const { runtime, store, runs, focused, tabId } = setup();
     renderWithApp(runtime.panelFooter({ panel: 0, tabId }));
     expect(screen.queryByRole("searchbox")).toBeNull();
     act(() => void runtime.type("re"));
@@ -157,6 +157,8 @@ describe("the filter in the shell", () => {
     expect(runtime.getSnapshot().focus).toBeNull();
     fireEvent.change(input, { target: { value: "rea" } });
     expect(runtime.getSnapshot().filters[tabId]?.query).toBe("rea");
+    // No list is drawn here that would take the cursor to the first match.
+    act(() => store.dispatch({ type: "setCursor", name: "a.txt" }));
     fireEvent.keyDown(input, { key: "ArrowDown" });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(focused).toEqual([0, 0]);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cursorRow, withParentRow } from "../../listing/listing-view.ts";
+import { withParentRow } from "../../listing/listing-view.ts";
 import { PARENT_ROW_NAME } from "../../listing/parent-row-name.ts";
 import { newFolderData } from "../../tab-kinds/folder/index.ts";
 import { DEFAULT_TAB_DEFAULTS } from "../../workspace/workspace-state.ts";
@@ -29,10 +29,5 @@ describe("the keys of the filter input", () => {
     expect(queryLeavesParentRow(at(PARENT_ROW_NAME), " ")).toBe(false);
     expect(queryLeavesParentRow(at("a.txt"), "a")).toBe(false);
     expect(queryLeavesParentRow(at(null), "a")).toBe(false);
-    // An unset cursor is on the first entry shown, on the parent row only when it is alone.
-    if (parent !== undefined && entry !== undefined) {
-      expect(cursorRow([parent, entry], null)).toBe(entry);
-      expect(cursorRow([parent], null)).toBe(parent);
-    }
   });
 });

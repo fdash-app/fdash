@@ -48,7 +48,8 @@ describe("a narrowed view", () => {
     const shown = narrowView(rows, containing("ta"));
     expect(narrowingChange(shownWith([], "delta"), shown).cursor).toBeUndefined();
     expect(narrowingChange(shownWith([], "gamma"), shown).cursor).toBe("beta");
-    expect(narrowingChange(shownWith([], null), shown).cursor).toBeUndefined();
+    // An unset cursor would be on the parent row.
+    expect(narrowingChange(shownWith([], null), shown).cursor).toBe("beta");
     // Nothing matches: the cursor goes to the parent row, the only row left.
     expect(narrowingChange(shownWith([], "gamma"), narrowView(rows, containing("zz"))).cursor).toBe("..");
   });

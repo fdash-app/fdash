@@ -17,6 +17,7 @@ import {
   cursorIndex,
   cursorRow,
   entryRows,
+  firstEntryRow,
   itemCount,
   moveCursor,
   nameCollator,
@@ -28,6 +29,7 @@ import {
 import { narrowView } from "./narrowing.ts";
 import { leftClick, MOUSE_BUTTON, pointerDown, pointerMove, pointerUp } from "./pointer-policy.ts";
 import { selectionInfo } from "./selection-info.ts";
+import { targetRows } from "./target-rows.ts";
 import { longPressRow, tapRowIcon } from "./touch-interaction.ts";
 
 const collator = nameCollator("en");
@@ -107,12 +109,23 @@ describe("the parent row", () => {
     expect(entryIcon((rows[0] ?? fail()).kind)).toBe("parent");
   });
 
-  it("is not where a folder opens its cursor, unless the folder is empty", () => {
-    expect(cursorIndex(view(), null)).toBe(1);
-    expect(cursorRow(view(), "gone")?.displayName).toBe("Zeta");
+  it("is where a folder opens its cursor, and where one goes whose entry is not there", () => {
+    expect(cursorIndex(view(), null)).toBe(0);
+    expect(cursorRow(view(), "gone")?.name).toBe("..");
+    expect(cursorIndex(view(), "a.txt")).toBe(2);
     expect(cursorIndex(view([]), null)).toBe(0);
     expect(cursorIndex([], null)).toBe(-1);
-    expect(cursorIndex(view(), "..")).toBe(0);
+  });
+
+  it("is passed over by a filter, which starts at the first entry it shows", () => {
+    expect(firstEntryRow(view())?.name).toBe("Zeta");
+    expect(firstEntryRow(view([]))?.name).toBe("..");
+    expect(firstEntryRow([])).toBeUndefined();
+  });
+
+  it("gives an action nothing to act on while nothing is marked", () => {
+    const folder = folderShown(start());
+    expect(targetRows(folder, view())).toEqual([]);
   });
 
   it("holds the cursor: Home and moves up reach it, End the last entry", () => {

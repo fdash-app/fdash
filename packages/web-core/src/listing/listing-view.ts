@@ -251,13 +251,18 @@ export function indexOfName(view: readonly Row[], name: EntryNameDto | null): nu
 export type CursorMove = { readonly by: number } | { readonly to: "first" | "last" };
 
 /**
- * The index of the cursor row: the named row, else (not set yet, or the entry vanished) the first
- * row after the parent row, the parent row only when it is the only one. -1 for an empty view.
+ * The index of the cursor row: the named row, else (not set yet, or the entry vanished) the first row, which in a
+ * folder is the parent row (owner decision 2027-01-01). -1 for an empty view.
  */
 export function cursorIndex(view: readonly Row[], cursor: EntryNameDto | null): number {
   const index = indexOfName(view, cursor);
   if (index !== -1 || view.length === 0) return index;
-  return view[0] !== undefined && isParentRow(view[0]) && view.length > 1 ? 1 : 0;
+  return 0;
+}
+
+/** The first row that is not the parent row: where a filter puts the cursor. The parent row when there is no other. */
+export function firstEntryRow(view: readonly Row[]): Row | undefined {
+  return view.find((row) => !isParentRow(row)) ?? view[0];
 }
 
 /**

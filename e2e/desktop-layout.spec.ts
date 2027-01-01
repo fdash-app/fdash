@@ -90,7 +90,7 @@ test("a selected row keeps its selection colour under the cursor, and the cursor
   await app.left.cursorTo("media");
   await app.press("Enter");
   await app.left.expectFolder("media");
-  await app.left.expectCursor("Documents");
+  await app.left.cursorTo("Documents");
   await app.press("Insert", "Insert");
   await app.left.expectSelected(["Documents", "Movies"]);
   await app.left.expectCursor("Music");

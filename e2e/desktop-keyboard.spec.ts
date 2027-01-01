@@ -5,6 +5,7 @@ import { shown } from "./fixtures/shown-path.ts";
 import { COLON_NAME, RAW_NAME_SHOWN } from "./fixtures/special-names.ts";
 import { expect, test } from "./fixtures/test.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
+import { PARENT_ROW } from "./pages/file-rows.ts";
 import { pressWithoutCode } from "./pages/press-without-code.ts";
 
 /**
@@ -19,8 +20,9 @@ async function openMedia(app: FdashApp): Promise<void> {
   await app.left.cursorTo("media");
   await app.press("Enter");
   await app.left.expectFolder("media");
-  // The listing has arrived once the cursor sits on its first row.
-  await app.left.expectCursor("Documents");
+  // A folder opens on the parent row; the specs go on from its first folder.
+  await app.left.expectCursor(PARENT_ROW);
+  await app.left.cursorTo("Documents");
 }
 
 test("opens folders with Enter and returns with Backspace, cursor on the folder left", async ({ page }) => {
@@ -31,7 +33,7 @@ test("opens folders with Enter and returns with Backspace, cursor on the folder 
   await app.left.expectCursor("Movies");
   await app.press("Enter");
   await app.left.expectFolder("Movies");
-  await app.left.expectCursor("Alien (1979).mkv");
+  await app.left.expectCursor(PARENT_ROW);
   await app.press("End");
   await app.left.expectCursor("Casablanca (1942).mkv");
   await app.press("Backspace");
@@ -170,6 +172,7 @@ test("manages tabs with Alt+T, Alt+W, Alt+comma, Alt+period and Alt+number", asy
   await openMedia(app);
   await app.press("Alt+t", "Alt+t");
   await expect(app.left.tabs).toHaveCount(3);
+  await app.left.cursorTo("Documents");
   await app.press("Enter");
   await expect(app.left.activeTab).toHaveAccessibleName("Documents");
   await app.press("Alt+1");
@@ -187,7 +190,9 @@ test("switches tabs with the keyboard alone: one tab stop per strip, arrows move
 }) => {
   const app = new FdashApp(page);
   await openMedia(app);
-  await app.press("Alt+t", "Enter");
+  await app.press("Alt+t");
+  await app.left.cursorTo("Documents");
+  await app.press("Enter");
   await expect(app.left.activeTab).toHaveAccessibleName("Documents");
   await app.press("Alt+1");
   await expect(app.left.activeTab).toHaveAccessibleName("media");
@@ -230,6 +235,7 @@ test("keeps the browser's own function keys away (F3, F5, F7 do not reload or se
   await openMedia(app);
   await app.press("Alt+t");
   await expect(app.left.tabs).toHaveCount(2);
+  await app.left.cursorTo("Documents");
   // F7 opens the new folder dialog; F8 and F5 pressed in it still never reach the browser.
   for (const key of ["F3", "F7", "F8", "F5"]) expect(await app.pressIsKeptFromBrowser(key), key).toBe(true);
   await app.fileDialog.expectOpen("New folder");

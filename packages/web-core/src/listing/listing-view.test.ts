@@ -163,7 +163,7 @@ describe("the name beside a column of extensions", () => {
 describe("cursor and ranges", () => {
   const list = view([entry("a"), entry("b"), entry("c"), entry("ča"), entry({ bytes: "Yf8=" })]);
 
-  it("moves within the ends and starts at the first entry without a cursor", () => {
+  it("moves within the ends and starts at the first row without a cursor", () => {
     expect(moveCursor(list, null, { by: 1 })).toBe("b");
     expect(moveCursor(list, "gone", { by: 0 })).toBe("a");
     expect(moveCursor(list, "a", { by: -1 })).toBe("a");

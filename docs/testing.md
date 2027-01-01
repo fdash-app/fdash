@@ -804,8 +804,9 @@ capabilities and uploads, and stops reading as many answers as may be open. The 
 
 Every folder listing starts with the parent row `..` (named "Parent folder"). `FileRows.rows`
 and `rowNames()` leave it out, so counts and "the first row" mean the folder's entries; a spec
-that needs it uses `parentRow` or `allRows`. Home puts the cursor on the parent row, so a spec
-that wants the first entry by keyboard uses `FdashApp.cursorToFirstEntry()`.
+that needs it uses `parentRow` or `allRows`. A folder opens with the cursor on the parent row, as
+Home puts it there, so a spec that acts on an entry names its row (`click`, `cursorTo`) or, for the
+first entry by keyboard, uses `FdashApp.cursorToFirstEntry()`.
 
 The roots overview is a `FilePanel` showing roots. The cursor is exposed only through the
 listbox's `aria-activedescendant`, so `FilePanel.cursor()` follows that reference; row names in

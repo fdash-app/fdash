@@ -32,6 +32,9 @@ test("moving Refresh to the end puts it into More, survives a reload, and Reset 
   await app.settings.close();
 
   await app.single.expectActionShown("Refresh", false);
+  // The plugins' commands need a target: a text file held and let go of keeps the cursor.
+  await app.single.longPressRow("a.txt");
+  await app.single.done();
   await app.single.action("More actions");
   await app.menus.expectOpen("More actions");
   // The user's list ends with Refresh; the plugins' commands that apply to the cursor's text file

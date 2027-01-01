@@ -22,7 +22,7 @@ async function view(app: FdashApp, name: string, sort?: "Size" | "Modified"): Pr
     await app.left.sortBy(sort);
     await app.left.expectSortedBy(sort, "asc");
   }
-  await app.left.cursorTo(name);
+  await app.left.click(name);
   await app.left.list.press("F3");
 }
 

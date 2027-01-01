@@ -38,6 +38,7 @@ test("Enter and a double click give a file to the system, the menu shows it, a p
       await waitFrames(page, 5);
     });
     expect(systemAsked(dataDir)).toEqual([]);
+    await app.left.cursorTo("readme.txt");
     await app.press("Enter");
     await expect.poll(() => systemAsked(dataDir)).toEqual([asked]);
     await app.left.openWithDoubleClick("readme.txt");

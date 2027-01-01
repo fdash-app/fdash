@@ -1445,3 +1445,4 @@ Significant decisions get an ADR in `adr/` instead.
 - 2027-01-01: fdash looks for disks every 2 seconds and only while a client listens; no device messages. Reason: no window, no new dependency, the same on both systems (ADR-0066).
 - 2027-01-01: The event `roots.changed` is left out of the parts the conformance suite has to cover. Reason: it needs disks that come and go, which a started core cannot be given; a test of `fdash-core-api` and unit tests of the watch cover it.
 - 2027-01-01: While the extension column is shown, the name column leaves the extension out; web-core says what the shorter name is, ui-kit chooses by the column. Reason: owner's wish; each part of a name stands once, and a narrow list still shows it whole.
+- 2027-01-01: A folder opens with the cursor on the parent row, not on its first entry; a filter still goes to its first match. Reason: owner's wish; and no action has a target that the user did not point at.

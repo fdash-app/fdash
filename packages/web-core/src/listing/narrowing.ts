@@ -6,11 +6,12 @@
  *
  * Marks follow what is shown (owner's rule): a marked row the narrowing hides is unmarked and stays
  * unmarked when the narrowing ends; marked rows still shown stay marked. The cursor stays on its
- * row while it is shown, else it goes to the first shown row.
+ * row while it is shown, else (also when it was not set yet) it goes to the first entry shown, on the
+ * parent row only when nothing else is.
  */
 import type { FolderData } from "../tab-kinds/folder/index.ts";
 import type { EntryNameDto } from "../workspace/workspace-state.ts";
-import { cursorIndex, indexOfName, isParentRow, nameKey, type Row } from "./listing-view.ts";
+import { firstEntryRow, indexOfName, isParentRow, nameKey, type Row } from "./listing-view.ts";
 
 export interface ListingNarrowing {
   /** Whether a row stays in view (never asked for the parent row, which always stays). */
@@ -36,6 +37,7 @@ export interface NarrowingChange {
 export function narrowingChange(folder: FolderData, shown: readonly Row[]): NarrowingChange {
   const kept = new Set(shown.map((row) => nameKey(row.name)));
   const unmark = folder.selection.filter((name) => !kept.has(nameKey(name)));
-  const stays = folder.cursor === null || indexOfName(shown, folder.cursor) !== -1;
-  return { unmark, cursor: stays ? undefined : shown[cursorIndex(shown, null)]?.name };
+  // An unset cursor would be drawn on the parent row, where Enter does not open a match.
+  const stays = folder.cursor !== null && indexOfName(shown, folder.cursor) !== -1;
+  return { unmark, cursor: stays ? undefined : firstEntryRow(shown)?.name };
 }
