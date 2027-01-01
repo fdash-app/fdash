@@ -82,6 +82,11 @@ pub trait BlockingVfs: fmt::Debug + Send + Sync {
     /// an `IO_ERROR` with the reason `EBUSY`.
     fn open_to_replace(&self, path: &VfsPath) -> Result<Box<dyn FileReplacement>, DomainError>;
     fn symlink(&self, path: &VfsPath, target: &VfsPath) -> Result<(), DomainError>;
+
+    /// As `stat`, of what the path leads to: a link at its end is followed too. The entry keeps the path.
+    fn stat_followed(&self, path: &VfsPath) -> Result<Entry, DomainError> {
+        self.stat(path)
+    }
     fn rename(
         &self,
         from: &VfsPath,
@@ -97,6 +102,14 @@ pub trait BlockingRoots: fmt::Debug + Send + Sync {
     /// The provider of a configured root, or `NOT_FOUND` for an unknown id.
     fn provider(&self, id: &RootId) -> Result<Arc<dyn BlockingVfs>, DomainError>;
     fn same_device(&self, a: &VfsPath, b: &VfsPath) -> bool;
+
+    /// Makes at `to` a link that leads where the link at `from` leads, wherever that is; nothing at that place is
+    /// looked at. Errors: `UNSUPPORTED` for a link in or into a mount and in a root without links,
+    /// `ALREADY_EXISTS` when `to` exists.
+    fn copy_link(&self, from: &VfsPath, to: &VfsPath) -> Result<(), DomainError>;
+
+    /// Whether the links at `one` and `other` lead to the same place.
+    fn same_link(&self, one: &VfsPath, other: &VfsPath) -> Result<bool, DomainError>;
     fn same_entry(&self, a: &VfsPath, b: &VfsPath) -> Result<bool, DomainError>;
     fn rename_across_roots(
         &self,

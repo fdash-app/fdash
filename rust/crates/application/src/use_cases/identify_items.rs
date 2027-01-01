@@ -22,8 +22,7 @@ impl IdentifyItems {
 
     /// The item at `os_path`, which is there and may be read; `None` when it is in no root.
     ///
-    /// Errors: `NOT_FOUND` when nothing is there; `OUTSIDE_ROOT` when a link on the way leads out of
-    /// the root; those of [`ItemLocator::item_at`] and of the access check.
+    /// Errors: `NOT_FOUND` when nothing is there; those of [`ItemLocator::item_at`] and of the access check.
     pub async fn execute(
         &self,
         identity: &UserIdentity,
@@ -33,7 +32,7 @@ impl IdentifyItems {
             return Ok(None);
         };
         let provider = self.deps.readable_provider(identity, &path).await?;
-        // The item itself: a link is one, wherever it leads; one on the way must stay in the root.
+        // The item itself: a link is one, wherever it leads; those on the way are followed.
         provider.stat(&path).await?;
         Ok(Some(path))
     }

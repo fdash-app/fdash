@@ -59,4 +59,8 @@ impl WorkerRoots for RootsOf {
     fn describe(&self, id: &RootId) -> Option<WorkerRoot> {
         self.0.describe_for_worker(id)
     }
+
+    fn read_only_roots(&self) -> Vec<WorkerRoot> {
+        self.0.read_only_for_workers()
+    }
 }

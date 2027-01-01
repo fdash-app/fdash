@@ -62,7 +62,7 @@ fn refuses_what_is_gone_and_what_may_not_be_read() {
 
 #[cfg(unix)]
 #[test]
-fn a_link_is_handed_over_as_itself_and_only_while_it_stays_in_its_root() {
+fn a_link_is_handed_over_as_itself_wherever_it_leads_and_only_while_it_leads_somewhere() {
     use std::os::unix::fs::symlink;
 
     let folder = TestFolder::new();
@@ -72,13 +72,10 @@ fn a_link_is_handed_over_as_itself_and_only_while_it_stays_in_its_root() {
     symlink("none", folder.path("root/dead")).unwrap();
     let inside = found(&folder, "/media/in").unwrap();
     assert_eq!(Path::new(&inside.os_path), folder.path("root/in"));
-    for path in ["/media/out", "/media/dead"] {
-        assert_eq!(
-            found(&folder, path).unwrap_err().code,
-            Code::Unsupported,
-            "{path}"
-        );
-    }
+    let outside = found(&folder, "/media/out").unwrap();
+    assert_eq!(Path::new(&outside.os_path), folder.path("root/out"));
+    let dead = found(&folder, "/media/dead").unwrap_err();
+    assert_eq!(dead.code, Code::Unsupported);
 }
 
 #[cfg(unix)]

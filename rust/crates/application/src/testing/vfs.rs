@@ -179,6 +179,31 @@ fn refused(code: DomainErrorCode, message: &str, path: &VfsPath) -> DomainError 
 }
 
 impl InMemoryVfs {
+    /// Where the link at `path` leads.
+    pub(super) fn link_target_of(&self, path: &VfsPath) -> Result<VfsPath, DomainError> {
+        match &self.resolve(path)?.kind {
+            NodeKind::Symlink { target, .. } => Ok(target.clone()),
+            _ => Err(refused(
+                DomainErrorCode::ValidationError,
+                "Not a link",
+                path,
+            )),
+        }
+    }
+
+    /// Makes a link that leads to `target`, in any root.
+    pub(super) fn put_link(&self, path: &VfsPath, target: VfsPath) -> Result<(), DomainError> {
+        if !self.capabilities.supports_symlinks {
+            let message = "This root does not support symlinks";
+            return Err(refused(DomainErrorCode::Unsupported, message, path));
+        }
+        let mtime_ms = self.clock.now();
+        let link = self.free_target(path, false, None)?;
+        let node = Node::new(NodeKind::Symlink { target, mtime_ms });
+        link.put(node, Some(mtime_ms));
+        Ok(())
+    }
+
     fn key(&self, name: &EntryName) -> Vec<u8> {
         match name.as_str() {
             Some(text) if !self.capabilities.case_sensitive => text.to_lowercase().into_bytes(),

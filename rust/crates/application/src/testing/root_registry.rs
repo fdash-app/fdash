@@ -95,6 +95,21 @@ impl BlockingRoots for InMemoryRootRegistry {
         }
     }
 
+    fn copy_link(&self, from: &VfsPath, to: &VfsPath) -> Result<(), DomainError> {
+        let (Some(source), Some(target)) = (self.memory(from), self.memory(to)) else {
+            let message = "A link in or into a mounted file cannot be copied";
+            return Err(DomainError::new(DomainErrorCode::Unsupported, message));
+        };
+        target.put_link(to, source.link_target_of(from)?)
+    }
+
+    fn same_link(&self, one: &VfsPath, other: &VfsPath) -> Result<bool, DomainError> {
+        let (Some(first), Some(second)) = (self.memory(one), self.memory(other)) else {
+            return Ok(false);
+        };
+        Ok(first.link_target_of(one)? == second.link_target_of(other)?)
+    }
+
     fn same_device(&self, a: &VfsPath, b: &VfsPath) -> bool {
         let devices = (self.memory(a), self.memory(b));
         matches!(devices, (Some(a), Some(b)) if a.device == b.device)

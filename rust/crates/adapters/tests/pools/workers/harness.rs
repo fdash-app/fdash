@@ -40,6 +40,10 @@ impl WorkerRoots for TestRoots {
         let root = WorkerRoot::parse(Json::parse(&root).expect("JSON")).expect("a root");
         ["media", "usb"].contains(&id.as_str()).then_some(root)
     }
+
+    fn read_only_roots(&self) -> Vec<WorkerRoot> {
+        Vec::new()
+    }
 }
 
 /// A process with the id 111 is left of `job-1`.

@@ -104,6 +104,11 @@ impl VfsProvider for PooledVfs {
         self.run(move |vfs| vfs.stat(&path)).await
     }
 
+    async fn stat_followed(&self, path: &VfsPath) -> Result<Entry, DomainError> {
+        let path = path.clone();
+        self.run(move |vfs| vfs.stat_followed(&path)).await
+    }
+
     async fn folder_lineage(&self, dir: &VfsPath) -> Result<Vec<String>, DomainError> {
         let dir = dir.clone();
         self.run(move |vfs| vfs.folder_lineage(&dir)).await

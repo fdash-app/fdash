@@ -117,6 +117,14 @@ impl BlockingRoots for Unreadable {
         self.0.provider(test_path("/media").root_id())
     }
 
+    fn copy_link(&self, from: &VfsPath, to: &VfsPath) -> Result<(), DomainError> {
+        self.0.copy_link(from, to)
+    }
+
+    fn same_link(&self, one: &VfsPath, other: &VfsPath) -> Result<bool, DomainError> {
+        self.0.same_link(one, other)
+    }
+
     fn same_device(&self, a: &VfsPath, b: &VfsPath) -> bool {
         self.0.same_device(a, b)
     }

@@ -5,12 +5,14 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use fdash_adapters::system::SystemClock;
-use fdash_adapters::vfs::{LocalRootRegistry, LocalVfs, LocalVfsOptions, StorageFolder};
+use fdash_adapters::vfs::{
+    LocalRoot, LocalRootRegistry, LocalRoots, LocalVfs, LocalVfsOptions, StorageFolder,
+};
 use fdash_application::ports::{
     BlockingVfs as _, ByteReader, BytesReader, Clock, ListOptions, ReadOptions, WriteOptions,
 };
 use fdash_application::testing::test_path;
-use fdash_domain::{DomainError, DomainErrorCode, Entry, RootCapabilities};
+use fdash_domain::{DomainError, DomainErrorCode, Entry, RootCapabilities, RootId};
 use tempfile::TempDir;
 
 /// A folder of a test, removed with it. The root `media` is `root` in it.
@@ -113,6 +115,24 @@ impl TestFolder {
             .iter()
             .map(|(id, path, writable)| self.config(id, path, *writable));
         open(&roots.collect::<Vec<_>>())
+    }
+
+    /// The roots as a job gets them.
+    pub(crate) fn job_roots(&self, roots: &[(&str, &str, bool)]) -> LocalRoots {
+        let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+        let roots = roots.iter().map(|(id, path, writable)| LocalRoot {
+            id: RootId::parse(id).unwrap(),
+            os_path: self.path(path),
+            capabilities: RootCapabilities {
+                writable: *writable,
+                case_sensitive: !cfg!(windows),
+                supports_symlinks: cfg!(unix),
+                supports_posix_permissions: cfg!(unix),
+                name_rules: None,
+            },
+            disk: None,
+        });
+        LocalRoots::new(roots, &clock, &Arc::default()).pinned()
     }
 
     pub(crate) fn config(&self, id: &str, path: &str, writable: bool) -> StorageFolder {

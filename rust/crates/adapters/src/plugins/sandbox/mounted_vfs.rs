@@ -44,6 +44,10 @@ impl BlockingVfs for MountedVfs {
         self.runtime.block_on(self.mount.stat(path))
     }
 
+    fn stat_followed(&self, path: &VfsPath) -> Result<Entry, DomainError> {
+        self.runtime.block_on(self.mount.stat_followed(path))
+    }
+
     fn folder_lineage(&self, dir: &VfsPath) -> Result<Vec<String>, DomainError> {
         self.runtime.block_on(self.mount.folder_lineage(dir))
     }

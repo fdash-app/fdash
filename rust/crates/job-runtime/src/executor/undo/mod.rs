@@ -47,7 +47,7 @@ fn scan(state: &ExecutionState<'_>, undo: &PlanUndo) -> PlanTotals {
         {
             let bytes = mark.size.unwrap_or(0);
             totals.bytes = totals.bytes.saturating_add(bytes);
-            totals.add_incoming(to, bytes);
+            totals.add_incoming(state.input.roots, to, bytes);
         }
     }
     totals

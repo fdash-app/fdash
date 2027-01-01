@@ -11,7 +11,7 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
 
-use fdash_os::fs::{FileTime, Folder, ItemKind, ItemLooks, ResolveError, Root};
+use fdash_os::fs::{FileTime, Folder, ItemKind, ItemLooks, Root};
 use tempfile::TempDir;
 
 fn names(of: &[&str]) -> Vec<OsString> {
@@ -151,7 +151,7 @@ fn lists_many_items_and_stops_when_told() {
 }
 
 #[test]
-fn follows_links_only_inside_the_root() {
+fn follows_links_wherever_they_lead_and_takes_each_by_its_own_name() {
     let dir = TempDir::new().unwrap();
     let root_path = dir.path().join("root");
     fs::create_dir_all(root_path.join("real/deep")).unwrap();
@@ -163,39 +163,37 @@ fn follows_links_only_inside_the_root() {
     link_folder(&dir.path().join("missing"), &root_path.join("dangling"));
 
     let root = Root::open(&root_path).unwrap();
-    // An absolute link that leads back into the root is followed.
     assert_eq!(
         root.folder(&names(&["in"])).unwrap().names().unwrap().len(),
         2
     );
     assert!(root.file(&names(&["in", "a.txt"])).is_ok());
-    let real = root.real_names(&names(&["in", "deep"])).unwrap();
-    assert_eq!(real, ["real", "deep"]);
-    // Nothing tells what exists outside.
-    for path in [
-        &["out"][..],
-        &["out", "secret"],
-        &["out", "none"],
-        &["dangling"],
-    ] {
-        let outside = root.file(&names(path)).unwrap_err();
-        assert!(matches!(outside, ResolveError::Outside), "{path:?}");
-        let outside = root.folder(&names(path)).unwrap_err();
-        assert!(matches!(outside, ResolveError::Outside), "{path:?}");
+    assert!(root.file(&names(&["out", "secret"])).is_ok());
+    assert_eq!(
+        root.folder(&names(&["out"])).unwrap().names().unwrap(),
+        ["secret"]
+    );
+    let stats = root.stats_through(&names(&["out"])).unwrap();
+    assert_eq!(stats.kind, ItemKind::Folder);
+    for path in [&["dangling"][..], &["out", "none"], &["real", "none"]] {
+        let missing = root.folder(&names(path)).unwrap_err();
+        assert_eq!(missing.kind(), ErrorKind::NotFound, "{path:?}");
     }
-    let missing = root.folder(&names(&["real", "none"])).unwrap_err();
-    assert!(matches!(missing, ResolveError::Io(error) if error.kind() == ErrorKind::NotFound));
     let file = root.folder(&names(&["real", "a.txt"])).unwrap_err();
-    assert!(matches!(file, ResolveError::Io(error) if error.kind() == ErrorKind::NotADirectory));
+    assert_eq!(file.kind(), ErrorKind::NotADirectory);
 
-    // By its own name a link is a link, never a folder.
+    // By its own name a link is a link, never a folder, and what it says is read without its target.
     let folder = root.folder(&[]).unwrap();
-    let link = folder.stats_of(OsStr::new("in")).unwrap();
+    let link = folder.stats_of(OsStr::new("dangling")).unwrap();
     assert_eq!(link.kind, ItemKind::Link);
+    let said = folder.read_link(OsStr::new("dangling")).unwrap();
+    assert!(said.destination.ends_with("missing"), "{said:?}");
     let entered = folder.folder(OsStr::new("in")).unwrap_err();
     assert_eq!(entered.kind(), ErrorKind::NotADirectory);
     folder.remove_file(OsStr::new("in")).unwrap();
+    folder.remove_file(OsStr::new("out")).unwrap();
     assert!(root_path.join("real/a.txt").exists());
+    assert!(dir.path().join("outside/secret").exists());
 }
 
 #[test]

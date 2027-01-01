@@ -158,6 +158,20 @@ impl BlockingVfs for InMemoryVfs {
         Ok(Box::new(MemoryReplacement::open(self, path)?))
     }
 
+    fn stat_followed(&self, path: &VfsPath) -> Result<Entry, DomainError> {
+        let mut at = path.clone();
+        // Links of this fake lead inside its own tree; a circle of them ends here.
+        for _ in 0..8 {
+            let entry = BlockingVfs::stat(self, &at)?;
+            let Some(target) = entry.symlink.as_ref().and_then(|link| link.target.clone()) else {
+                let path = path.clone();
+                return Ok(Entry { path, ..entry });
+            };
+            at = target;
+        }
+        Err(refused(DomainErrorCode::NotFound, "Not found", path))
+    }
+
     fn symlink(&self, path: &VfsPath, target: &VfsPath) -> Result<(), DomainError> {
         let _step = lock(&STEP);
         if !self.capabilities.supports_symlinks {

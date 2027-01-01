@@ -15,14 +15,12 @@ use windows_sys::Win32::Storage::FileSystem::{
 
 use super::Folder;
 use super::stats::stats_of_open;
-use crate::fs::link_walk::{joined, names_below, real_names};
-use crate::fs::{File, ItemKind, ResolveError, Stats};
+use crate::fs::{File, ItemKind, Stats};
 
 /// The folder of a root, opened for one call: a kept handle would block removing its disk, and go on
 /// using the old one after another was mounted there.
 #[derive(Debug)]
 pub struct Root {
-    path: PathBuf,
     /// Where the folder really is.
     real: PathBuf,
     device: u64,
@@ -32,7 +30,6 @@ impl Root {
     pub fn open(path: &Path) -> io::Result<Self> {
         let (folder, stats) = open_folder(path)?;
         Ok(Self {
-            path: path.to_path_buf(),
             real: final_path(&folder)?,
             device: stats.device,
         })
@@ -43,37 +40,35 @@ impl Root {
         Ok(self.device)
     }
 
-    /// The folder that `names` lead to, through links that stay in the root.
-    pub fn folder(&self, names: &[OsString]) -> Result<Folder, ResolveError> {
+    /// The folder that `names` lead to, links followed wherever they lead.
+    pub fn folder(&self, names: &[OsString]) -> io::Result<Folder> {
         let folder = self.open_below(names, FILE_READ_ATTRIBUTES)?;
         if stats_of_open(&folder)?.kind != ItemKind::Folder {
-            return Err(not_a_folder().into());
+            return Err(not_a_folder());
         }
         Ok(Folder::new(folder.into()))
     }
 
     /// Opens a file to read, like [`Self::folder`]. A folder opens too: the caller looks at what it is.
-    pub fn file(&self, names: &[OsString]) -> Result<File, ResolveError> {
+    pub fn file(&self, names: &[OsString]) -> io::Result<File> {
         Ok(File::new(self.open_below(names, FILE_GENERIC_READ)?))
     }
 
-    /// The names that lead to the same item without links.
-    pub fn real_names(&self, names: &[OsString]) -> Result<Vec<OsString>, ResolveError> {
-        real_names(&self.path, names)
+    /// About what `names` lead to, a link at the end followed too.
+    pub fn stats_through(&self, names: &[OsString]) -> io::Result<Stats> {
+        stats_of_open(&self.open_below(names, FILE_READ_ATTRIBUTES)?)
     }
 
-    /// Opens an item and then looks where it is: what counts is the opened one, not its path.
-    fn open_below(&self, names: &[OsString], access: u32) -> Result<std::fs::File, ResolveError> {
-        match open(&joined(&self.real, names), access) {
-            Ok(opened) if names_below(&final_path(&opened)?, &self.real).is_some() => Ok(opened),
-            Ok(_) => Err(ResolveError::Outside),
-            // A path that leads out of the root must not tell what exists there.
-            Err(error) => match self.real_names(names) {
-                Err(ResolveError::Outside) => Err(ResolveError::Outside),
-                Ok(_) | Err(ResolveError::Io(_)) => Err(error.into()),
-            },
-        }
+    fn open_below(&self, names: &[OsString], access: u32) -> io::Result<std::fs::File> {
+        let mut path = self.real.clone();
+        path.extend(names);
+        open(&path, access)
     }
+}
+
+/// Where `path` really is, every link followed.
+pub fn real_path_of(path: &Path) -> io::Result<PathBuf> {
+    final_path(&open(path, FILE_READ_ATTRIBUTES)?)
 }
 
 pub(super) fn open_folder(path: &Path) -> io::Result<(std::fs::File, Stats)> {

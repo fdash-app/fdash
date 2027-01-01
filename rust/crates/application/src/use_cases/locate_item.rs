@@ -36,7 +36,7 @@ impl LocateItem {
         Self { deps, locator }
     }
 
-    /// Errors: `UNSUPPORTED` also for a link that leads out of its root or nowhere.
+    /// Errors: `UNSUPPORTED` also for a link that leads nowhere.
     pub async fn execute(
         &self,
         identity: &UserIdentity,
@@ -49,13 +49,11 @@ impl LocateItem {
         }
         let provider = self.deps.readable_provider(identity, path).await?;
         let entry = provider.stat(path).await?;
-        let target = match &entry.symlink {
-            None => None,
-            Some(link) => {
-                let target = link.target.as_ref();
-                let target = target.ok_or_else(|| no_path("The link leads nowhere in its root"))?;
-                Some(provider.stat(target).await?)
-            }
+        let target = if entry.symlink.is_some() {
+            let target = provider.stat_followed(path).await;
+            Some(target.map_err(|_| no_path("The link leads nowhere"))?)
+        } else {
+            None
         };
         let item = target.as_ref().unwrap_or(&entry);
         let is_folder = item.kind == EntryKind::Directory;

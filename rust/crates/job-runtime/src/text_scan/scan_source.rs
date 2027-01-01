@@ -194,7 +194,11 @@ impl<'a> Watched<'a> {
     }
 
     fn check(&self, may_grow: bool) -> Result<(), DomainError> {
-        let now = self.vfs.stat(&self.path)?;
+        let mut now = self.vfs.stat(&self.path)?;
+        if now.kind == EntryKind::Symlink {
+            // A file that is read through a link.
+            now = self.vfs.stat_followed(&self.path)?;
+        }
         let asked = self.asked;
         let is_file = now.kind == EntryKind::File && self.has_same_identity(&now);
         let is_same =

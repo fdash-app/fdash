@@ -9,4 +9,4 @@ pub use folder::Folder;
 pub(super) use folder::{close, set_mode, stats_of_open};
 pub use held_file::HeldFile;
 pub use new_version::NewVersion;
-pub use root::Root;
+pub use root::{Root, real_path_of};

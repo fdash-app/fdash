@@ -24,7 +24,7 @@ pub type ChooseRange<'a> =
     &'a (dyn Fn(u64) -> Result<Option<ContentRange>, DomainError> + Send + Sync);
 
 pub struct FileContent {
-    /// The file itself; for a symlink, the file it points to (inside the same root).
+    /// The file itself; for a symlink, the file it points to.
     pub entry: Entry,
     /// The size of the file that was opened, also in `entry`; the end of the bytes when they go to the end it had when it
     /// was looked at, as it may have grown since.
@@ -47,7 +47,7 @@ impl fmt::Debug for FileContent {
 use_case! {
     /// Content of a file for download or a viewer, whole or one byte range. The range is checked
     /// against the size first, so the transport can answer 416 without opening the file. A symlink is
-    /// followed only to a target inside its root. Read for a plugin, the plugin has to be allowed to read files too.
+    /// followed wherever it leads. Read for a plugin, the plugin has to be allowed to read files too.
     ReadContent
 }
 
@@ -109,7 +109,7 @@ pub(super) struct ReadableFile {
 }
 
 impl UseCaseDeps {
-    /// The file at `path`, a link followed to a target inside its root.
+    /// The file at `path`, a link followed to what it leads to.
     pub(super) async fn readable_file(
         &self,
         identity: &UserIdentity,
@@ -132,17 +132,28 @@ impl UseCaseDeps {
         path: &VfsPath,
         looks: Option<(&FileLooks, i64)>,
     ) -> Result<(Arc<dyn VfsProvider>, Entry), DomainError> {
-        let provider = self.readable_provider(identity, path).await?;
+        let mut provider = self.readable_provider(identity, path).await?;
         let mut entry = stat(&*provider, path, looks).await?;
         if entry.kind == EntryKind::Symlink {
-            let target = entry.symlink.and_then(|link| link.target).ok_or_else(|| {
-                let message = "The link points outside its root";
-                refused(DomainErrorCode::OutsideRoot, message, path)
-            })?;
-            // The target is read too, so the user must be allowed to read it (M1-11).
-            self.check_path(identity, AccessAction::Read, &target)
-                .await?;
-            entry = stat(&*provider, &target, looks).await?;
+            // The file is named by where it is in the storage, and else read through the link.
+            let target = entry.symlink.as_ref().and_then(|link| link.target.clone());
+            let mut found = None;
+            if let Some(target) = target {
+                // The target is read too, so the user must be allowed to read it (M1-11).
+                self.check_path(identity, AccessAction::Read, &target)
+                    .await?;
+                let beyond = self.readable_provider(identity, &target).await?;
+                let named = stat(&*beyond, &target, looks).await?;
+                if named.kind == EntryKind::File {
+                    found = Some((beyond, named));
+                }
+            }
+            (provider, entry) = if let Some(found) = found {
+                found
+            } else {
+                let entry = provider.stat_followed(path).await?;
+                (provider, entry)
+            };
         }
         match entry.kind {
             EntryKind::File => Ok((provider, entry)),

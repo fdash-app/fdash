@@ -4,7 +4,6 @@ use fdash_application::ports::RenameOptions;
 use fdash_domain::{DomainError, DomainErrorCode, Entry, EntryKind, VfsPath};
 
 use super::execution_state::{ExecutionState, error_at};
-use super::same_contents::link_target;
 use super::step_window::{PreparedStep, StepAction, StepEnd};
 use super::temporary_file::make_temporary;
 
@@ -107,7 +106,7 @@ fn copy_item(
     let source = &step.source;
     if !can_copy(state, source, &step.target.to) {
         let message = match source.kind {
-            EntryKind::Symlink => "Skipped a link whose target is outside the target's root",
+            EntryKind::Symlink => "Skipped a link: no link can be made there",
             _ => "Skipped an item that is not a file, folder or link",
         };
         state.warn(message, &source.path);
@@ -122,14 +121,15 @@ fn copy_item(
     Ok(StepEnd::Copied)
 }
 
-/// Whether a copy of the item can be made at `to`: only of files and links. A symlink is recreated
-/// only when the target's root supports links and the link's target lies in that root; otherwise it is
-/// skipped with a warning (brief 7.5). A link is never followed.
+/// Whether a copy of the item can be made at `to`: only of files and links. A link is copied as a link that leads
+/// where it leads, also to nowhere, when the target's root supports links; a link in a mounted file, or one into a
+/// mount, is skipped with a warning (ADR-0065). A link is never followed.
 pub(super) fn can_copy(state: &ExecutionState<'_>, entry: &Entry, to: &VfsPath) -> bool {
     match entry.kind {
         EntryKind::File => true,
         EntryKind::Symlink => {
-            link_target(entry).is_some_and(|target| target.root_key() == to.root_key())
+            entry.path.mount().is_none()
+                && to.mount().is_none()
                 && state
                     .provider(to)
                     .is_ok_and(|provider| provider.capabilities().supports_symlinks)
@@ -145,10 +145,9 @@ fn copy_link(
     partial: &VfsPath,
 ) -> Result<(), DomainError> {
     let provider = state.provider(&step.target.to)?;
-    let nowhere = || DomainError::new(DomainErrorCode::NotFound, "The link leads nowhere");
-    let link_target = link_target(&step.source).ok_or_else(nowhere)?;
+    let roots = state.input.roots;
     make_temporary(&*provider, partial, || {
-        provider.symlink(partial, link_target)
+        roots.copy_link(&step.source.path, partial)
     })?;
     state.put_in_place(&step.source.path, partial, &step.target)
 }

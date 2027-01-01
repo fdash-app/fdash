@@ -72,6 +72,7 @@ Statuses: `Proposed`, `Accepted`, `Superseded by ADR-NNNN`, `Rejected`.
 | [0062](0062-files-open-in-the-systems-programs.md)               | Files open in the system's programs in the desktop app                        | Accepted (owner 2026-12-30)                                                                |
 | [0063](0063-the-clipboard-of-the-system.md)                      | The clipboard of the system through a helper process                          | Accepted (owner 2026-12-31)                                                                |
 | [0064](0064-storage-is-found-locations-are-each-users.md)        | Storage is found by fdash, Locations are each user's                          | Accepted (owner 2026-12-31)                                                                |
+| [0065](0065-a-link-behaves-as-what-it-leads-to.md)               | A link behaves as what it leads to, wherever it leads                         | Accepted (owner 2027-01-01)                                                                |
 
 ADRs required in milestone M0 (brief section 15.5):
 

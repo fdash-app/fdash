@@ -10,7 +10,7 @@ use fdash_domain::{DomainError, DomainErrorCode, VfsPath};
 use fdash_os::fs::{File, ItemKind, Stats};
 
 use super::super::awake_disk::DiskUse;
-use super::super::fs_error::{changed_error, fs_error, path_error, resolve_error};
+use super::super::fs_error::{changed_error, fs_error, path_error};
 use super::super::platform_names::os_names;
 use super::super::watched_root::WatchedRoot;
 use super::LocalVfs;
@@ -34,8 +34,13 @@ impl LocalVfs {
         }
         let root = self.open_root(path)?;
         let names = os_names(path)?;
+        if self.pins.is_some()
+            && let Some(folder) = path.parent()
+        {
+            self.folder_of(&root, &folder)?;
+        }
         let file = self.follow(&names, || root.file(&names));
-        let file = file.map_err(|error| resolve_error(&error, path))?;
+        let file = file.map_err(|error| fs_error(&error, path))?;
         let mut reader = LocalFileReader {
             file,
             disk: Arc::clone(&self.disk),

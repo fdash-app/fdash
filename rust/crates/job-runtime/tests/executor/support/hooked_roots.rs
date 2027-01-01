@@ -160,6 +160,15 @@ impl BlockingRoots for HookedRoots {
         }))
     }
 
+    fn copy_link(&self, from: &VfsPath, to: &VfsPath) -> Result<(), DomainError> {
+        let copy = || self.inner.copy_link(from, to);
+        self.around(Call::Symlink, to, copy)
+    }
+
+    fn same_link(&self, one: &VfsPath, other: &VfsPath) -> Result<bool, DomainError> {
+        self.inner.same_link(one, other)
+    }
+
     fn same_device(&self, a: &VfsPath, b: &VfsPath) -> bool {
         let is_hidden = self.hides_devices.load(Ordering::Relaxed);
         (!self.are_apart || a.root_id() == b.root_id())
@@ -211,6 +220,10 @@ impl BlockingVfs for HookedVfs {
         let mut entry = self.roots.around(Call::Stat, path, stat)?;
         (self.roots.change_entry)(&mut entry);
         Ok(entry)
+    }
+
+    fn stat_followed(&self, path: &VfsPath) -> Result<Entry, DomainError> {
+        self.inner.stat_followed(path)
     }
 
     fn folder_lineage(&self, dir: &VfsPath) -> Result<Vec<String>, DomainError> {

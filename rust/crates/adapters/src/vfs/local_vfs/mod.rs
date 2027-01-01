@@ -2,9 +2,12 @@
 
 mod child_counts;
 mod held_items;
+mod link_targets;
+mod links;
 mod listing;
 mod new_file;
 mod new_part;
+mod pins;
 mod place;
 mod reading;
 mod relation;
@@ -15,6 +18,7 @@ mod writing;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::AtomicUsize;
 
 use fdash_application::ports::{
     BlockingVfs, ByteReader, Clock, FileReplacement, FileWriter, ListOptions, ListingReader,
@@ -27,17 +31,20 @@ use super::FileCallWatch;
 use super::awake_disk::DiskUse;
 use super::fs_error::fs_error;
 use super::item_identity::identity_of;
+use super::storage_places::{StoragePlace, StoragePlaces};
 use super::watched_root::WatchedRoot;
 
 pub(super) use relation::{EntryRelation, equal_but_for_case, relate_entries};
 pub(super) use renaming::{into_itself, rename_located};
+pub(super) use writing::Confined;
 
 /// A configured root on the local filesystem (brief 5, 12).
 ///
-/// Every call opens the root and follows the path from there to the folder it needs; a link that leaves
-/// the root, also one swapped in later, is never followed out. From then on it works in the opened
-/// folder, item by item, so nothing that happens to the path meanwhile leads it to another place: the
-/// checks that Node has to repeat after a change (ADR-0004) are not needed.
+/// Every call opens the root and follows the path from there to the folder it needs, through links to
+/// anywhere: a link behaves as what it leads to (ADR-0065). From then on it works in the opened folder,
+/// item by item, so nothing that happens to the path meanwhile leads it to another place, and an item that
+/// is a link is the link itself. In a job a folder path also has to keep leading to one real folder
+/// (`pins`).
 ///
 /// Names are the bytes on the disk, so those that are not valid UTF-8 survive.
 #[derive(Debug)]
@@ -48,6 +55,12 @@ pub struct LocalVfs {
     expected_disk: Option<u64>,
     clock: Arc<dyn Clock>,
     disk: Arc<WatchedRoot>,
+    /// All roots of the storage, this one among them.
+    places: Arc<StoragePlaces>,
+    /// The looks at targets of links that nobody waits for any more.
+    stuck_looks: Arc<AtomicUsize>,
+    /// Present in a job.
+    pins: Option<pins::Pins>,
 }
 
 /// What [`LocalVfs::new`] needs.
@@ -66,7 +79,16 @@ pub struct LocalVfsOptions {
 
 impl LocalVfs {
     pub fn new(options: LocalVfsOptions) -> Self {
+        let places = vec![StoragePlace::new(
+            options.root.root_id().clone(),
+            options.os_path.clone(),
+            options.capabilities.case_sensitive,
+            options.capabilities.writable,
+        )];
         Self {
+            places: Arc::new(StoragePlaces::new(places)),
+            stuck_looks: Arc::default(),
+            pins: None,
             root: options.root,
             os_path: options.os_path,
             capabilities: options.capabilities,
@@ -74,6 +96,26 @@ impl LocalVfs {
             clock: options.clock,
             disk: Arc::new(WatchedRoot::new(options.calls)),
         }
+    }
+
+    /// Where this root is, as links of all roots are compared with it.
+    pub(super) fn place(&self) -> StoragePlace {
+        StoragePlace::new(
+            self.root.root_id().clone(),
+            self.os_path.clone(),
+            self.capabilities.case_sensitive,
+            self.capabilities.writable,
+        )
+    }
+
+    /// What lies behind links is told in the terms of these roots.
+    pub(super) fn set_places(&mut self, places: Arc<StoragePlaces>) {
+        self.places = places;
+    }
+
+    /// From now on each folder path has to keep leading to the same real folder.
+    pub(super) fn pin(&mut self) {
+        self.pins = Some(pins::Pins::default());
     }
 
     pub(super) fn disk(&self) -> &WatchedRoot {
@@ -120,6 +162,10 @@ impl BlockingVfs for LocalVfs {
 
     fn stat(&self, path: &VfsPath) -> Result<Entry, DomainError> {
         self.look_up(path)
+    }
+
+    fn stat_followed(&self, path: &VfsPath) -> Result<Entry, DomainError> {
+        self.look_through(path)
     }
 
     fn folder_lineage(&self, dir: &VfsPath) -> Result<Vec<String>, DomainError> {

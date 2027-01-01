@@ -291,7 +291,7 @@ fn deletes_a_tree_creates_folders_renames_and_writes_small_files() {
 }
 
 #[test]
-fn recreates_links_inside_the_targets_root_and_skips_the_others_with_a_warning() {
+fn copies_links_as_links_also_into_another_root() {
     let env = setup();
     env.link("/media/docs/link", "/media/docs/a.txt");
     let plan = vec![copy("/media/docs", "/media/copy")];
@@ -301,8 +301,25 @@ fn recreates_links_inside_the_targets_root_and_skips_the_others_with_a_warning()
     let plan = vec![copy("/media/docs", "/backup/docs")];
     let across = run_plan(&env, plan, RunOptions::default());
     assert!(across.succeeded(), "{across:?}");
-    assert_eq!(across.skipped(), 1);
-    assert_eq!(across.warnings.len(), 1);
+    assert_eq!((across.skipped(), across.warnings.len()), (0, 0));
+    let link = env.stat("/backup/docs/link");
+    let target = link.symlink.and_then(|link| link.target);
+    assert_eq!(target, Some(test_path("/media/docs/a.txt")));
+}
+
+#[test]
+fn skips_a_link_with_a_warning_where_no_link_can_be_made() {
+    let env = Env::with(
+        100_000,
+        |media| media,
+        |backup| backup.with_capabilities(|can| can.supports_symlinks = false),
+    );
+    env.media.seed_file_at("/docs/a.txt", "a", 100_000);
+    env.link("/media/docs/link", "/media/docs/a.txt");
+    let plan = vec![copy("/media/docs", "/backup/docs")];
+    let run = run_plan(&env, plan, RunOptions::default());
+    assert!(run.succeeded(), "{run:?}");
+    assert_eq!((run.skipped(), run.warnings.len()), (1, 1));
 }
 
 #[test]

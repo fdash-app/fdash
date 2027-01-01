@@ -117,8 +117,8 @@ pub struct RenameOptions {
 ///   it accepts has the same `root_key`.
 /// - A name the platform cannot store (`/` in a POSIX name, reserved names on Windows) fails with
 ///   `INVALID_NAME`; names are never joined into text without this check.
-/// - Every path is resolved inside the root. A path that escapes it (for example through a symlink
-///   swapped in on disk) fails with `OUTSIDE_ROOT`; this is re-checked on every call.
+/// - A path is followed through the links on its way, wherever they lead (ADR-0065). In a job a folder
+///   path that leads elsewhere than before fails with `IO_ERROR`, reason `changed`.
 /// - Platform rules (reserved names, case-insensitive collisions, length limits) are enforced here and
 ///   reported as `INVALID_NAME`.
 /// - Mutations on a root without the `writable` capability fail with `ROOT_READ_ONLY`.
@@ -149,7 +149,7 @@ pub trait VfsProvider: fmt::Debug + Send + Sync {
     }
 
     /// Metadata of one item without following a final symlink. For a symlink, `Entry::symlink` carries
-    /// the target when it resolves inside this root (the copy step uses it to recreate links).
+    /// what it leads to, and the target when that lies in some root of the storage.
     /// `Entry::identity` is filled when the provider can tell which item it is, `Entry::born` when it
     /// knows its creation time.
     async fn stat(&self, path: &VfsPath) -> Result<Entry, DomainError>;
@@ -185,10 +185,15 @@ pub trait VfsProvider: fmt::Debug + Send + Sync {
         options: WriteOptions,
     ) -> Result<(), DomainError>;
 
-    /// Creates a symlink at `path` pointing to `target`, which must be in this root (links to other
-    /// roots or outside every root are skipped by the job runtime with a warning, brief 7.5). Fails with
+    /// Creates a symlink at `path` pointing to `target`, which must be in this root (a job copies links
+    /// with `BlockingRoots::copy_link`). Fails with
     /// `UNSUPPORTED` when the root lacks `supports_symlinks`, `ALREADY_EXISTS` when `path` exists.
     async fn symlink(&self, path: &VfsPath, target: &VfsPath) -> Result<(), DomainError>;
+
+    /// As `stat`, of what the path leads to: a link at its end is followed too. The entry keeps the path.
+    async fn stat_followed(&self, path: &VfsPath) -> Result<Entry, DomainError> {
+        self.stat(path).await
+    }
 
     /// Renames or moves an item within this root. Without `overwrite` an existing target fails with
     /// `ALREADY_EXISTS`; moving a directory into itself fails with `CYCLE`. An item renamed onto its

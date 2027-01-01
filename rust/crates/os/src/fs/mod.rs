@@ -1,17 +1,16 @@
 //! The system calls on files.
 //!
-//! Everything below a [`Root`] is reached through an open folder, by one name at a time and without
-//! following links, so nothing swapped in on disk can lead a call to another place.
+//! A path below a [`Root`] is followed as the system follows it, also through links to anywhere. From the folder that
+//! was opened on, items are reached by one name at a time and without following links.
 
 mod file;
 mod file_time;
 mod item_looks;
-mod link_walk;
+mod link;
 #[cfg(target_os = "linux")]
 mod linux;
 mod not_carried;
 mod replace_error;
-mod resolve_error;
 mod stats;
 #[cfg(windows)]
 mod windows;
@@ -19,11 +18,13 @@ mod windows;
 pub use file::File;
 pub use file_time::FileTime;
 pub use item_looks::ItemLooks;
+pub use link::{LinkAhead, StoredLink};
 #[cfg(target_os = "linux")]
-pub use linux::{Folder, HeldFile, NewVersion, Root};
+pub use linux::{Folder, HeldFile, NewVersion, Root, real_path_of};
 pub use not_carried::NotCarried;
 pub use replace_error::ReplaceError;
-pub use resolve_error::ResolveError;
 pub use stats::{ItemKind, ItemLook, Stats};
 #[cfg(windows)]
-pub use windows::{Folder, HeldFile, NewVersion, Root, Volume, drive_letters, volume_at};
+pub use windows::{
+    Folder, HeldFile, NewVersion, Root, Volume, drive_letters, real_path_of, volume_at,
+};

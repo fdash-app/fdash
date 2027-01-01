@@ -1437,3 +1437,6 @@ Significant decisions get an ADR in `adr/` instead.
 - 2026-12-31: An empty `FDASH_STORAGE` is no storage, and only an unset one or `drives` is the drives. Reason: a harness that composes the value wrongly then sees nothing instead of the disks of the machine
 - 2026-12-31: Mounted folders with the same last name: the first by path gets the name as id, the others their whole path (`mnt-b-media`). Reason: ids stay whatever order the system lists the mounts in
 - 2026-12-31: Containers of our own (image build, preview, `deploy/`) take the image's `mounts` instead of passing a list. Reason: they then run what users run, and nothing of the machine is inside them
+- 2027-01-01: Within one job a folder path has to keep leading to the same real folder as when the job first went through it. Reason: with links leading anywhere, "inside the root" no longer tells a link swapped in during a job (ADR-0065).
+- 2027-01-01: A link is copied as a link to the same place, relative only when it and its target are in one root; skipped with a warning where no link can be made. Reason: the simplest rule that loses nothing silently (ADR-0065).
+- 2027-01-01: A plan job is told of every read-only root, not only of those its plan names. Reason: a link in the plan may lead into one (ADR-0065).

@@ -1,5 +1,6 @@
 //! Finds out how much a plan has to do, before anything is changed.
 
+use fdash_application::ports::BlockingRoots;
 use fdash_domain::{
     DomainError, DomainErrorCode, Entry, EntryKind, EntryName, FileEdit, Operation, StepRef,
     VfsPath,
@@ -14,11 +15,11 @@ use super::into_itself::{TargetFolders, TransferMode, into_itself, is_one_of, ta
 pub(super) struct PlanTotals {
     pub(super) items: u64,
     pub(super) bytes: u64,
-    /// For the free-space check, by the root.
+    /// For the free-space check, by the root and the disk in it: a link may lead to another one.
     spaces: Vec<Space>,
 }
 
-/// What the plan writes into one root.
+/// What the plan writes onto one disk through one root.
 #[derive(Debug)]
 struct Space {
     /// The first target there.
@@ -32,21 +33,26 @@ struct Space {
 }
 
 impl PlanTotals {
-    pub(super) fn add_incoming(&mut self, target: &VfsPath, bytes: u64) {
-        let space = self.space_in(target);
+    pub(super) fn add_incoming(&mut self, roots: &dyn BlockingRoots, target: &VfsPath, bytes: u64) {
+        let space = self.space_in(roots, target);
         space.incoming = space.incoming.saturating_add(bytes);
     }
 
-    fn add_edit(&mut self, edit: &FileEdit) {
-        let space = self.space_in(&edit.path);
+    fn add_edit(&mut self, roots: &dyn BlockingRoots, edit: &FileEdit) {
+        let space = self.space_in(roots, &edit.path);
         let new_size = i128::from(edit.new_size());
         let needed = u64::try_from(space.growth + new_size).unwrap_or(0);
         space.peak = space.peak.max(needed);
         space.growth += new_size - i128::from(edit.expected.size);
     }
 
-    fn space_in(&mut self, target: &VfsPath) -> &mut Space {
-        let known = |space: &Space| space.target.root_key() == target.root_key();
+    fn space_in(&mut self, roots: &dyn BlockingRoots, target: &VfsPath) -> &mut Space {
+        // The same folder is the same disk without asking.
+        let known = |space: &Space| {
+            space.target.root_key() == target.root_key()
+                && (space.target.parent() == target.parent()
+                    || roots.same_device(&space.target, target))
+        };
         let index = self.spaces.iter().position(known);
         let index = index.unwrap_or(self.spaces.len());
         if index == self.spaces.len() {
@@ -61,7 +67,7 @@ impl PlanTotals {
         &mut self.spaces[index]
     }
 
-    /// The first target in each root that receives bytes, and how many have to fit there.
+    /// The first target on each disk that receives bytes, and how many have to fit there.
     pub(super) fn space_needed(&self) -> impl Iterator<Item = (&VfsPath, u64)> {
         let spaces = self.spaces.iter();
         spaces.map(|space| (&space.target, space.incoming.saturating_add(space.peak)))
@@ -91,7 +97,7 @@ pub(super) fn scan_plan(state: &mut ExecutionState<'_>) -> Result<PlanTotals, Do
                 };
                 let (items, written) = scan_transfer(state, index, mode, from, to)?;
                 if let Some(bytes) = written {
-                    totals.add_incoming(to, bytes);
+                    totals.add_incoming(state.input.roots, to, bytes);
                 }
                 (items, written.unwrap_or(0))
             }
@@ -102,7 +108,7 @@ pub(super) fn scan_plan(state: &mut ExecutionState<'_>) -> Result<PlanTotals, Do
             }
             // Its name is on the disk already, so no rule is asked about it.
             Operation::EditFile(edit) => {
-                totals.add_edit(edit);
+                totals.add_edit(state.input.roots, edit);
                 (1, edit.new_size())
             }
             Operation::Mkdir { .. }

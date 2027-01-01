@@ -1,7 +1,7 @@
 //! Which root holds a path of the system, by its text alone.
 
 use std::ffi::OsStr;
-use std::path::{Component, Path, Prefix};
+use std::path::{Component, Path, PathBuf, Prefix};
 
 /// What a path is on: a drive, a share of a server, or the one tree of Unix.
 #[derive(Debug, PartialEq, Eq)]
@@ -9,6 +9,28 @@ enum Volume {
     Tree,
     Drive(u8),
     Share(String, String),
+}
+
+/// Which of the roots holds `given`, and the names below it: a root that holds it as an item wins over the root it
+/// is; then the deeper one. Each root with its folder and whether its names tell upper from lower case.
+pub(super) fn holder<'a, T>(
+    given: &Parts<'a>,
+    roots: impl Iterator<Item = (T, PathBuf, bool)>,
+) -> Option<(T, Vec<&'a OsStr>)> {
+    let mut best: Option<((bool, usize), T, Vec<&'a OsStr>)> = None;
+    for (root, folder, case_sensitive) in roots {
+        let Some(folder) = Parts::of(&folder) else {
+            continue;
+        };
+        let Some(names) = given.below(&folder, case_sensitive) else {
+            continue;
+        };
+        let rank = (!names.is_empty(), folder.depth());
+        if best.as_ref().is_none_or(|(other, ..)| rank > *other) {
+            best = Some((rank, root, names.to_vec()));
+        }
+    }
+    best.map(|(_, root, names)| (root, names))
 }
 
 /// A path taken apart, so that `D:\`, `d:` and `\\?\D:\` begin alike, and both ways to write a share.

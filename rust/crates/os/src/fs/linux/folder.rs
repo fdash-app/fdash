@@ -8,12 +8,14 @@ use std::os::unix::ffi::{OsStrExt as _, OsStringExt as _};
 use std::path::PathBuf;
 
 use rustix::fs::{
-    AtFlags, Dir, FileType, Mode, OFlags, RenameFlags, StatxFlags, fchmod, fstatvfs, fsync,
-    makedev, mkdirat, openat, readlink, renameat, renameat_with, statx, symlinkat, unlinkat,
+    AtFlags, CWD, Dir, FileType, Mode, OFlags, RenameFlags, StatxFlags, fchmod, fstatvfs, fsync,
+    makedev, mkdirat, openat, readlink, readlinkat, renameat, renameat_with, statx, symlinkat,
+    unlinkat,
 };
 use rustix::io::Errno;
 
-use crate::fs::{File, FileTime, ItemKind, Stats};
+use crate::fs::link::destination;
+use crate::fs::{File, FileTime, ItemKind, LinkAhead, Stats, StoredLink};
 
 /// A folder needs no permission to be read before it is listed.
 pub(super) const FOLDER_FLAGS: OFlags =
@@ -62,6 +64,35 @@ impl Folder {
         Ok(self.stats_of(name)?.mode & 0o222 == 0)
     }
 
+    /// What the link `name` says.
+    pub fn read_link(&self, name: &OsStr) -> io::Result<StoredLink> {
+        let text = readlinkat(self.fd(), name, Vec::new())?;
+        let text: PathBuf = OsString::from_vec(text.into_bytes()).into();
+        Ok(StoredLink {
+            destination: destination(&self.real_path()?, &text),
+            to_folder: false,
+        })
+    }
+
+    /// Where the link `name` leads and what is there, every link on the way followed. It looks at the target, so a
+    /// disk that does not answer keeps it waiting.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "this crate makes the system calls"
+    )]
+    pub fn link_ahead(&self, name: &OsStr) -> io::Result<LinkAhead> {
+        let target = std::fs::canonicalize(self.real_path()?.join(name))?;
+        let kind = stats_at(CWD, target.as_os_str(), AtFlags::SYMLINK_NOFOLLOW)?.kind;
+        Ok(LinkAhead { target, kind })
+    }
+
+    /// The first bytes of the file `name`, at most `limit`; a link is none.
+    pub fn read_start(&self, name: &OsStr, limit: usize) -> io::Result<Vec<u8>> {
+        let flags = READ_FLAGS | OFlags::NOFOLLOW;
+        let file = File::new(openat(self.fd(), name, flags, Mode::empty())?.into());
+        file.read_start(limit)
+    }
+
     /// The folder `name`; a link is none.
     pub fn folder(&self, name: &OsStr) -> io::Result<Self> {
         let flags = FOLDER_FLAGS | OFlags::NOFOLLOW;
@@ -108,7 +139,7 @@ impl Folder {
     }
 
     /// Makes a link with the text `target`, seen from this folder.
-    pub fn make_link(&self, name: &OsStr, target: &OsStr) -> io::Result<()> {
+    pub fn make_link(&self, name: &OsStr, target: &OsStr, _to_folder: bool) -> io::Result<()> {
         Ok(symlinkat(target, self.fd(), name)?)
     }
 
@@ -185,7 +216,7 @@ pub(in crate::fs) fn stats_of_open(item: &impl AsFd) -> io::Result<Stats> {
     stats_at(item.as_fd(), OsStr::new(""), AtFlags::EMPTY_PATH)
 }
 
-fn stats_at(folder: BorrowedFd<'_>, name: &OsStr, flags: AtFlags) -> io::Result<Stats> {
+pub(super) fn stats_at(folder: BorrowedFd<'_>, name: &OsStr, flags: AtFlags) -> io::Result<Stats> {
     let mask = StatxFlags::BASIC_STATS | StatxFlags::BTIME;
     let found = statx(folder, name, flags, mask)?;
     let time = |at: rustix::fs::StatxTimestamp| FileTime::from_parts(at.tv_sec, at.tv_nsec);

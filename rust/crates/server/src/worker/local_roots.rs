@@ -35,7 +35,7 @@ impl RootSource for LocalRoots {
         });
         let roots = roots.collect::<Result<Vec<_>, DomainError>>()?;
         let calls = calls.unwrap_or_default();
-        let roots = vfs::LocalRoots::new(roots, &self.clock, &calls);
+        let roots = vfs::LocalRoots::new(roots, &self.clock, &calls).pinned();
         Ok(Arc::new(self.faults.on(roots)))
     }
 }

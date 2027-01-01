@@ -15,10 +15,15 @@ of a folder that still loads, and small callers.
   (`pooled_vfs.rs`), so a slow phone holds nobody up. Dropping the answer stops it. A listing whose next part nobody
   takes for 45 s is closed and fails with `CANCELLED` (`pooled_listing.rs`): Windows renames no folder above an open one. The JSON answer joins the same parts.
   An item that goes away meanwhile is left out.
-- **Links.** The target of a symbolic link is told only when it is inside the root, and with it the `kind` it leads to
-  (file, directory, other; one more look per link). A link without a `kind` leads nowhere fdash can go. web-core
-  `listing/listing-view.ts` alone says how a row behaves (`leadsToFolder`, `leadsToFile`, `actsAs`); what changes or
-  removes files takes the row's own kind. Plugin pages are not told the kind.
+- **Links** (ADR-0065). A link says the `kind` it leads to, wherever that is, and its `target` where a root holds it
+  (`vfs/storage_places.rs`, by the text of the path). On Windows the link itself says whether it is a folder and no
+  target is touched; so a link to nothing and a circle show as what the link says, and opening them fails. On Linux the
+  targets of a part are looked at after its entries, by a thread of their own (`local_vfs/link_targets.rs`): one look
+  waits at most 1 s, after 2 without an answer the listing asks no other, and a root has at most 16 that hang; a link
+  that was not looked at has no `kind`. web-core `listing/listing-view.ts` alone says how a row behaves
+  (`leadsToFolder`, `leadsToFile`, `actsAs`); what changes or removes files takes the row's own kind. Plugin pages are
+  not told the kind. Through a link, as anywhere, folders are not watched (OQ-17): a listing is read again after every
+  finished job, on reconnect and when the window gets focus.
 - **Hidden.** The system's part of `fdash-os` says it in `ItemLook` (Windows: the hidden attribute, read with the rest
   of the look; Linux: a name that starts with a dot); `LocalVfs` passes it on and adds fdash's own temporary names
   (domain `is_own_temporary_name`). Nothing marks those on disk: the mark would stay on the final file. Mounts have no

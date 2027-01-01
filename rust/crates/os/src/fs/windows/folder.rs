@@ -17,8 +17,8 @@ use windows_sys::Win32::Foundation::{
     STATUS_INVALID_INFO_CLASS, STATUS_INVALID_PARAMETER, STATUS_NOT_SUPPORTED,
 };
 use windows_sys::Win32::Storage::FileSystem::{
-    DELETE, FILE_ATTRIBUTE_NORMAL, FILE_ATTRIBUTE_READONLY, FILE_BASIC_INFO,
-    FILE_DISPOSITION_FLAG_DELETE, FILE_DISPOSITION_FLAG_IGNORE_READONLY_ATTRIBUTE,
+    DELETE, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_NORMAL, FILE_ATTRIBUTE_READONLY,
+    FILE_BASIC_INFO, FILE_DISPOSITION_FLAG_DELETE, FILE_DISPOSITION_FLAG_IGNORE_READONLY_ATTRIBUTE,
     FILE_DISPOSITION_FLAG_POSIX_SEMANTICS, FILE_DISPOSITION_INFO, FILE_DISPOSITION_INFO_EX,
     FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_INFO_BY_HANDLE_CLASS, FILE_LIST_DIRECTORY,
     FILE_READ_ATTRIBUTES, FILE_WRITE_ATTRIBUTES, FileBasicInfo, FileDispositionInfo,
@@ -29,7 +29,8 @@ use super::listing;
 use super::native::{Disposition, open_at, query_by_name, rename_to};
 use super::root::{final_path, not_a_folder, open_folder};
 use super::stats::{information, look_of, stats_from_folder, stats_of_open};
-use crate::fs::{File, ItemKind, ItemLook, Stats};
+use crate::fs::link::destination;
+use crate::fs::{File, ItemKind, ItemLook, LinkAhead, Stats, StoredLink};
 use crate::process::succeeded;
 
 /// An open folder. Its items are reached by their names, and links among them are never followed.
@@ -91,6 +92,43 @@ impl Folder {
         }
     }
 
+    /// What the link `name` says. Only the link is read, never what it names.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "this crate makes the system calls"
+    )]
+    pub fn read_link(&self, name: &OsStr) -> io::Result<StoredLink> {
+        let item = self.open(name, FILE_READ_ATTRIBUTES, 0)?;
+        let basic: FILE_BASIC_INFO = information(item.as_raw_handle(), FileBasicInfo)?;
+        let folder = final_path(&self.0)?;
+        let text = std::fs::read_link(folder.join(name))?;
+        Ok(StoredLink {
+            destination: destination(&folder, &text),
+            to_folder: basic.FileAttributes & FILE_ATTRIBUTE_DIRECTORY != 0,
+        })
+    }
+
+    /// Where the link `name` leads, as the link itself says it: nothing waits for a disk or a server that does not
+    /// answer, and nothing tells whether the target is there.
+    pub fn link_ahead(&self, name: &OsStr) -> io::Result<LinkAhead> {
+        let stored = self.read_link(name)?;
+        let kind = if stored.to_folder {
+            ItemKind::Folder
+        } else {
+            ItemKind::File
+        };
+        Ok(LinkAhead {
+            target: stored.destination,
+            kind,
+        })
+    }
+
+    /// The first bytes of the file `name`, at most `limit`; a link is none.
+    pub fn read_start(&self, name: &OsStr, limit: usize) -> io::Result<Vec<u8>> {
+        let file = self.open(name, FILE_GENERIC_READ, FILE_NON_DIRECTORY_FILE)?;
+        File::new(file.into()).read_start(limit)
+    }
+
     /// The folder `name`; a link is none.
     pub fn folder(&self, name: &OsStr) -> io::Result<Self> {
         let folder = self.open(name, FILE_READ_ATTRIBUTES, FILE_DIRECTORY_FILE)?;
@@ -149,10 +187,10 @@ impl Folder {
     }
 
     /// Makes a link with the text `target`, seen from this folder.
-    pub fn make_link(&self, name: &OsStr, target: &OsStr) -> io::Result<()> {
+    pub fn make_link(&self, name: &OsStr, target: &OsStr, to_folder: bool) -> io::Result<()> {
         let folder = final_path(&self.0)?;
-        // Windows tells links to folders apart, so it matters what the target is now.
-        if open_folder(&folder.join(target)).is_ok() {
+        // Windows tells links to folders apart from links to files.
+        if to_folder {
             std::os::windows::fs::symlink_dir(target, folder.join(name))
         } else {
             std::os::windows::fs::symlink_file(target, folder.join(name))

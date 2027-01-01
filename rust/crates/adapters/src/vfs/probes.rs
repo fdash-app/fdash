@@ -73,7 +73,7 @@ fn probe_folder(probe: &Folder, found: &mut RootCapabilities) {
     }
     let link = OsStr::new("probe-link");
     let linked = probe
-        .make_link(link, file)
+        .make_link(link, file, false)
         .and_then(|()| probe.stats_of(link));
     found.supports_symlinks = linked.is_ok_and(|link| link.kind == ItemKind::Link);
     if let Some(rules) = &mut found.name_rules {

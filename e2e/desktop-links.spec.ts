@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { expect, test } from "./fixtures/test.ts";
 import { resetWorkRoot, WORK_ROOT } from "./fixtures/work-root.ts";
 import { FdashApp } from "./pages/fdash-app.ts";
-import { expectLinkMark, linkInWorkRoot } from "./pages/link-rows.ts";
+import { expectLinkMark, linkInWorkRoot, linkOutsideStorage } from "./pages/link-rows.ts";
 import { TextEditorPage } from "./pages/text-editor.ts";
 
 /** A link behaves as what it leads to: a folder is entered, a file is opened; one that leads nowhere says so. */
@@ -34,6 +34,22 @@ test("a link to a folder stands among the folders, is entered, and takes what is
   await app.right.click("a.txt");
   await app.press("F5", "Enter");
   await expect.poll(() => existsSync(join(WORK_ROOT, "dst", "a.txt"))).toBe(true);
+});
+
+test("a linked folder in no root is entered, a text in it opens, and up goes to the folder of the link", async ({
+  page,
+}) => {
+  linkOutsideStorage("src/away", "far.txt");
+  const app = new FdashApp(page);
+  await app.open("/?path=/work/src");
+  await app.left.openWithDoubleClick("away");
+  await app.left.expectFolder("away");
+  await app.left.click("far.txt");
+  await app.press("Enter");
+  await app.viewers.expectOpen("far.txt", "Text viewer");
+  await app.press("Escape");
+  await app.left.openWithDoubleClick("Parent folder");
+  await app.left.expectFolder("src");
 });
 
 test("Enter on a link that leads nowhere says so and stays in the folder", async ({ page }) => {

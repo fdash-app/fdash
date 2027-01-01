@@ -15,6 +15,6 @@ pub use folder::Folder;
 pub(super) use folder::close;
 pub use held_file::HeldFile;
 pub use new_version::NewVersion;
-pub use root::Root;
+pub use root::{Root, real_path_of};
 pub(super) use stats::stats_of_open;
 pub use volume::{Volume, drive_letters, volume_at};

@@ -3,6 +3,11 @@
 Nothing here is decided or begun, unless a line says so. **Each needs the owner's yes.** Take a line out when it is done, or when the owner drops it. Written on 2026-12-28; what was measured or only read in the code
 is said. Questions with options stand in [open-questions.md](open-questions.md), the steps in work in [viewers-as-plugins-plan.md](viewers-as-plugins-plan.md).
 
+## Listings
+
+- **Live updates.** Folders are not watched (OQ-17), also not those reached through a link: a change made outside fdash shows when the folder is read again (after a job, on reconnect, when the window gets focus). It would
+  need a watcher in the core for the folders that tabs show (following links to the real folder, with a fallback for shares that tell of nothing) and an event of the API.
+
 ## Described screens
 
 - **The icon of a button in a row of a table** has no effect; the button shows its label.

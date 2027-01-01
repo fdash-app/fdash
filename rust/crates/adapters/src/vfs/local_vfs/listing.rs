@@ -10,7 +10,7 @@ use fdash_domain::{
     DirectoryListing, DomainError, DomainErrorCode, Entry, EntryKind, EntryName, Symlink, VfsPath,
     is_own_temporary_name,
 };
-use fdash_os::fs::{ItemKind, ItemLook, ItemLooks, Root, Stats};
+use fdash_os::fs::{ItemKind, ItemLook, ItemLooks, Stats};
 
 use super::super::awake_disk::DiskUse;
 use super::super::fs_error::{fs_error, path_error};
@@ -18,6 +18,7 @@ use super::super::item_identity::{born_of, identity_of};
 use super::super::platform_names::{os_name, os_names};
 use super::LocalVfs;
 use super::child_counts::ChildCounts;
+use super::link_targets::LinkLooks;
 use super::place::Place;
 
 /// After so many items it is known how fast the disk answers.
@@ -41,7 +42,6 @@ type ItemName = (EntryName, OsString);
 /// A folder whose names are read, and how far their look-up is.
 #[derive(Debug)]
 struct Listing {
-    root: Root,
     dir: VfsPath,
     place: Place,
     /// In the order of the listing.
@@ -51,6 +51,7 @@ struct Listing {
     is_slow: bool,
     /// Absent when nobody wants to know.
     child_counts: Option<ChildCounts>,
+    links: LinkLooks,
     signal: Option<CancelSignal>,
 }
 
@@ -70,7 +71,6 @@ impl ListingReader for LocalListing {
 /// The look-up of some items of a folder.
 struct Listed<'a> {
     vfs: &'a LocalVfs,
-    root: &'a Root,
     dir: &'a VfsPath,
     place: &'a Place,
     items: ItemLooks<'a>,
@@ -116,7 +116,7 @@ impl LocalVfs {
         let mut names = names.collect::<Result<Vec<_>, DomainError>>()?;
         names.sort_unstable();
         Ok(Listing {
-            root,
+            links: LinkLooks::default(),
             dir: dir.clone(),
             place,
             names,
@@ -131,7 +131,7 @@ impl LocalVfs {
         let Some(name) = path.name() else {
             let stats = self.stats_of_folder(path)?;
             return Ok(with_identity(
-                self.entry(path.clone(), &stats.look(), None),
+                self.entry(path.clone(), &stats.look()),
                 &stats,
             ));
         };
@@ -141,30 +141,33 @@ impl LocalVfs {
         let look = || place.folder.stats_of(&name);
         let stats = self.disk.call(DiskUse::Metadata, &place.key, look);
         let stats = stats.map_err(|error| fs_error(&error, path))?;
-        let link = (stats.kind == ItemKind::Link).then(|| {
-            let look = || self.link(&root, path);
-            self.disk.call_each(DiskUse::Metadata, &place.key, look)
-        });
-        let entry = self.entry(path.clone(), &stats.look(), link);
+        let mut entry = [self.entry(path.clone(), &stats.look())];
+        self.tell_links(&mut LinkLooks::default(), &place, &mut entry);
+        let [entry] = entry;
         Ok(with_identity(entry, &stats))
     }
 
-    /// Where the link at `path` leads and what is there, when that is inside the root; nothing of what is not.
-    fn link(&self, root: &Root, path: &VfsPath) -> Symlink {
-        self.inside(root, path).unwrap_or_default()
+    /// About what `path` leads to, a link at the end followed too, under the same path.
+    pub(super) fn look_through(&self, path: &VfsPath) -> Result<Entry, DomainError> {
+        if path.is_root() {
+            return self.look_up(path);
+        }
+        let root = self.open_root(path)?;
+        let names = os_names(path)?;
+        let parent = path.parent().unwrap_or_else(|| self.root.clone());
+        let place = self.folder_of(&root, &parent)?;
+        let stats = self.follow(&names, || root.stats_through(&names));
+        let stats = self
+            .disk
+            .call(DiskUse::Metadata, &place.key, || stats)
+            .map_err(|error| fs_error(&error, path))?;
+        Ok(with_identity(
+            self.entry(path.clone(), &stats.look()),
+            &stats,
+        ))
     }
 
-    fn inside(&self, root: &Root, path: &VfsPath) -> Option<Symlink> {
-        let real = root.real_names(&os_names(path).ok()?).ok()?;
-        let names = real.iter().map(|name| entry_name(name).ok());
-        let target = self.root.with_segments(names.collect::<Option<Vec<_>>>()?);
-        Some(Symlink {
-            target: Some(target),
-            target_kind: kind_at(root, &real),
-        })
-    }
-
-    fn entry(&self, path: VfsPath, look: &ItemLook, symlink: Option<Symlink>) -> Entry {
+    fn entry(&self, path: VfsPath, look: &ItemLook) -> Entry {
         let kind = match look.kind {
             ItemKind::File => EntryKind::File,
             ItemKind::Folder => EntryKind::Directory,
@@ -183,7 +186,8 @@ impl LocalVfs {
             is_hidden: path
                 .name()
                 .is_some_and(|name| look.is_hidden || is_own_temporary_name(name)),
-            symlink,
+            // Where it leads is told afterwards.
+            symlink: (kind == EntryKind::Symlink).then(Symlink::default),
             child_count: None,
             identity: None,
             born: None,
@@ -198,7 +202,6 @@ impl Listing {
     fn next_part(&mut self, vfs: &LocalVfs) -> Result<Option<Vec<Entry>>, DomainError> {
         let listed = Listed {
             vfs,
-            root: &self.root,
             dir: &self.dir,
             place: &self.place,
             items: ItemLooks::new(&self.place.folder),
@@ -230,6 +233,7 @@ impl Listing {
             let (disk, key) = (&vfs.disk, &self.place.key);
             entries.extend(disk.call_each(DiskUse::Metadata, key, look)?);
         }
+        vfs.tell_links(&mut self.links, &self.place, &mut entries);
         if let Some(counts) = &mut self.child_counts {
             counts.count(&mut entries, &self.place.folder, &*vfs.clock, listed.signal);
         }
@@ -302,13 +306,9 @@ impl Listed<'_> {
     ) -> Result<Option<Entry>, DomainError> {
         self.check_signal()?;
         let path = self.dir.child(name);
-        let found = call(&|| {
-            let look = self.items.look(os_name)?;
-            let link = (look.kind == ItemKind::Link).then(|| self.vfs.link(self.root, &path));
-            Ok((look, link))
-        });
+        let found = call(&|| self.items.look(os_name));
         match found {
-            Ok((look, link)) => Ok(Some(self.vfs.entry(path, &look, link))),
+            Ok(look) => Ok(Some(self.vfs.entry(path, &look))),
             Err(error) => match fs_error(&error, &path) {
                 error if error.code == DomainErrorCode::NotFound => Ok(None),
                 error => Err(error),
@@ -317,22 +317,7 @@ impl Listed<'_> {
     }
 }
 
-type Found = std::io::Result<(ItemLook, Option<Symlink>)>;
-
-/// What the real names `names` lead to from the root. The folder is reached inside the root and the item itself is not
-/// followed: one that became a link since its names were told has no kind.
-fn kind_at(root: &Root, names: &[OsString]) -> Option<EntryKind> {
-    let Some((name, folders)) = names.split_last() else {
-        return Some(EntryKind::Directory);
-    };
-    let stats = root.folder(folders).ok()?.stats_of(name).ok()?;
-    match stats.kind {
-        ItemKind::File => Some(EntryKind::File),
-        ItemKind::Folder => Some(EntryKind::Directory),
-        ItemKind::Other => Some(EntryKind::Other),
-        ItemKind::Link => None,
-    }
-}
+type Found = std::io::Result<ItemLook>;
 
 fn with_identity(entry: Entry, stats: &Stats) -> Entry {
     let (born, born_uncertain) = born_of(stats);

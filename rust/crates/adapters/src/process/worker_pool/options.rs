@@ -39,6 +39,10 @@ pub struct WorkerPoolOptions {
 pub trait WorkerRoots: fmt::Debug + Send + Sync {
     /// The root's OS path and probed capabilities; `None` for an unknown id.
     fn describe(&self, id: &RootId) -> Option<WorkerRoot>;
+
+    /// The configured roots nothing may be written into. A plan job is told of all of them, so that a link its plan
+    /// goes through does not lead it into one.
+    fn read_only_roots(&self) -> Vec<WorkerRoot>;
 }
 
 /// How long the pool waits for a worker.

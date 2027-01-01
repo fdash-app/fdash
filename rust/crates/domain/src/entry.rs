@@ -59,11 +59,10 @@ impl Entry {
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Symlink {
-    /// Set only when the link resolves inside the same root; a link pointing outside every root or a
-    /// broken link has no target.
+    /// Set only when the target lies in a root of the storage.
     pub target: Option<VfsPath>,
-    /// What the target is, with every link followed: a file, a directory or something else, never a link. Only
-    /// beside a target; absent when it cannot be looked at.
+    /// What the target is: a file, a directory or something else, never a link. Absent for a link that leads nowhere
+    /// or in a circle; on Windows the link itself says it, and the target is not looked at.
     pub target_kind: Option<EntryKind>,
 }
 

@@ -3,7 +3,6 @@
 use std::io::{self, ErrorKind};
 
 use fdash_domain::{DomainError, DomainErrorCode, VfsPath};
-use fdash_os::fs::ResolveError;
 
 use crate::system::error_code;
 
@@ -62,16 +61,6 @@ pub(super) fn create_error(error: &io::Error, path: &VfsPath) -> DomainError {
         return path_error(DomainErrorCode::InvalidName, message, path);
     }
     fs_error(error, path)
-}
-
-pub(super) fn resolve_error(error: &ResolveError, path: &VfsPath) -> DomainError {
-    match error {
-        ResolveError::Outside => {
-            let message = "The path leads outside its root";
-            path_error(DomainErrorCode::OutsideRoot, message, path)
-        }
-        ResolveError::Io(error) => fs_error(error, path),
-    }
 }
 
 #[cfg(test)]

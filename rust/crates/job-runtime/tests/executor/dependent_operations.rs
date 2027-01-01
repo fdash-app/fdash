@@ -208,15 +208,22 @@ fn tell_what_they_kept() {
     }
 }
 
-/// With a link that leads nowhere on the other root, so it is skipped with a warning.
+/// With a link that cannot be made on the other root, which has none, so it is skipped with a warning.
 fn with_link(files: Files<'_>, link: &str) -> Env {
-    let env = setup(files);
+    let env = Env::with(
+        TIME + 100_000,
+        |media| media,
+        |backup| backup.with_capabilities(|can| can.supports_symlinks = false),
+    );
+    for (path, content) in files {
+        put(&env, path, content);
+    }
     env.link(link, "/media/real");
     env
 }
 
 fn skipped(path: &str) -> String {
-    format!("Skipped a link whose target is outside the target's root: {path}")
+    format!("Skipped a link: no link can be made there: {path}")
 }
 
 fn undisturbed(env: &Env, plan: Vec<Operation>) -> ExecutionOutcome {

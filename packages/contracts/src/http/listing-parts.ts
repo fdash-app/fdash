@@ -23,9 +23,9 @@ const PartSchema = z.object({
   hidden: z.array(AtSchema).optional(),
   /** Of names that are not valid UTF-8: as `displayName` of an entry. */
   displayNames: z.array(z.object({ at: AtSchema, name: z.string().min(1) })).optional(),
-  /** Where symlinks lead and what is there (`symlink` of an entry), when that is inside the root. */
+  /** Where symlinks lead and what is there (`symlink` of an entry); of one that tells neither nothing stands here. */
   targets: z
-    .array(z.object({ at: AtSchema, path: VfsPathSchema, kind: LinkTargetKindSchema.optional() }))
+    .array(z.object({ at: AtSchema, path: VfsPathSchema.optional(), kind: LinkTargetKindSchema.optional() }))
     .optional(),
   /** As `childCount` of an entry. */
   childCounts: z.array(z.object({ at: AtSchema, count: z.int().nonnegative() })).optional(),

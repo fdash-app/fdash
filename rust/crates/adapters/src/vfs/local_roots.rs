@@ -10,10 +10,12 @@ use fdash_domain::{DomainError, DomainErrorCode, RootCapabilities, RootId, VfsPa
 use super::DiskFaults;
 use super::FileCallWatch;
 use super::fs_error::{fs_error, path_error};
+use super::local_vfs::Confined;
 use super::local_vfs::{
     EntryRelation, LocalVfs, LocalVfsOptions, equal_but_for_case, into_itself, relate_entries,
     rename_located,
 };
+use super::storage_places::StoragePlaces;
 
 /// Where a root is and what it can do.
 #[derive(Debug, Clone)]
@@ -42,20 +44,41 @@ impl LocalRoots {
         calls: &Arc<FileCallWatch>,
     ) -> Self {
         let roots = roots.into_iter().map(|root| {
-            Arc::new(LocalVfs::new(LocalVfsOptions {
+            LocalVfs::new(LocalVfsOptions {
                 root: VfsPath::root(root.id),
                 os_path: root.os_path,
                 capabilities: root.capabilities,
                 expected_disk: root.disk,
                 clock: Arc::clone(clock),
                 calls: Arc::clone(calls),
-            }))
+            })
+        });
+        let roots: Vec<_> = roots.collect();
+        let places = Arc::new(StoragePlaces::new(
+            roots.iter().map(LocalVfs::place).collect(),
+        ));
+        let roots = roots.into_iter().map(|mut vfs| {
+            vfs.set_places(Arc::clone(&places));
+            Arc::new(vfs)
         });
         Self {
             roots: roots.collect(),
             #[cfg(feature = "disk-faults")]
             apart: None,
         }
+    }
+
+    /// The same roots for a job: each folder path has to keep leading to the same real folder, so that a link put in
+    /// or turned elsewhere while the job runs leads it nowhere.
+    #[must_use]
+    pub fn pinned(mut self) -> Self {
+        for vfs in &mut self.roots {
+            // None is shared yet: this follows the making of them.
+            if let Some(vfs) = Arc::get_mut(vfs) {
+                vfs.pin();
+            }
+        }
+        self
     }
 
     /// The same roots on a disk with faults.
@@ -106,6 +129,30 @@ impl BlockingRoots for LocalRoots {
         Ok(Arc::clone(vfs) as _)
     }
 
+    fn copy_link(&self, from: &VfsPath, to: &VfsPath) -> Result<(), DomainError> {
+        let (Some(source), Some(target)) = (self.of(from), self.of(to)) else {
+            let message = "A link in or into a mounted file cannot be copied";
+            return Err(path_error(DomainErrorCode::Unsupported, message, from));
+        };
+        let stored = source.stored_link(from)?;
+        let located = target.link_place(to)?;
+        target.link_to(to, &located, &stored.destination, stored.to_folder)
+    }
+
+    fn same_link(&self, one: &VfsPath, other: &VfsPath) -> Result<bool, DomainError> {
+        let (Some(first), Some(second)) = (self.of(one), self.of(other)) else {
+            return Ok(false);
+        };
+        let first_link = first.stored_link(one)?;
+        let second_link = second.stored_link(other)?;
+        let (a, b) = (first_link.destination, second_link.destination);
+        Ok(if second.capabilities().case_sensitive {
+            a == b
+        } else {
+            equal_but_for_case(a.as_os_str(), b.as_os_str())
+        })
+    }
+
     fn same_device(&self, a: &VfsPath, b: &VfsPath) -> bool {
         #[cfg(feature = "disk-faults")]
         if a.root_id() != b.root_id()
@@ -115,10 +162,8 @@ impl BlockingRoots for LocalRoots {
         {
             return false;
         }
-        if a.root_key() == b.root_key() {
-            return self.of(a).is_some();
-        }
-        // One root may hold the disk of the other: `/` and a home folder on a disk of its own.
+        // The real places are asked, also within one root: a link may lead to another disk, and one root may hold the
+        // disk of another: `/` and a home folder on a disk of its own.
         let device = self.device_above(a);
         device.is_some() && device == self.device_above(b)
     }
@@ -163,16 +208,11 @@ impl BlockingRoots for LocalRoots {
         if !self.same_device(from, to) {
             return Err(not_by_rename(from, to));
         }
-        for (vfs, path) in [(source, from), (target, to)] {
-            if !vfs.capabilities().writable {
-                let message = "This root is read-only";
-                return Err(path_error(DomainErrorCode::RootReadOnly, message, path));
-            }
-        }
         if from.is_ancestor_of(to) {
             return Err(into_itself(from, to));
         }
-        let (located, place) = (source.locate(from)?, target.locate(to)?);
+        let located = source.prepare(from, None, Confined::Folders)?;
+        let place = target.prepare(to, None, Confined::Folders)?;
         let paths = (from, to);
         rename_located(source.disk(), paths, &located, &place, options.overwrite)
     }

@@ -9,7 +9,7 @@ use fdash_domain::{DomainError, DomainErrorCode, EntryName, RootId, VfsPath};
 
 use super::LocalRootRegistry;
 use super::platform_names::os_names;
-use super::root_of_path::Parts;
+use super::root_of_path::{Parts, holder};
 
 #[derive(Debug)]
 pub struct LocalItemLocator {
@@ -41,21 +41,8 @@ impl ItemLocator for LocalItemLocator {
         let given = Parts::of(Path::new(os_path));
         let given =
             given.ok_or_else(|| no_path("Only an absolute path without '..' is an item"))?;
-        let mut best: Option<((bool, usize), RootId, &[&OsStr])> = None;
-        for (id, folder, case_sensitive) in self.roots.folders() {
-            let Some(folder) = Parts::of(&folder) else {
-                continue;
-            };
-            let Some(names) = given.below(&folder, case_sensitive) else {
-                continue;
-            };
-            // A root that holds it as an item wins over the root it is; then the deeper one.
-            let rank = (!names.is_empty(), folder.depth());
-            if best.as_ref().is_none_or(|(other, ..)| rank > *other) {
-                best = Some((rank, id, names));
-            }
-        }
-        best.map(|(_, id, names)| item_of(id, names)).transpose()
+        let found = holder(&given, self.roots.folders().into_iter());
+        found.map(|(id, names)| item_of(id, &names)).transpose()
     }
 }
 

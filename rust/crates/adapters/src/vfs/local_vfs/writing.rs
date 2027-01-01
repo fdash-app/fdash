@@ -1,6 +1,6 @@
-//! Changes on disk below a root, none through a link that leads out of it.
+//! Changes on disk in a root.
 
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsString;
 use std::io::ErrorKind;
 use std::path::PathBuf;
 
@@ -8,15 +8,16 @@ use fdash_domain::{DomainError, DomainErrorCode, TEMPORARY_PREFIX, VfsPath};
 use fdash_os::fs::{Folder, ItemKind};
 
 use super::super::awake_disk::DiskUse;
-use super::super::fs_error::{create_error, fs_error, io_error, path_error, resolve_error};
-use super::super::platform_names::{os_name, os_names};
+use super::super::fs_error::{create_error, fs_error, io_error, path_error};
+use super::super::platform_names::os_name;
 use super::super::remove_tree::remove_tree;
 use super::LocalVfs;
 use super::place::{Located, Place};
+use super::relation::equal_but_for_case;
 
 /// Whether the changed item itself, too, must not be a link below its confinement.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Confined {
+pub(in crate::vfs) enum Confined {
     Folders,
     FoldersAndItem,
 }
@@ -33,34 +34,6 @@ impl LocalVfs {
             .map_err(|error| create_error(&error, path))?;
         self.disk.made(&target.place.key.join(&target.name));
         Ok(())
-    }
-
-    pub(super) fn make_link(&self, path: &VfsPath, target: &VfsPath) -> Result<(), DomainError> {
-        if !self.capabilities.supports_symlinks {
-            let message = "This root does not support symlinks";
-            let root = self.root.root_key().as_str().into();
-            return Err(DomainError::new(DomainErrorCode::Unsupported, message)
-                .with_details([("root", root)]));
-        }
-        if target.root_key() != self.root.root_key() {
-            let message = "A symlink target must be in the same root";
-            return Err(DomainError::new(DomainErrorCode::OutsideRoot, message)
-                .with_details([("target", target.to_string().into())]));
-        }
-        let located = self.prepare(path, None, Confined::Folders)?;
-        let root = self.open_root(path)?;
-        let folder = path.parent().unwrap_or_else(|| self.root.clone());
-        let names = os_names(&folder)?;
-        let from = self
-            .follow(&names, || root.real_names(&names))
-            .map_err(|error| resolve_error(&error, path))?;
-        // A relative link keeps working when the root is mounted elsewhere (another container path).
-        let text = relative(&from, &os_names(target)?);
-        located
-            .call(&self.disk, DiskUse::Create, |folder, name| {
-                folder.make_link(name, text.as_os_str())
-            })
-            .map_err(|error| create_error(&error, path))
     }
 
     pub(super) fn remove_item(&self, path: &VfsPath, recursive: bool) -> Result<(), DomainError> {
@@ -83,8 +56,8 @@ impl LocalVfs {
         })
     }
 
-    /// The located target of a change: the root is writable, and the confinement holds.
-    pub(super) fn prepare(
+    /// The located target of a change: the root is writable, also the one a link led into, and the confinement holds.
+    pub(in crate::vfs) fn prepare(
         &self,
         path: &VfsPath,
         confine_to: Option<&VfsPath>,
@@ -94,20 +67,53 @@ impl LocalVfs {
             let message = "This root is read-only";
             return Err(path_error(DomainErrorCode::RootReadOnly, message, path));
         }
-        let located = self.locate(path)?;
-        if let Some(confine_to) = confine_to {
-            self.check_confined(path, confine_to, confined)?;
+        let mut located = self.locate(path)?;
+        if let Some(confine_to) = confine_to
+            && let Some(place) = self.check_confined(path, confine_to, confined)?
+        {
+            // The folder that was walked to without following a link, whatever the path leads to by now.
+            located.place = place;
+        }
+        if self.leads_into_read_only(&located.place) {
+            let message = "This folder leads into a root that is read-only";
+            return Err(path_error(DomainErrorCode::RootReadOnly, message, path));
         }
         Ok(located)
     }
 
-    /// No existing item between `confine_to` and `path` is a link.
+    /// Whether a link on the way to the folder at `place` led into a root that is read-only. A path without a link is
+    /// judged by its own root alone, also where roots overlap.
+    fn leads_into_read_only(&self, place: &Place) -> bool {
+        if !self.places.has_read_only() {
+            return false;
+        }
+        let real = (
+            place.folder.real_path(),
+            fdash_os::fs::real_path_of(&self.os_path),
+        );
+        let (Ok(folder), Ok(mut straight)) = real else {
+            return false;
+        };
+        straight.push(&place.key);
+        let is_straight = if self.capabilities.case_sensitive {
+            folder.components().eq(straight.components())
+        } else {
+            equal_but_for_case(
+                folder.as_os_str(),
+                straight.components().collect::<PathBuf>().as_os_str(),
+            )
+        };
+        !is_straight && self.places.is_read_only(&folder)
+    }
+
+    /// No existing item between `confine_to` and `path` is a link. Answers the folder of the item, reached that way;
+    /// none when something on the way is missing.
     fn check_confined(
         &self,
         path: &VfsPath,
         confine_to: &VfsPath,
         confined: Confined,
-    ) -> Result<(), DomainError> {
+    ) -> Result<Option<Place>, DomainError> {
         let refused = |message: &str| {
             DomainError::new(DomainErrorCode::OutsideRoot, message).with_details([
                 ("path", path.to_string().into()),
@@ -117,12 +123,11 @@ impl LocalVfs {
         let Some(below) = confine_to.relative_segments(path) else {
             return Err(refused("The item lies outside its confinement"));
         };
-        let checked = match (confined, below.split_last()) {
-            (Confined::Folders, Some((_, folders))) => folders,
-            _ => below,
-        };
         let mut place = self.open_folder(confine_to)?;
-        for name in checked {
+        let Some((last, folders)) = below.split_last() else {
+            return Ok(None);
+        };
+        for name in folders {
             let name = os_name(name, path)?;
             let item = Located { place, name };
             match item.stats(&self.disk) {
@@ -131,7 +136,7 @@ impl LocalVfs {
                 }
                 Ok(stats) if stats.kind == ItemKind::Folder => {}
                 // Nothing there, or nothing below it.
-                _ => return Ok(()),
+                _ => return Ok(None),
             }
             let entered = item.call(&self.disk, DiskUse::Metadata, Folder::folder);
             let Ok(folder) = entered else {
@@ -142,7 +147,21 @@ impl LocalVfs {
                 key: item.place.key.join(&item.name),
             };
         }
-        Ok(())
+        if confined == Confined::FoldersAndItem {
+            let name = os_name(last, path)?;
+            let folder = place.clone();
+            let item = Located {
+                place: folder,
+                name,
+            };
+            if item
+                .stats(&self.disk)
+                .is_ok_and(|stats| stats.kind == ItemKind::Link)
+            {
+                return Err(refused("A symlink lies inside the confinement"));
+            }
+        }
+        Ok(Some(place))
     }
 }
 
@@ -154,39 +173,4 @@ pub(super) fn already_exists(path: &VfsPath) -> DomainError {
 pub(super) fn temporary_name() -> OsString {
     let id = uuid::Uuid::now_v7().as_u64_pair().1;
     format!("{TEMPORARY_PREFIX}{id:016x}").into()
-}
-
-/// The way from the folder `from` to `to`, both below one root: up to their common folder, then down;
-/// `.` when they are equal.
-fn relative(from: &[OsString], to: &[OsString]) -> PathBuf {
-    let common = from.iter().zip(to).take_while(|(a, b)| a == b).count();
-    let up = from.iter().skip(common).map(|_| OsStr::new(".."));
-    let way: PathBuf = up
-        .chain(to.iter().skip(common).map(OsString::as_os_str))
-        .collect();
-    if way.as_os_str().is_empty() {
-        PathBuf::from(".")
-    } else {
-        way
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use std::ffi::OsString;
-    use std::path::Path;
-
-    use super::relative;
-
-    #[test]
-    fn a_relative_way_goes_up_to_the_common_folder() {
-        let way = |from: &[&str], to: &[&str]| {
-            let names = |names: &[&str]| names.iter().map(OsString::from).collect::<Vec<_>>();
-            relative(&names(from), &names(to))
-        };
-        assert_eq!(way(&["a", "b"], &["a", "c", "d"]), Path::new("../c/d"));
-        assert_eq!(way(&[], &["a"]), Path::new("a"));
-        assert_eq!(way(&["a"], &["a"]), Path::new("."));
-        assert_eq!(way(&["a", "b"], &["a"]), Path::new(".."));
-    }
 }

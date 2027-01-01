@@ -64,7 +64,9 @@ export function partRows(folder: VfsPathDto, part: ListingPart): readonly Row[] 
     displayNames: new Map(part.displayNames?.map(({ at, name }) => [at, name])),
     childCounts: new Map(part.childCounts?.map(({ at, count }) => [at, count])),
     links: new Map(
-      part.targets?.flatMap(({ at, path, kind }) => (kind ? [[at, { kind, path }] as const] : [])),
+      part.targets?.flatMap(({ at, path, kind }) =>
+        kind ? [[at, path ? { kind, path } : { kind }] as const] : [],
+      ),
     ),
   };
   return part.names.map((_name, at) => new PartRow(folder, at, part, few));

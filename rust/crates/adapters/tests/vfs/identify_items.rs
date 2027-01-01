@@ -127,7 +127,7 @@ fn refuses_a_name_that_is_no_text_which_no_item_has_here() {
 
 #[cfg(unix)]
 #[test]
-fn keeps_a_name_that_is_no_text_and_never_leaves_a_root_through_a_link() {
+fn keeps_a_name_that_is_no_text_and_follows_a_link_on_the_way() {
     use std::os::unix::ffi::OsStringExt as _;
     use std::os::unix::fs::symlink;
 
@@ -140,9 +140,8 @@ fn keeps_a_name_that_is_no_text_and_never_leaves_a_root_through_a_link() {
     folder.file("outside/b.txt", "b");
     symlink("../outside", folder.path("root/out")).unwrap();
     symlink("../outside/b.txt", folder.path("root/to")).unwrap();
-    // The link itself is an item of the root; what lies behind it is not.
+    // The link itself is an item of the root, and so is what lies behind it, by its path through the link.
     is(&folder, "root/to", "/media/to");
     is(&folder, "root/out", "/media/out");
-    let behind = folder.path("root/out/b.txt");
-    assert_eq!(refused(&folder, behind), Code::OutsideRoot);
+    is(&folder, "root/out/b.txt", "/media/out/b.txt");
 }

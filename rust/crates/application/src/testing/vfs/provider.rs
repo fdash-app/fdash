@@ -36,6 +36,10 @@ impl VfsProvider for InMemoryVfs {
         BlockingVfs::stat(self, path)
     }
 
+    async fn stat_followed(&self, path: &VfsPath) -> Result<Entry, DomainError> {
+        BlockingVfs::stat_followed(self, path)
+    }
+
     async fn folder_lineage(&self, dir: &VfsPath) -> Result<Vec<String>, DomainError> {
         BlockingVfs::folder_lineage(self, dir)
     }

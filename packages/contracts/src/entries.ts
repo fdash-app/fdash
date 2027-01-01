@@ -62,7 +62,10 @@ export const EntrySchema = z.object({
   mtimeMs: FileTimeSchema,
   mode: z.int().nonnegative().optional(),
   isHidden: z.boolean(),
-  /** Of a symlink: where it leads and what is there, both only when that is inside the root. */
+  /**
+   * Of a symlink: what is there, also without a `target`, and where it is, when that lies in a root of the storage.
+   * Neither for one that leads nowhere. On Windows the link itself says them and the target is not looked at.
+   */
   symlink: z
     .object({ target: VfsPathSchema.optional(), targetKind: LinkTargetKindSchema.optional() })
     .optional(),

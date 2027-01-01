@@ -24,8 +24,8 @@ impl Comparison {
     }
 }
 
-/// Whether two items hold the same: files the same bytes, by checksum, links the same target. A link
-/// without a known target and any other kind of item are never the same, because nothing shows it.
+/// Whether two items hold the same: files the same bytes, by checksum, links that lead to the same place. A link
+/// that cannot be read and any other kind of item are never the same, because nothing shows it.
 /// A cancelled job still compares the files of a group, a few megabytes, so that none stays in both
 /// places; only a large file is left as it is, because the user would wait for its checksum. An
 /// error is one of reading `source`, or a cancellation.
@@ -38,9 +38,8 @@ pub(super) fn compare_contents(
         return Ok(Comparison::Different);
     }
     if source.kind == EntryKind::Symlink {
-        let target = link_target(source);
-        let is_same = target.is_some() && target == link_target(copy);
-        return Ok(Comparison::of(is_same));
+        let same = input.roots.same_link(&source.path, &copy.path);
+        return Ok(same.map_or_else(Comparison::Unreadable, Comparison::of));
     }
     if source.kind != EntryKind::File || source.size != copy.size {
         return Ok(Comparison::Different);
@@ -93,10 +92,6 @@ pub(super) fn compare_checksum(
     wanted: &Checksum,
 ) -> Result<Comparison, DomainError> {
     compare_with(input, entry, wanted, None)
-}
-
-pub(super) fn link_target(entry: &Entry) -> Option<&VfsPath> {
-    entry.symlink.as_ref()?.target.as_ref()
 }
 
 fn checksum_of(

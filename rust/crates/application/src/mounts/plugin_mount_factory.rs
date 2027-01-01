@@ -88,7 +88,8 @@ impl PluginVfsProviderFactory for PluginMountFactory {
             return Err(DomainError::new(DomainErrorCode::NotFound, message)
                 .with_details([("providerId", id.as_str().into())]));
         };
-        let file = source.stat(&spec.source).await?;
+        // A link to a file opens as the file.
+        let file = source.stat_followed(&spec.source).await?;
         let (EntryKind::File, Some(source_size)) = (file.kind, file.size) else {
             let message = "Only a file can be opened as a folder";
             return Err(DomainError::new(DomainErrorCode::ValidationError, message));
@@ -137,7 +138,8 @@ impl PluginMountFactoryDeps {
             let message = "Not a mounted root";
             return Err(DomainError::new(DomainErrorCode::ValidationError, message));
         };
-        let entry = self.roots.provider(outer.root_id())?.stat(outer).await?;
+        let provider = self.roots.provider(outer.root_id())?;
+        let entry = provider.stat_followed(outer).await?;
         Ok((entry.size, entry.mtime_ms))
     }
 }

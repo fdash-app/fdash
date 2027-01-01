@@ -34,9 +34,9 @@ pub(crate) fn to_listing_part(entries: &[Entry]) -> Option<ListingItemPart> {
     });
     let targets = numbered(entries).filter_map(|(at, entry)| {
         let link = entry.symlink.as_ref()?;
-        let path = to_path_dto(link.target.as_ref()?);
+        let path = link.target.as_ref().map(to_path_dto);
         let kind = link.target_kind.and_then(link_target_kind_to_dto);
-        Some(ListingItemPartTargetsItem { at, path, kind })
+        (path.is_some() || kind.is_some()).then_some(ListingItemPartTargetsItem { at, path, kind })
     });
     let child_counts = numbered(entries).filter_map(|(at, entry)| {
         let count = entry.child_count?;

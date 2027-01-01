@@ -1,23 +1,20 @@
 //! The folder of a root on Linux, and the way to a path below it.
 
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsString;
 use std::io;
 use std::os::fd::OwnedFd;
 use std::path::{Path, PathBuf};
 
-use rustix::fs::{CWD, Mode, OFlags, ResolveFlags, openat, openat2};
-use rustix::io::Errno;
+use rustix::fs::{AtFlags, CWD, Mode, OFlags, openat};
 
 use super::Folder;
-use super::folder::{FOLDER_FLAGS, READ_FLAGS};
-use crate::fs::link_walk::{joined, real_names};
-use crate::fs::{File, ResolveError};
+use super::folder::{FOLDER_FLAGS, READ_FLAGS, stats_at};
+use crate::fs::{File, Stats};
 
 /// The folder of a root, opened for one call: a kept handle would block unmounting its disk, and go on
 /// using the old one after another was mounted there.
 #[derive(Debug)]
 pub struct Root {
-    path: PathBuf,
     folder: Folder,
 }
 
@@ -25,7 +22,6 @@ impl Root {
     pub fn open(path: &Path) -> io::Result<Self> {
         let folder = openat(CWD, path, FOLDER_FLAGS, Mode::empty())?;
         Ok(Self {
-            path: path.to_path_buf(),
             folder: Folder::new(folder),
         })
     }
@@ -35,60 +31,43 @@ impl Root {
         Ok(self.folder.stats()?.device)
     }
 
-    /// The folder that `names` lead to, through links that stay in the root.
-    pub fn folder(&self, names: &[OsString]) -> Result<Folder, ResolveError> {
+    /// The folder that `names` lead to, links followed wherever they lead.
+    pub fn folder(&self, names: &[OsString]) -> io::Result<Folder> {
         self.open_below(names, FOLDER_FLAGS).map(Folder::new)
     }
 
     /// Opens a file to read, like [`Self::folder`]. It never waits for a pipe, which opens too, as does
     /// a folder: the caller looks at what it is.
-    pub fn file(&self, names: &[OsString]) -> Result<File, ResolveError> {
+    pub fn file(&self, names: &[OsString]) -> io::Result<File> {
         let file = self.open_below(names, READ_FLAGS)?;
         Ok(File::new(file.into()))
     }
 
-    /// The names that lead to the same item without links.
-    pub fn real_names(&self, names: &[OsString]) -> Result<Vec<OsString>, ResolveError> {
-        real_names(&self.path, names)
+    /// About what `names` lead to, a link at the end followed too.
+    pub fn stats_through(&self, names: &[OsString]) -> io::Result<Stats> {
+        let path = below(names);
+        stats_at(self.folder.fd(), path.as_os_str(), AtFlags::empty())
     }
 
-    fn open_below(&self, names: &[OsString], flags: OFlags) -> Result<OwnedFd, ResolveError> {
-        let path = if names.is_empty() {
-            PathBuf::from(".")
-        } else {
-            joined(Path::new(""), names)
-        };
-        let beneath = ResolveFlags::BENEATH | ResolveFlags::NO_MAGICLINKS;
-        match openat2(self.folder.fd(), &path, flags, Mode::empty(), beneath) {
-            Ok(opened) => Ok(opened),
-            // It leaves the root, or has an absolute link that may lead back into it (XDEV), or a loop
-            // (LOOP); a folder on the way was moved meanwhile (AGAIN); there is no such call (NOSYS), or
-            // a container forbids it (PERM).
-            Err(Errno::XDEV | Errno::LOOP | Errno::AGAIN | Errno::NOSYS | Errno::PERM) => {
-                self.open_real(&self.real_names(names)?, flags)
-            }
-            Err(error) => Err(io::Error::from(error).into()),
-        }
+    fn open_below(&self, names: &[OsString], flags: OFlags) -> io::Result<OwnedFd> {
+        let path = below(names);
+        Ok(openat(self.folder.fd(), &path, flags, Mode::empty())?)
     }
+}
 
-    /// Opens a real path name by name, so a link swapped in since then is not followed.
-    fn open_real(&self, names: &[OsString], flags: OFlags) -> Result<OwnedFd, ResolveError> {
-        let nofollow = |folder: &Folder, name: &OsStr, flags| {
-            openat(folder.fd(), name, flags | OFlags::NOFOLLOW, Mode::empty())
-                .map_err(io::Error::from)
-        };
-        let Some((last, on_the_way)) = names.split_last() else {
-            return Ok(nofollow(&self.folder, OsStr::new("."), flags)?);
-        };
-        let mut folder: Option<Folder> = None;
-        for name in on_the_way {
-            let next = nofollow(folder.as_ref().unwrap_or(&self.folder), name, FOLDER_FLAGS)?;
-            folder = Some(Folder::new(next));
-        }
-        Ok(nofollow(
-            folder.as_ref().unwrap_or(&self.folder),
-            last,
-            flags,
-        )?)
+fn below(names: &[OsString]) -> PathBuf {
+    if names.is_empty() {
+        PathBuf::from(".")
+    } else {
+        names.iter().collect()
     }
+}
+
+/// Where `path` really is, every link followed.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "this crate makes the system calls"
+)]
+pub fn real_path_of(path: &Path) -> io::Result<PathBuf> {
+    std::fs::canonicalize(path)
 }

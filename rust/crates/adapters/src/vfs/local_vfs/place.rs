@@ -1,4 +1,4 @@
-//! Finds the folder of an item, inside its root.
+//! Finds the folder of an item.
 
 use std::ffi::{OsStr, OsString};
 use std::io;
@@ -6,10 +6,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use fdash_domain::{DomainError, DomainErrorCode, VfsPath};
-use fdash_os::fs::{Folder, ResolveError, Root, Stats};
+use fdash_os::fs::{Folder, Root, Stats};
 
 use super::super::awake_disk::DiskUse;
-use super::super::fs_error::{io_error, path_error, resolve_error, root_error};
+use super::super::fs_error::{fs_error, io_error, path_error, root_error};
 use super::super::platform_names::{os_name, os_names};
 use super::super::watched_root::WatchedRoot;
 use super::LocalVfs;
@@ -22,7 +22,7 @@ pub(super) struct Place {
     pub(super) key: PathBuf,
 }
 
-/// Where an item is or will be: its folder, which was found inside the root, and its own name there.
+/// Where an item is or will be: its folder, which was found from the root, and its own name there.
 #[derive(Debug, Clone)]
 pub(in crate::vfs) struct Located {
     pub(super) place: Place,
@@ -102,7 +102,7 @@ impl LocalVfs {
         Ok(root)
     }
 
-    /// Opens the folder at `path`, links followed as long as they stay in the root.
+    /// Opens the folder at `path`, links followed wherever they lead.
     pub(super) fn open_folder(&self, path: &VfsPath) -> Result<Place, DomainError> {
         let root = self.open_root(path)?;
         self.folder_of(&root, path)
@@ -111,9 +111,15 @@ impl LocalVfs {
     pub(super) fn folder_of(&self, root: &Root, path: &VfsPath) -> Result<Place, DomainError> {
         let names = os_names(path)?;
         let folder = self.follow(&names, || root.folder(&names));
+        let folder = folder.map_err(|error| fs_error(&error, path))?;
+        let key: PathBuf = names.iter().collect();
+        if let Some(pins) = &self.pins {
+            let case_sensitive = self.capabilities.case_sensitive;
+            pins.check(&key, &folder, path, case_sensitive)?;
+        }
         Ok(Place {
-            folder: Arc::new(folder.map_err(|error| resolve_error(&error, path))?),
-            key: names.iter().collect(),
+            folder: Arc::new(folder),
+            key,
         })
     }
 
@@ -121,8 +127,8 @@ impl LocalVfs {
     pub(super) fn follow<T>(
         &self,
         names: &[OsString],
-        call: impl FnOnce() -> Result<T, ResolveError>,
-    ) -> Result<T, ResolveError> {
+        call: impl FnOnce() -> io::Result<T>,
+    ) -> io::Result<T> {
         let on_the_way = names.split_last().map_or(names, |(_, folder)| folder);
         let folder: PathBuf = on_the_way.iter().collect();
         self.disk.call(DiskUse::Metadata, &folder, call)

@@ -18,7 +18,7 @@ use crate::plugins::mapping::to_runtime_caller;
 
 /// The roots a job's worker gets, or why the job cannot run here.
 ///
-/// - A plan job gets those its operations touch.
+/// - A plan job gets those its operations touch, and every read-only one (`WorkerRoots::read_only_roots`).
 /// - A plugin task (ADR-0024) gets the roots it may read, never as writable.
 /// - A download (ADR-0033) gets the roots of the items it packs, never as writable: it writes nothing.
 pub(super) fn roots_of(
@@ -54,7 +54,10 @@ pub(super) fn roots_of(
         _ => {
             let plan = job.plan.as_ref();
             let plan = plan.ok_or_else(|| unsupported(job, "Only plan jobs run in workers yet"))?;
-            let mut roots = described(job, touched_roots(plan).iter(), options)?;
+            let touched = touched_roots(plan);
+            let mut roots = described(job, touched.iter(), options)?;
+            let others = options.worker_roots.read_only_roots().into_iter();
+            roots.extend(others.filter(|root| touched.iter().all(|id| id.as_str() != root.id)));
             for root in &mut roots {
                 let WorkerRootProvider::Local(local) = &mut root.provider;
                 let mut disks = job.disks.iter();

@@ -52,6 +52,11 @@ two items are the same.
   began, `verifyFailed` when the copy differs. The source stays in each case.
 - Moving a hard link onto another one of the same file (with overwrite) leaves the file under the
   target name only.
+- **Through links** (ADR-0065). A link leads wherever it leads, so one root may hold several disks: whether a move
+  is a rename asks the devices of the two real folders, and the free-space check groups what is written by root and
+  device (`scanner.rs`). Within one job a folder path has to keep leading to the same real folder as the first time
+  the job went through it (`local_vfs/pins.rs`, the worker's roots only). A write through a link into a read-only
+  root is refused (`ROOT_READ_ONLY`), for which a plan job is told of every read-only root.
 
 ## Steps are recorded before they begin
 
@@ -411,8 +416,7 @@ holds it or of something in it is skipped, an overwrite of it is skipped without
 warning names the item. What a skipped overwrite should have put there stays at its source in the same
 way. Which skipped items count depends on the attempt:
 
-- **In every attempt:** what the job itself could not take, with a warning: a link that leads out of
-  the target's root, an item that is not a file, folder or link (step end `kept`, recorded as
+- **In every attempt:** what the job itself could not take, with a warning: a link where no link can be made, an item that is not a file, folder or link (step end `kept`, recorded as
   `skipped`). Nobody chose that. Also every input of a plugin operation that skipped anything, for any
   reason: a file or folder left out of an unpacked archive may exist only in it, and an archive that was
   not written, because its name was taken, has none of the originals.

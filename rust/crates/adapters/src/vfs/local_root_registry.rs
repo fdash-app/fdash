@@ -117,6 +117,15 @@ impl LocalRootRegistry {
         })
     }
 
+    /// The configured roots nothing may be written into, as a job worker reaches them.
+    pub fn read_only_for_workers(&self) -> Vec<WorkerRoot> {
+        let current = self.current();
+        let configured = current.configured.iter();
+        let read_only = configured.filter(|known| !known.root.capabilities.writable);
+        let ids = read_only.map(|known| known.root.path.root_id());
+        ids.filter_map(|id| self.describe_for_worker(id)).collect()
+    }
+
     /// Every known root with its folder and whether its disk tells names apart by case; the configured ones
     /// first.
     pub(super) fn folders(&self) -> Vec<(RootId, PathBuf, bool)> {

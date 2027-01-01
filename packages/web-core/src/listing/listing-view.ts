@@ -13,7 +13,8 @@ import { PARENT_ROW_NAME } from "./parent-row-name.ts";
 
 export interface LinkTo {
   readonly kind: LinkTargetKindDto;
-  readonly path: VfsPathDto;
+  /** Where that is in the storage; absent for a target that is in no root. */
+  readonly path?: VfsPathDto | undefined;
 }
 
 /**
@@ -31,7 +32,7 @@ export interface Row {
   readonly secondary?: string | undefined;
   readonly kind: "root" | "parent" | EntryDto["kind"];
   /**
-   * What a link leads to, and where: absent for other rows, and for a link that leads nowhere fdash can go. Shown and
+   * What a link leads to, and where: absent for other rows, and for a link that leads nowhere. Shown and
    * opened, a row behaves as this (`actsAs`); what changes or removes files takes it for its `kind`, the link.
    */
   readonly link?: LinkTo | undefined;
@@ -65,7 +66,8 @@ export function entryRows(entries: readonly EntryDto[]): readonly Row[] {
 }
 
 function linkOf(path: VfsPathDto | undefined, kind: LinkTargetKindDto | undefined): Pick<Row, "link"> {
-  return path === undefined || kind === undefined ? {} : { link: { kind, path } };
+  if (kind === undefined) return {};
+  return { link: path === undefined ? { kind } : { kind, path } };
 }
 
 /** The rows of the roots overview: links to the offered locations, never the folders themselves. */

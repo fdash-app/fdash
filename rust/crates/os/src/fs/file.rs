@@ -45,6 +45,21 @@ impl File {
         }
     }
 
+    /// The first bytes of the file, at most `limit`.
+    pub(super) fn read_start(&self, limit: usize) -> io::Result<Vec<u8>> {
+        let mut start = vec![0; limit];
+        let mut length = 0;
+        while let Some(room) = start.get_mut(length..).filter(|room| !room.is_empty()) {
+            let position = u64::try_from(length).map_err(io::Error::other)?;
+            match self.read_at(room, position)? {
+                0 => break,
+                read => length += read,
+            }
+        }
+        start.truncate(length);
+        Ok(start)
+    }
+
     /// Writes all of `bytes` after what was written before.
     pub fn write(&mut self, bytes: &[u8]) -> io::Result<()> {
         self.0.write_all(bytes)

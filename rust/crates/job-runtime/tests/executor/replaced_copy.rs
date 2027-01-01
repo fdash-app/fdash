@@ -1,17 +1,15 @@
 //! A worker was killed during a step, and before the job goes on the user puts a file of their own at the
 //! step's target, with the size and the time of the source: it must never pass for the copy.
 
-use std::sync::Arc;
-
 use fdash_application::testing::test_path;
 use fdash_domain::{
-    ConflictPolicy, DomainError, DomainErrorCode, EntryKind, IntendedStep, JobStepStatus, Operation,
+    ConflictPolicy, DomainError, DomainErrorCode, IntendedStep, JobStepStatus, Operation,
 };
 use fdash_job_runtime::executor::ExecutionStatus;
 
 use crate::support::{
-    Call, Env, HookedRoots, Kill, KillableJob, LocalEnv, Place, PlanRun, Retry, RunOptions, Tree,
-    When, copy, mv, run_plan, tree, tree_of, write,
+    Call, Env, Kill, KillableJob, LocalEnv, Place, PlanRun, Retry, RunOptions, Tree, When, copy,
+    mv, run_plan, tree, tree_of, write,
 };
 
 const TIME: i64 = 1_700_000_000_000;
@@ -163,18 +161,11 @@ fn removes_a_link_only_when_the_one_at_the_target_leads_to_the_same() {
         env.put("backup", "/one", "1", TIME);
         env.put("backup", "/two", "2", TIME);
         env.put("media", "/one", "1", TIME);
-        env.link("/media/a.txt", "/media/one");
-        // Only a root with several mounts has such a link; here it is one that leads to the other root.
-        let roots = HookedRoots::new(Arc::clone(&env.roots), |_| Ok(()));
-        let roots = roots.with_entries(|entry| {
-            if entry.kind == EntryKind::Symlink
-                && entry.path.root_id().as_str() == "media"
-                && let Some(link) = &mut entry.symlink
-            {
-                link.target = Some(test_path("/backup/one"));
-            }
-        });
-        resumed(&env.over(roots), &move_file(), || {
+        // A link of one root that leads into the other one.
+        env.link("/backup/to-one", "/backup/one");
+        let (from, to) = (test_path("/backup/to-one"), test_path("/media/a.txt"));
+        env.roots.copy_link(&from, &to).unwrap();
+        resumed(&env, &move_file(), || {
             env.link("/backup/a.txt", leads_to);
         });
         assert_eq!(env.media.exists("/a.txt"), is_kept, "{leads_to}");
