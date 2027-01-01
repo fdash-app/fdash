@@ -50,8 +50,10 @@ that letter next. On Linux everything was one root `filesystem`, without a way t
 
 - **A field beside the letter in every stored path** (bookmarks, locations, tabs, history, jobs): changes many stored
   shapes for what the id does by itself.
-- **A message of the system (`WM_DEVICECHANGE`, udev events):** needs a window or a new dependency, and differs on each
-  system. A look every 2 seconds costs little and is the same everywhere.
+- **A message of the system** (Windows: `WM_DEVICECHANGE`, which needs a window, or `CM_Register_Notification`, which
+  needs none; Linux: waiting on `/proc/self/mountinfo`): differs on each system, and on Windows a changed card and the
+  letter of a network drive would still need a look. A look every 2 seconds costs little and is the same everywhere.
+  Messages can take its place behind the same port later ([later.md](../progress/later.md)).
 - **Every disk with an id of its identity:** paths in addresses and logs would become unreadable for disks that never
   move.
 
@@ -59,7 +61,6 @@ that letter next. On Linux everything was one root `filesystem`, without a way t
 
 - The number of a device on Linux may be another one after a restart: a job on a mounted disk without an identity is
   then refused and has to be made again.
-
 - A stored path by the letter of a stick (`/e/…`, made before this) is not found any more.
 - A stick that is formatted gets a new identity; what was stored for it does not lead to it.
 - A locked BitLocker stick has no identity until it is unlocked, and is shown with its letter until the roots are read

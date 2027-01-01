@@ -19,16 +19,18 @@ State of 2027-01-01. A new session begins with [HANDOFF.md](HANDOFF.md).
 
 ### What 0.17.0 and desktop 0.8.0 will bring
 
-| Part                                                                 | State                   | Where                                                    |
-| -------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------- |
-| Paths written as Windows writes them                                 | on `dev`                | [addresses.md](../architecture/addresses.md)             |
-| Files open in the system's program, "Show in Explorer" (desktop)     | on `dev`                | [system-open-plan.md](system-open-plan.md), ADR-0062     |
-| A new copy replaces the last one                                     | on `dev`                | [system-menu-plan.md](system-menu-plan.md), step 1       |
-| One clipboard with Windows, also for files in archives (desktop)     | on `dev`                | the same, steps 2 to 6, ADR-0063                         |
-| A link behaves as what it leads to, shortcuts to folders open them   | on `dev`                | ADR-0065                                                 |
-| CI takes builds and passes of other runs                             | on `dev`                | [testing.md](../testing.md) "CI"                         |
-| Storage is found by fdash and set nowhere; Locations are each user's | on `dev` (parts 1 to 3) | [roots-manager-plan.md](roots-manager-plan.md), ADR-0064 |
-| Disks come and go by themselves, USB disks have an icon of their own | on `dev`                | the same, parts 4 and 5, ADR-0066                        |
+| Part                                                                  | State                   | Where                                                    |
+| --------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------- |
+| Paths written as Windows writes them                                  | on `dev`                | [addresses.md](../architecture/addresses.md)             |
+| Files open in the system's program, "Show in Explorer" (desktop)      | on `dev`                | [system-open-plan.md](system-open-plan.md), ADR-0062     |
+| A new copy replaces the last one                                      | on `dev`                | [system-menu-plan.md](system-menu-plan.md), step 1       |
+| One clipboard with Windows, also for files in archives (desktop)      | on `dev`                | the same, steps 2 to 6, ADR-0063                         |
+| A link behaves as what it leads to, shortcuts to folders open them    | on `dev`                | ADR-0065                                                 |
+| CI takes builds and passes of other runs                              | on `dev`                | [testing.md](../testing.md) "CI"                         |
+| Storage is found by fdash and set nowhere; Locations are each user's  | on `dev` (parts 1 to 3) | [roots-manager-plan.md](roots-manager-plan.md), ADR-0064 |
+| Disks come and go by themselves, USB disks have an icon of their own  | on `dev`                | the same, parts 4 and 5, ADR-0066                        |
+| A copy pasted into its own folder makes `name - Copy`                 | on `dev`                | [file-jobs.md](../architecture/file-jobs.md)             |
+| Name without the extension, cursor on `..`, the path row, quiet focus | on `dev`                | the decisions log of 2027-01-01                          |
 
 **Before the release** the owner tries the beta, then says yes. `[[roots]]` has to be taken out of an old `fdash.toml` first. To try by hand on Windows, as no test does it: copy and paste
 between fdash and Explorer both ways, files from inside an archive pasted in Explorer with its progress and a cancel, a file opened by Enter, "Show in Explorer", and a stick or a second drive.
@@ -38,16 +40,17 @@ between fdash and Explorer both ways, files from inside an archive pasted in Exp
 **All of it needs the owner's yes.** The order is a proposal, agreed in talks on 2026-12-31 where it says so.
 
 1. Release 0.17.0 and desktop 0.8.0.
-2. Storage and Locations, parts 6 and 7 of [roots-manager-plan.md](roots-manager-plan.md): eject and network shares.
-3. Texts up to 2 MiB in the editor, step 8b of [editors-plan.md](editors-plan.md). Begun and **paused** by the owner on 2026-12-30: [large-edit-handover.md](large-edit-handover.md) says what is done, the code is on `feat/large-edit`.
-4. fdash's own screens from our components, as many as possible **before** the native app, so that both share more ([own-screens-plan.md](own-screens-plan.md)). Wanted by the owner, not begun.
-5. Then the native app, which will one day replace Electron ([HANDOFF.md](HANDOFF.md#the-native-app)). No new work that only Electron needs. The clipboard of Linux comes with it (step 7 of [system-menu-plan.md](system-menu-plan.md)).
-6. The menu of Windows beside ours, part B of [system-menu-plan.md](system-menu-plan.md): a proposal.
-7. Step 13 of [viewers-as-plugins-plan.md](viewers-as-plugins-plan.md), the image viewer as a screen, with one placeholder component. The trial is done. The image viewer's row of step 14 goes with it.
-8. The editor for bytes and what it needs, steps 4, 10, 12 and 13 of [editors-plan.md](editors-plan.md). The owner said "not now".
-9. The core divided by domain, steps 3 to 8 of [core-modules-plan.md](core-modules-plan.md).
-10. Undo of copies and a call for plugins, steps 6 and 7 of [undo-jobs-plan.md](undo-jobs-plan.md).
-11. Anything of [later.md](later.md).
+2. The page "Locations" as a screen of our components, a trial for point 5 (owner yes 2027-01-01, only after the release).
+3. Storage and Locations, parts 6 and 7 of [roots-manager-plan.md](roots-manager-plan.md): eject and network shares.
+4. Texts up to 2 MiB in the editor, step 8b of [editors-plan.md](editors-plan.md). Begun and **paused** by the owner on 2026-12-30: [large-edit-handover.md](large-edit-handover.md) says what is done, the code is on `feat/large-edit`.
+5. fdash's own screens from our components, as many as possible **before** the native app, so that both share more ([own-screens-plan.md](own-screens-plan.md)). Wanted by the owner, not begun.
+6. Then the native app, which will one day replace Electron ([HANDOFF.md](HANDOFF.md#the-native-app)). No new work that only Electron needs. The clipboard of Linux comes with it (step 7 of [system-menu-plan.md](system-menu-plan.md)).
+7. The menu of Windows beside ours, part B of [system-menu-plan.md](system-menu-plan.md): a proposal.
+8. Step 13 of [viewers-as-plugins-plan.md](viewers-as-plugins-plan.md), the image viewer as a screen, with one placeholder component. The trial is done. The image viewer's row of step 14 goes with it.
+9. The editor for bytes and what it needs, steps 4, 10, 12 and 13 of [editors-plan.md](editors-plan.md). The owner said "not now".
+10. The core divided by domain, steps 3 to 8 of [core-modules-plan.md](core-modules-plan.md).
+11. Undo of copies and a call for plugins, steps 6 and 7 of [undo-jobs-plan.md](undo-jobs-plan.md).
+12. Anything of [later.md](later.md).
 
 The state of the plugin outside this repository (step 9a of the viewers' plan) cannot be seen here.
 

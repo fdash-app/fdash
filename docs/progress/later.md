@@ -8,6 +8,8 @@ is said. Questions with options stand in [open-questions.md](open-questions.md),
 - **Live updates.** Folders are not watched (OQ-17), also not those reached through a link: a change made outside fdash shows when the folder is read again (after a job, on reconnect, when the window gets focus). It would
   need a watcher in the core for the folders that tabs show (following links to the real folder, with a fallback for shares that tell of nothing) and an event of the API.
 - **A share that does not answer, behind a link,** holds file threads of the root the link is in, not threads of its own. Sixteen calls that hang there would stall that whole root until the system gives up (2027-01-01).
+- **Disks that come and go, told by the system** instead of the look every 2 seconds (ADR-0066; proposed to the owner on 2027-01-01 for after 0.17.0). Linux: wait on `/proc/self/mountinfo`, which wakes the reader at each
+  change. Windows: `CM_Register_Notification`, which needs no window; a card changed in its reader and the letter of a network drive are told otherwise or not at all, and are read when the window gets focus, as today. No look at intervals stays (owner, 2027-01-01). It is work in the core, which the native app keeps.
 
 ## Described screens
 
