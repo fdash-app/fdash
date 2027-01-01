@@ -13,6 +13,7 @@ export const LOCATIONS_STRINGS = {
     show: "Show {{name}}",
     hidden: "Hidden",
     readOnly: "Read-only",
+    removableDisk: "Removable disk",
     originalName: "Original name: “{{name}}”",
     rename: "Rename",
     renameLabel: "Rename {{name}}",

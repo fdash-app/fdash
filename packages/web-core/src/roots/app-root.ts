@@ -20,6 +20,8 @@ export interface AppLocation {
   readonly originalName?: string;
   readonly volumeName?: string;
   readonly readOnly: boolean;
+  /** A disk that is taken out (a USB stick or disk, a card). */
+  readonly removable?: boolean | undefined;
   /** Left out of every choice of a place. Paths on it work as before. */
   readonly hidden?: boolean;
   /** A folder that the user added, so it can be removed. */
@@ -50,6 +52,7 @@ export function rootsView(
       label: root.label,
       ...(root.volumeName === undefined ? {} : { volumeName: root.volumeName }),
       readOnly: !root.capabilities.writable,
+      ...(root.kind === "removable" ? { removable: true } : {}),
     }),
   );
   if (home === undefined || storage.some((one) => sameLocation(one.path, home.path))) {
@@ -58,6 +61,40 @@ export function rootsView(
   const under = roots.find((root) => root.path.rootId === home.path.rootId);
   const first = { path: home.path, label: home.name, readOnly: under?.capabilities.writable === false };
   return { roots, locations: [first, ...storage] };
+}
+
+/**
+ * What to call the root of this id: its label. A removable disk that is not there has no root to ask, and its id,
+ * made of the identity of its file system, says nothing to anybody (ADR-0066). Paths that are typed or copied keep
+ * the id.
+ */
+export function rootName(rootId: string, roots: readonly RootDto[]): string {
+  const label = roots.find((root) => root.path.rootId === rootId)?.label;
+  return label ?? (/^usb-[0-9a-f]+$/.test(rootId) ? "USB disk" : rootId);
+}
+
+/** The icon of a place: a storage, a disk that is taken out, or a folder in one of them. */
+export type PlaceIcon = "root" | "removable" | "folder";
+
+/** The one place that says which icon a location has. */
+export function placeIcon(place: Pick<AppLocation, "path" | "removable">): PlaceIcon {
+  if (!isRootPath(place.path)) return "folder";
+  return place.removable === true ? "removable" : "root";
+}
+
+/** Whether `path` is on a disk that is taken out; the inside of an archive is on the archive's disk. */
+export function onRemovableDisk(path: VfsPathDto, roots: readonly RootDto[]): boolean {
+  return roots.some((root) => root.path.rootId === path.rootId && root.kind === "removable");
+}
+
+/**
+ * The ids of the roots that came or went from `before` to `after`: what is shown in one of them is to be read again,
+ * and nothing else, as reading a folder may wake its disk.
+ */
+export function changedRoots(before: readonly RootDto[], after: readonly RootDto[]): ReadonlySet<string> {
+  const ids = (roots: readonly RootDto[]) => new Set(roots.map((root) => root.path.rootId));
+  const [was, is] = [ids(before), ids(after)];
+  return new Set([...[...was].filter((id) => !is.has(id)), ...[...is].filter((id) => !was.has(id))]);
 }
 
 /** The locations a choice offers, in their order. */

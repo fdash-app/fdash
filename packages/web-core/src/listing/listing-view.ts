@@ -49,6 +49,8 @@ export interface Row {
    * opening it goes to that folder's parent (`navigate.parent`).
    */
   readonly path: VfsPathDto;
+  /** A root, or a link to a folder, on a disk that is taken out. */
+  readonly removable?: boolean | undefined;
   /** A root that cannot be written (entries: always false; their root decides). */
   readonly readOnly: boolean;
   /** Direct children of a folder, when the listing counted them (absent: unknown). */
@@ -88,6 +90,7 @@ export function rootRows(locations: readonly AppLocation[]): readonly Row[] {
     isHidden: false,
     path: location.path,
     readOnly: location.readOnly,
+    ...(location.removable === true ? { removable: true } : {}),
   }));
 }
 

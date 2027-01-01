@@ -3,6 +3,8 @@ import type { MenuItem, TabStripTab } from "@fdash-app/ui-kit";
 import {
   type AllTabsEntry,
   allTabsEntries,
+  folderOf,
+  onRemovableDisk,
   type TabIcon,
   type TabState,
   tabIcon,
@@ -20,6 +22,14 @@ export interface StripLabels {
   readonly unsaved: string;
   /** What stands between the folders of a long name. */
   readonly separator: string;
+  /** Said of a tab whose folder is on a disk that is taken out. */
+  readonly removable: string;
+}
+
+/** Whether the tab's folder is on a disk that is taken out. */
+function isOnRemovable(tab: TabState, roots: readonly RootDto[]): boolean {
+  const folder = folderOf(tab);
+  return folder !== null && onRemovableDisk(folder, roots);
 }
 
 /**
@@ -30,7 +40,7 @@ export interface StripLabels {
 export function stripTabs(
   tabs: readonly TabState[],
   roots: readonly RootDto[],
-  { roots: rootsLabel, unsaved, separator }: StripLabels,
+  { roots: rootsLabel, unsaved, separator, removable }: StripLabels,
   canClose: (tabId: string) => boolean,
 ): TabStripTab[] {
   const titles = tabTitles(tabs, { roots, rootsLabel }, separator);
@@ -47,6 +57,7 @@ export function stripTabs(
       closable: canClose(tab.id),
       ...(tab.unsaved === true ? { note: unsaved } : {}),
       ...(icon === undefined ? {} : { icon }),
+      ...(isOnRemovable(tab, roots) ? { mark: { icon: "removable" as const, label: removable } } : {}),
     };
   });
 }
@@ -76,11 +87,13 @@ export function allTabsMenu(
     title,
     ...(locked ? [t("panel.locked")] : []),
     ...(tabs.some((tab) => tab.id === id && tab.unsaved === true) ? [t("panel.unsaved")] : []),
+    ...(isRemovableEntry(id) ? [t("panel.removableDisk")] : []),
   ];
+  const isRemovableEntry = (id: string) => tabs.some((tab) => tab.id === id && isOnRemovable(tab, roots));
   const item = (entry: AllTabsEntry): MenuItem => ({
     id: entry.id,
     label: says(entry).join(", "),
-    icon: ENTRY_ICONS[entry.icon],
+    icon: entry.icon !== "locked" && isRemovableEntry(entry.id) ? "removableDisk" : ENTRY_ICONS[entry.icon],
     preferred: entry.active,
   });
   return {

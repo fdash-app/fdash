@@ -12,7 +12,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { FrameDeskProvider } from "../features/frames/frame-desk-context.ts";
 import { FrameLayer } from "../features/frames/frame-layer.tsx";
-import { useJobActions } from "../features/jobs/use-jobs.ts";
+import { useJobActions, useRootsEvents } from "../features/jobs/use-jobs.ts";
 import { useKeyboard } from "../features/keyboard/use-keyboard.ts";
 import { useLayout } from "../features/layout/use-layout.ts";
 import { createFormatters } from "../features/panel/format.ts";
@@ -79,6 +79,7 @@ export function DetachedShell(props: DetachedShellProps) {
 
   const registry = useMemo(detachedCommandRegistry, []);
   const { run: runJobAction } = useJobActions();
+  useRootsEvents();
   const context = (): DetachedContext => ({
     attach: () => void attach(),
     close: state.close,

@@ -10,6 +10,7 @@ import {
   type NotForgotten,
   type Row,
   rightViewer,
+  rootName,
   type ScreenHost,
   type ScreenNews,
   type ScreenOption,
@@ -107,6 +108,6 @@ function folderFile(path: VfsPathDto): ScreenFile {
   return {
     path,
     kind: "directory",
-    displayName: viewedName({ path }) || path.rootId,
+    displayName: viewedName({ path }) || rootName(path.rootId, []),
   };
 }

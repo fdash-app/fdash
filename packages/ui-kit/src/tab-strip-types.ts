@@ -14,6 +14,8 @@ export interface TabStripTab {
   readonly locked: boolean;
   /** Something about the tab that the user should know, a word or two ("not saved"): a dot after the name, which says it. */
   readonly note?: string;
+  /** An icon before the name that says something about what the tab shows, with the words for it ("removable disk"). */
+  readonly mark?: { readonly icon: FileIconType; readonly label: string };
   /** `false`: the tab cannot be closed (a locked tab) and has no close button. */
   readonly closable?: boolean;
   /**

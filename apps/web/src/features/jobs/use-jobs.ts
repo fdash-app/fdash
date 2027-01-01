@@ -1,10 +1,11 @@
-import type { JobAnswerDto, JobDto, PluginSettingsResponseDto } from "@fdash-app/contracts";
+import type { JobAnswerDto, JobDto, PluginSettingsResponseDto, RootDto } from "@fdash-app/contracts";
 import {
   applyJobEvent,
   type CallOptions,
   type CoreClient,
   type CoreClientError,
   type CoreSignal,
+  changedRoots,
   isFinished,
   type JobActionKind,
   sortJobs,
@@ -92,6 +93,10 @@ export function applySignal(queryClient: QueryClient, signal: CoreSignal): void 
     }
     return;
   }
+  if (message.type === "roots.changed") {
+    void reloadRoots(queryClient);
+    return;
+  }
   if (message.type === "plugins.changed") {
     // A staged or applied change also changes whether a restart is needed.
     void queryClient.invalidateQueries({ queryKey: pluginsQueryKey });
@@ -112,6 +117,42 @@ export function applySignal(queryClient: QueryClient, signal: CoreSignal): void 
   if (message.type === "job.updated" && isFinished(message.payload.job) && !message.payload.job.task?.quiet) {
     void queryClient.invalidateQueries({ queryKey: listingsQueryKey });
   }
+}
+
+/**
+ * Keeps the roots current in a window that applies no other events: one with a detached tab, whose lists of roots
+ * (the folder picker) and shown folder follow the disks as those of the app do.
+ */
+export function useRootsEvents(): void {
+  const client = useCoreClient();
+  const queryClient = useQueryClient();
+  useEffect(
+    () =>
+      client.subscribe((signal) => {
+        const isOfRoots = signal.type === "event" && signal.message.type === "roots.changed";
+        // After a gap in the events a change of the disks may be among what was missed.
+        if (signal.type === "resync") void queryClient.invalidateQueries({ queryKey: rootsQueryKey });
+        else if (isOfRoots) applySignal(queryClient, signal);
+      }),
+    [client, queryClient],
+  );
+}
+
+/**
+ * A disk came or went: the roots are read again, and then what is shown of the ones that did, which says so when its
+ * disk is gone and lists when it is back. Other folders are left alone, as reading one may wake its disk.
+ */
+async function reloadRoots(queryClient: QueryClient): Promise<void> {
+  const roots = () =>
+    queryClient.getQueryData<{ readonly roots: readonly RootDto[] }>(rootsQueryKey)?.roots ?? [];
+  const before = roots();
+  await queryClient.invalidateQueries({ queryKey: rootsQueryKey });
+  const changed = changedRoots(before, roots());
+  await queryClient.invalidateQueries({
+    queryKey: listingsQueryKey,
+    // The key is the folder in the text form, which begins with its root.
+    predicate: ({ queryKey }) => changed.has(String(queryKey[1]).split("/")[1] ?? ""),
+  });
 }
 
 /** Listens to the core's live events while the app runs; returns whether the connection is up. */

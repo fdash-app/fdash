@@ -107,6 +107,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { RemovableDiskIcon } from "./removable-disk-icon.tsx";
 
 /**
  * The icons of controls, by meaning. Apps name an icon; ui-kit decides how it looks, so the icon
@@ -248,6 +249,8 @@ const ICONS = {
   save: Save,
   goBack: ChevronLeft,
   goIn: ChevronRight,
+  // A tab on a disk that is taken out
+  removableDisk: RemovableDiskIcon,
   more: EllipsisVertical,
   done: Check,
   edit: Pencil,

@@ -1,6 +1,7 @@
 import { type ReactNode, useId } from "react";
 import { Button } from "./button.tsx";
 import { cn } from "./cn.ts";
+import { type FileIconType, FileTypeIcon } from "./file-type-icon.tsx";
 import { HIT_AREA_OF_HOST } from "./hit-area.ts";
 import { Icon } from "./icons.tsx";
 import { MarkedText, type TextRange } from "./marked-text.tsx";
@@ -10,6 +11,8 @@ import { Tag } from "./tag.tsx";
 export interface EntryRowProps {
   /** The name of the thing, which names its region. */
   readonly label: string;
+  /** Drawn before the texts: what kind of thing it is. */
+  readonly icon?: FileIconType | undefined;
   /** The part of the name a search found. */
   readonly found?: TextRange | undefined;
   /** A short fact after the name (a version); cut before the name is. */
@@ -104,6 +107,7 @@ export function EntryRow({ label, open, state, detail, tag, description, ...row 
     <li className="border-b border-border">
       <section aria-label={label} {...about}>
         <div className="flex h-(--fd-plugin-row-height) min-w-0 items-center gap-2">
+          {row.icon === undefined ? null : <FileTypeIcon type={row.icon} />}
           {texts}
           <div className="flex shrink-0 items-center gap-2 empty:hidden">{row.children}</div>
           {open === undefined ? null : (

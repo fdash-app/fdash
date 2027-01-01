@@ -12,6 +12,7 @@ import {
   jobUndoKind,
   jobWarnings,
   progressFraction,
+  rootName,
 } from "@fdash-app/web-core";
 import type { TFunction } from "i18next";
 import { jobName } from "../features/jobs/job-label-text.ts";
@@ -61,7 +62,8 @@ function rowDetail(
   ];
   if (job !== undefined && isActiveJob(job)) {
     const current = job.progress.currentItem;
-    if (current !== undefined) parts.push(formatSegmentDisplay(current.segments.at(-1) ?? current.rootId));
+    if (current !== undefined)
+      parts.push(formatSegmentDisplay(current.segments.at(-1) ?? rootName(current.rootId, [])));
     const { itemsDone, itemsTotal } = job.progress;
     if (itemsTotal !== undefined && itemsTotal > 0) {
       parts.push(t("jobs.itemsCount", { done: itemsDone, total: itemsTotal }));

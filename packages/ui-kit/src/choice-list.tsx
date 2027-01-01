@@ -1,5 +1,6 @@
 import { type ReactNode, useEffectEvent, useId, useLayoutEffect, useRef } from "react";
 import { Button } from "./button.tsx";
+import { type FileIconType, FileTypeIcon } from "./file-type-icon.tsx";
 import { IconButton } from "./icon-button.tsx";
 import { accessibleNameOf, NameText } from "./name-text.tsx";
 import { SortableList, type SortableListStrings } from "./sortable-list.tsx";
@@ -18,6 +19,10 @@ export interface Choice {
   readonly label: string;
   /** Describes the choice, drawn after its label (`NameText`), e.g. the volume name of a drive. */
   readonly secondary?: string | undefined;
+  /** Drawn before the label: what kind of place the choice is. */
+  readonly icon?: FileIconType | undefined;
+  /** Read out after the name, for what only the icon shows ("removable disk"). */
+  readonly description?: string | undefined;
   readonly onSelect: () => void;
   /** Buttons after the choice that act on it (a bookmark's Move up, Move down and Remove). */
   readonly actions?: readonly ChoiceAction[];
@@ -37,6 +42,12 @@ export interface ChoiceListProps {
     readonly onMove: (id: string, toIndex: number) => void;
     readonly strings: SortableListStrings;
   };
+}
+
+/** The name of a choice's button where it says more than its label; `undefined`: the label. */
+function choiceName({ label, secondary, description }: Choice): string | undefined {
+  if (secondary === undefined && description === undefined) return undefined;
+  return accessibleNameOf(accessibleNameOf(label, secondary), description);
 }
 
 /**
@@ -91,11 +102,10 @@ export function ChoiceList({ title, choices, busy, sort }: ChoiceListProps) {
       <Button
         size="item"
         className="min-w-0 flex-1"
-        aria-label={
-          choice.secondary === undefined ? undefined : accessibleNameOf(choice.label, choice.secondary)
-        }
+        aria-label={choiceName(choice)}
         onClick={choice.onSelect}
       >
+        {choice.icon === undefined ? null : <FileTypeIcon type={choice.icon} />}
         {choice.secondary === undefined ? (
           choice.label
         ) : (

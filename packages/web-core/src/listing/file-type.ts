@@ -4,15 +4,15 @@
  * "File types" plugin among them (`plugins/file-types.ts`); a file no enabled plugin names keeps
  * the generic file icon. Pure, so the icon is the same everywhere.
  */
-import { isRootPath } from "../roots/app-root.ts";
+import { placeIcon } from "../roots/app-root.ts";
 import { actsAs, type Row } from "./listing-view.ts";
 
-export type EntryIcon = "root" | "parent" | "folder" | "symlink" | "file" | "other";
+export type EntryIcon = "root" | "removable" | "parent" | "folder" | "symlink" | "file" | "other";
 
-/** The generic icon of a row, a link as what it leads to and a shortcut to a folder as a folder. A location that is a folder in a storage looks like one. */
+/** The generic icon of a row, a link as what it leads to and a shortcut to a folder as a folder. A place of the roots overview has its own. */
 export function rowEntryIcon(row: Row): EntryIcon {
-  const isFolder = row.shortcut !== undefined || (row.kind === "root" && !isRootPath(row.path));
-  return isFolder ? "folder" : entryIcon(actsAs(row));
+  if (row.kind === "root") return placeIcon(row);
+  return row.shortcut !== undefined ? "folder" : entryIcon(actsAs(row));
 }
 
 /** The generic icon of a kind of row. */

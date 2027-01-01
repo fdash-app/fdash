@@ -1,6 +1,6 @@
 import type { VfsPathDto } from "@fdash-app/contracts";
 import { type Choice, ChoiceList, FieldGroup } from "@fdash-app/ui-kit";
-import { type AppLocation, offeredLocations } from "@fdash-app/web-core";
+import { type AppLocation, offeredLocations, placeIcon } from "@fdash-app/web-core";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -26,6 +26,8 @@ export function PlacesView(props: PlacesViewProps) {
           id: JSON.stringify(location.path),
           label: location.label,
           secondary: location.volumeName,
+          icon: placeIcon(location),
+          description: location.removable === true ? t("panel.removableDisk") : undefined,
           onSelect: () => props.onOpen(location.path),
         }))}
       />

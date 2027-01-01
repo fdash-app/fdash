@@ -91,6 +91,7 @@ export function TabList(props: TabListProps) {
   const rowAt = useMemo(() => {
     const texts = {
       readOnly: t("panel.readOnly"),
+      removable: t("panel.removableDisk"),
       parent: t("panel.parentRow"),
       link: (to: "file" | "directory" | "other" | undefined) =>
         t(to === "directory" ? "panel.linkToFolder" : to === "file" ? "panel.linkToFile" : "panel.rowLink"),

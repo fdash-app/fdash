@@ -9,15 +9,17 @@ import {
 } from "lucide-react";
 import { cn } from "./cn.ts";
 import { MaskIcon } from "./mask-icon.tsx";
+import { RemovableDiskIcon } from "./removable-disk-icon.tsx";
 
 /**
  * What an entry is, as the core knows it (OQ-7): roots, folders, links, files and other items.
  * Formats are file types of plugins, drawn from their own icons (`svg`).
  */
-export type FileIconType = "root" | "parent" | "folder" | "symlink" | "file" | "other";
+export type FileIconType = "root" | "removable" | "parent" | "folder" | "symlink" | "file" | "other";
 
 const ICONS: Readonly<Record<FileIconType, LucideIcon>> = {
   root: HardDrive,
+  removable: RemovableDiskIcon,
   parent: CornerLeftUp,
   folder: Folder,
   symlink: FileSymlink,
@@ -41,7 +43,7 @@ export function FileTypeIcon({
   readonly className?: string;
 }) {
   const tone =
-    type === "folder" || type === "root"
+    type === "folder" || type === "root" || type === "removable"
       ? "fill-folder-icon-fill text-accent"
       : type === "parent"
         ? "text-accent"

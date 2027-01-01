@@ -1,5 +1,6 @@
 import { formatSegmentDisplay, type RootDto, type VfsPathDto } from "@fdash-app/contracts";
 import type { PathStyle } from "../paths/path-style.ts";
+import { rootName } from "../roots/app-root.ts";
 import type { TabLocation } from "../workspace/tab-location.ts";
 
 export interface Crumb {
@@ -23,7 +24,7 @@ export function crumbsOf(
       ? [
           { label: rootsLabel, location: null },
           {
-            label: roots.find((root) => root.path.rootId === location.rootId)?.label ?? location.rootId,
+            label: rootName(location.rootId, roots),
             location: { rootId: location.rootId, segments: [] },
           },
         ]

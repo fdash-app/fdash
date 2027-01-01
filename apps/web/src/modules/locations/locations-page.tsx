@@ -1,5 +1,5 @@
 import { Button, EntryRow, MenuButton, Switch } from "@fdash-app/ui-kit";
-import type { AppLocation } from "@fdash-app/web-core";
+import { type AppLocation, placeIcon } from "@fdash-app/web-core";
 import { useState } from "react";
 import { usePathStyle } from "../../features/paths/path-style-context.tsx";
 import type { LocationsState } from "./locations-state.ts";
@@ -33,6 +33,7 @@ export function LocationsPage({ runtime, locations }: LocationsPageProps) {
           const id = JSON.stringify(path);
           const hidden = location.hidden === true;
           const about = [
+            location.removable === true && location.added !== true ? t("locations.removableDisk") : undefined,
             location.added === true ? paths.text(path) : location.volumeName,
             location.originalName === undefined
               ? undefined
@@ -42,6 +43,7 @@ export function LocationsPage({ runtime, locations }: LocationsPageProps) {
             <EntryRow
               key={id}
               label={label}
+              icon={placeIcon(location)}
               tag={location.readOnly ? t("locations.readOnly") : undefined}
               description={about.length === 0 ? undefined : about.join(" · ")}
               state={hidden ? { text: t("locations.hidden"), tone: "muted" } : undefined}

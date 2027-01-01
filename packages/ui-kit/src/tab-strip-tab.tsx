@@ -59,6 +59,7 @@ export function StripTab(props: StripTabProps) {
   const closable = !tab.locked && tab.closable !== false && props.onClose !== undefined;
   const says = [
     tab.label,
+    ...(tab.mark === undefined ? [] : [tab.mark.label]),
     ...(tab.locked ? [props.lockedLabel] : []),
     ...(tab.note === undefined ? [] : [tab.note]),
   ];
@@ -141,6 +142,11 @@ export function StripTab(props: StripTabProps) {
             TAB_PRESS_FEEDBACK.control,
           )}
         >
+          {tab.mark === undefined ? null : (
+            <span data-testid="tab-icon" className="contents">
+              <FileTypeIcon type={tab.mark.icon} className="block size-[1lh] shrink-0" />
+            </span>
+          )}
           {tab.icon === undefined ? (
             <TabName tab={tab} />
           ) : (
@@ -192,6 +198,7 @@ function TabSizer({ tab, canClose }: { readonly tab: TabStripTab; readonly canCl
       aria-hidden="true"
       className="invisible col-span-2 col-start-1 row-start-1 flex min-w-0 items-center gap-1.5 overflow-hidden px-3 font-semibold whitespace-nowrap"
     >
+      {tab.mark === undefined ? null : <span className="block size-[1lh] shrink-0" />}
       {tab.icon === undefined ? <span>{text}</span> : <span className="block size-[1lh] shrink-0" />}
       {tab.note === undefined ? null : <AttentionDot />}
       {tab.locked ? <span className="block size-[0.85lh] shrink-0" /> : null}

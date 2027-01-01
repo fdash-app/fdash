@@ -56,7 +56,12 @@ export function PhoneTabs(props: PhoneTabsProps) {
   const tabs = stripTabs(
     shownTabs,
     props.roots,
-    { roots: t("panel.roots"), unsaved: t("panel.unsaved"), separator: paths.separator },
+    {
+      roots: t("panel.roots"),
+      unsaved: t("panel.unsaved"),
+      separator: paths.separator,
+      removable: t("panel.removableDisk"),
+    },
     (tabId) => canCloseTab(workspace, tabId),
   ).map((tab) => ({
     ...tab,

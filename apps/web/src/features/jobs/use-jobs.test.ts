@@ -90,6 +90,26 @@ describe("live job state", () => {
     expect(stale(["restart"])).toBe(true);
   });
 
+  it("reads the roots again when a disk comes or goes, and then only what is shown of that disk", async () => {
+    const { queryClient, stale } = setup();
+    const root = (rootId: string) => ({ path: { rootId, segments: [] }, label: rootId, capabilities: {} });
+    const answers = [{ roots: [root("c"), root("usb-1a2b3c4d")] }, { roots: [root("c")] }];
+    await queryClient.fetchQuery({ queryKey: ["roots"], queryFn: async () => answers[0] });
+    queryClient.setQueryDefaults(["roots"], { queryFn: async () => answers[1] });
+    queryClient.setQueryData(["listing", "/c/Users"], []);
+    queryClient.setQueryData(["listing", "/usb-1a2b3c4d/photos"], []);
+    const observer = new QueryObserver(queryClient, { queryKey: ["roots"] });
+    const unsubscribe = observer.subscribe(vi.fn());
+    applySignal(queryClient, {
+      type: "event",
+      message: { seq: 1, type: "roots.changed", version: 1, payload: {} },
+    });
+    await vi.waitFor(() => expect(stale(["listing", "/usb-1a2b3c4d/photos"])).toBe(true));
+    expect(queryClient.getQueryData(["roots"])).toEqual(answers[1]);
+    expect(stale(["listing", "/c/Users"])).toBe(false);
+    unsubscribe();
+  });
+
   it("reloads per-user data of a key when a newer document revision or an item change is announced", () => {
     const { queryClient, stale } = setup();
     queryClient.setQueryData(["userData", "notes"], { revision: 2, value: [] });

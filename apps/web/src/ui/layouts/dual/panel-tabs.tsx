@@ -57,7 +57,12 @@ export function PanelTabs(props: PanelTabsProps) {
         tabs={stripTabs(
           props.panel.tabs,
           props.roots,
-          { roots: t("panel.roots"), unsaved: t("panel.unsaved"), separator: paths.separator },
+          {
+            roots: t("panel.roots"),
+            unsaved: t("panel.unsaved"),
+            separator: paths.separator,
+            removable: t("panel.removableDisk"),
+          },
           (tabId) => canCloseTab(props.workspace, tabId),
         )}
         activeTabId={props.panel.activeTabId}

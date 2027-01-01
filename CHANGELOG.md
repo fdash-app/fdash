@@ -18,6 +18,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 
 ### Added
 
+- A disk you plug in (a USB stick or disk, a memory card) appears by itself in the overview, in the places, in the folder picker and on the page "Locations", and goes when you take it out, without reloading. It has an icon of its own. A bookmark, location, tab or home folder on it belongs to that disk, whatever letter or folder it gets next time; without the disk it says that it is not connected, and never shows another disk that got its letter. One that you stored earlier by the letter of a stick is no longer found: make it again. On Linux without Docker, each mounted disk is listed beside the file system, as a drive is on Windows.
 - fdash finds its folders and disks by itself, and each user chooses what they see first. Settings have a page "Locations": "Add location" picks any folder, also one deep in a mounted folder or drive, and lists it under its name; rename it, hide it (also "Hide" in its menu) or remove it, which touches no file. A mounted folder or drive can be renamed and hidden the same way. A location is a link: opening it shows the real folder, and nothing can delete, move or rename that folder from the list. Hiding disconnects nothing: bookmarks, tabs and jobs go on working. Without anything to show, fdash says that nothing is mounted and what to do.
 
 ### Changed
@@ -27,7 +28,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - A copy of a folder with links copies them as links; where no link can be made, they are left out with a warning.
 - A new Copy or Cut replaces the last one, as in other programs: fdash no longer asks "New clipboard" or "Add to existing", and at most one copy or cut waits to be pasted.
 - Where fdash runs on Windows, paths are shown, typed and copied as Windows writes them: `\C:\Users` in the path bar, `C:\Users` in its field and from "Copy path", so that a path pasted from Explorer opens the folder and one copied from fdash works there. On Linux nothing changes.
-- For programs that use the API of fdash: `GET /roots` says the style of the paths (`windowsPaths`), and `GET /fs/typed` reads a typed path.
+- For programs that use the API of fdash: `GET /roots` says the style of the paths (`windowsPaths`), and `GET /fs/typed` reads a typed path. A root of a disk says its `kind`, and the event `roots.changed` says that the roots changed.
 - Holding Enter opens one folder or file, not one after another: press it again for the next.
 
 ## 0.16.0 - 2026-12-30

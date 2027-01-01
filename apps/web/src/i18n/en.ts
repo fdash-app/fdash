@@ -55,6 +55,7 @@ export const EN = {
     noStorageDetail:
       "fdash found no folder and no drive. In Docker, mount your folders into the container (for example /srv/media at /data/media) and start fdash again.",
     readOnly: "read-only",
+    removableDisk: "removable disk",
     parentRow: "Parent folder",
     /** Part of a hidden row's accessible description: the pale icon says it to the eye. */
     rowHidden: "hidden",
@@ -1066,7 +1067,7 @@ export const EN = {
     UPLOAD_INTERRUPTED:
       "The upload stopped: the browser stopped sending or fdash restarted; upload the files again.",
     rootMissing: "This drive or folder is not connected. It opens again when it is back.",
-    otherDisk: "Another disk is connected in its place now. Connect the disk this job is for and try again.",
+    otherDisk: "Another disk is connected in its place now. Connect the disk this is about and try again.",
     startedOtherwise: "It was started already, with other choices. Look at the jobs.",
     pluginNotRunning: 'The plugin "{{plugin}}" does not run: {{why}}. See "Plugins" in the settings.',
     pluginRefused:

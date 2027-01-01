@@ -4,7 +4,9 @@ import {
   type AppLocation,
   leadsToFolder,
   offeredLocations,
+  type PlaceIcon,
   parentOf,
+  placeIcon,
   sameLocation,
 } from "@fdash-app/web-core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -77,6 +79,8 @@ function FolderButtons({
     readonly path: VfsPathDto;
     readonly name: string;
     readonly secondary?: string | undefined;
+    readonly icon?: PlaceIcon;
+    readonly description?: string | undefined;
   }[];
   readonly onOpen: (path: VfsPathDto) => void;
 }) {
@@ -88,6 +92,8 @@ function FolderButtons({
           id: JSON.stringify(folder.path),
           label: folder.name,
           secondary: folder.secondary,
+          icon: folder.icon,
+          description: folder.description,
           onSelect: () => onOpen(folder.path),
         }))}
       />
@@ -114,6 +120,8 @@ function Start(props: FolderPickerProps & { readonly onOpen: (path: VfsPathDto) 
           path: location.path,
           name: location.label,
           secondary: location.volumeName,
+          icon: placeIcon(location),
+          description: location.removable === true ? t("panel.removableDisk") : undefined,
         }))}
         onOpen={props.onOpen}
       />
