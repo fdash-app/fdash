@@ -28,6 +28,7 @@ Plans that begin with **Finished** or **History** are background.
 - One thing is written in one way. A second way needs a reason and a use of its own.
 - What the user sees is shown to the owner before it is merged: pictures, or something to try.
 - **No differences between Windows and Linux** unless they are needed or of great use (owner, 2026-12-31).
+- **The native app is to replace Electron soon** (owner, 2027-01-01). Before desktop work say what of it stays: what is in the core or a crate does, Electron's wiring and drawing in the web list do not. Where much would be written again, tell the owner that it is better done after the native app.
 - Finished things go to `dev` together, in one round of CI, first on `ci/next`, then the same commit to `dev`.
 - Fix flaky tests at their cause. After every push look at CI and mend a red one first.
 - Files for tests and trials are invented ones below `.test-tmp/`; files of the owner are never touched. No test opens the clipboard of who runs it, starts a program of the system or shows a window on their screen ([testing.md](../testing.md)).

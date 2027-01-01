@@ -85,6 +85,8 @@ is said. Questions with options stand in [open-questions.md](open-questions.md),
 - **Packages are built on every push to `dev`,** also when only texts changed: about 4 minutes beside the tests. Taking the last ones would need another way to name the commit in them (seen on 2026-12-31).
 - **`e2e/electron/desktop-drives.spec.ts` fails now and then:** the message is "The item does not exist (any more)" instead of "This drive or folder is not connected." (seen in CI on 2026-12-31). The cause is not known.
 - **On a phone the settings page "Locations" cuts off** a long path with the original name behind it, and the overview has no "Hide" there; the page does it.
+- **Icons of the system in the lists** (an idea of the owner of 2027-01-01): those of Windows for files by extension, for programs and shortcuts, and for folders with an icon of their own; a setting. Best **with the native app**: only the code that asks Windows for an icon would stay from a version in Electron.
+  Places on a network or in a cloud keep the general icon, as asking may reach for the file.
 - **A paste in Explorer of files from an archive that fdash refuses** shows nothing in fdash.
 - **The caches of CI are over the 10 GB** that GitHub keeps (11.2 GB on 2026-12-31), so old ones go.
 - **The core divided by domain,** steps 3 to 8 of [core-modules-plan.md](core-modules-plan.md): about 900 moved files, no new function. The trial with two modules is done; the owner decides about the rest.
