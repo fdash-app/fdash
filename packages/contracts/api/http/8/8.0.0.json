@@ -2664,6 +2664,10 @@
           },
           "conflictPolicy": {
             "$ref": "#/types/ConflictPolicy"
+          },
+          "copyIntoOwnFolder": {
+            "type": "string",
+            "enum": ["refuse", "makeCopy"]
           }
         },
         "required": ["kind", "sources", "targetDir", "conflictPolicy"]

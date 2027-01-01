@@ -208,6 +208,8 @@ impl PasteDraft {
     ) -> Result<JobView, DomainError> {
         let (job, draft) = own_clipboard_draft(&self.deps, identity, id).await?;
         let plan = transfer_plan(&job, &draft, target_dir, conflict_policy)?;
+        let deps = &self.deps;
+        let plan = deps.copy_beside_sources(identity, target_dir, plan).await?;
         let plan = self.deps.checked_plan(identity, plan).await?;
         let pasted = self.deps.scheduler.consume_draft(&job.id, plan).await?;
         Ok(pasted.into())

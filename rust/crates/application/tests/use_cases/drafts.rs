@@ -252,7 +252,7 @@ fn refuses_a_cut_on_a_read_only_root_at_once_but_not_a_copy() {
 }
 
 #[test]
-fn refuses_a_paste_into_the_same_folder_and_a_cut_folder_into_itself() {
+fn refuses_a_cut_pasted_into_its_own_folder_and_a_cut_folder_into_itself() {
     let test = Setup::new(roots);
     let refused = |id, target, message: &str| {
         let error = paste(&test, id, target, ConflictPolicy::Rename).unwrap_err();
@@ -263,9 +263,9 @@ fn refuses_a_paste_into_the_same_folder_and_a_cut_folder_into_itself() {
             "{issues}"
         );
     };
-    let copy = create(&test, ClipboardMode::Copy, &A).unwrap().id;
+    let cut = create(&test, ClipboardMode::Cut, &A).unwrap().id;
     let there = "'/media/docs/a.txt' is already in this folder";
-    refused(&copy, "/media/docs", there);
+    refused(&cut, "/media/docs", there);
     let cut = create(&test, ClipboardMode::Cut, &["/media/one"])
         .unwrap()
         .id;

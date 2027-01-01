@@ -1,7 +1,7 @@
 //! Properties of names, the name filter and the name rules.
 
 use fdash_domain::{
-    EntryName, NameCharset, NameFilter, NameRules, decode_segment, encode_segment,
+    EntryName, NameCharset, NameFilter, NameRules, copy_names, decode_segment, encode_segment,
     is_windows_device_name, name_problem, safe_name,
 };
 use proptest::prelude::*;
@@ -15,6 +15,21 @@ fn name_byte() -> impl Strategy<Value = u8> {
 }
 
 proptest! {
+    #[test]
+    fn a_copy_gets_a_valid_name_that_is_not_there(
+        name in any_name(),
+        is_directory: bool,
+        taken_numbers in prop::collection::vec(0_usize..8, 0..8),
+    ) {
+        let candidates: Vec<_> = copy_names(&name, is_directory).take(9).collect();
+        let mut taken: Vec<_> = taken_numbers.iter().filter_map(|at| candidates.get(*at)).collect();
+        taken.push(&name);
+        let free = copy_names(&name, is_directory).find(|candidate| !taken.contains(&candidate));
+        let free = free.ok_or_else(|| TestCaseError::fail("no name"))?;
+        prop_assert!(!taken.contains(&&free));
+        prop_assert_eq!(EntryName::from_bytes(free.as_bytes()), Ok(free));
+    }
+
     #[test]
     fn a_name_survives_its_text_forms(name in any_name()) {
         prop_assert_eq!(&EntryName::from_bytes(name.as_bytes()), &Ok(name.clone()));

@@ -124,10 +124,24 @@ describe("useClipboard with the computer's clipboard", () => {
     const submit = vi.fn(async () => ({ ok: true as const, value: job }));
     const { log, clipboardFiles } = await used(cut, submit as unknown as CoreClient["submitJob"]);
     expect(planned.transferPlan).toHaveBeenLastCalledWith({
-      body: { kind: "move", sources: [a], targetDir: dst, conflictPolicy: "ask" },
+      body: {
+        kind: "move",
+        sources: [a],
+        targetDir: dst,
+        conflictPolicy: "ask",
+        copyIntoOwnFolder: "makeCopy",
+      },
     });
     expect(clipboardFiles.pasted).toHaveBeenCalledWith(7, true);
     expect(log).toEqual(["pasted Move a.txt"]);
+  });
+
+  it("asks for a copy beside the source when a copy is pasted into its own folder", async () => {
+    const submit = vi.fn(async () => ({ ok: true as const, value: job }));
+    await used({ ...cut, mode: "copy" }, submit as unknown as CoreClient["submitJob"]);
+    expect(planned.transferPlan).toHaveBeenLastCalledWith({
+      body: expect.objectContaining({ kind: "copy", copyIntoOwnFolder: "makeCopy" }) as unknown,
+    });
   });
 
   it("keeps a cut that the core did not take", async () => {

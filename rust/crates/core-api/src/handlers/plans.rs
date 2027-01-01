@@ -7,7 +7,8 @@ use fdash_application::ports::StoredPlan;
 use fdash_application::use_cases::PlanRequest;
 use fdash_contracts::{
     CreateFolderPlanRequest, CreateFoldersPlanRequest, DeletePlanRequest, IdParams,
-    RenamePlanRequest, SubmitJobRequest, TransferPlanRequest, TransferPlanRequestKind,
+    RenamePlanRequest, SubmitJobRequest, TransferPlanRequest, TransferPlanRequestCopyIntoOwnFolder,
+    TransferPlanRequestKind,
 };
 use fdash_domain::{DomainError, PlanChoices, PlanId, TransferKind};
 
@@ -38,6 +39,10 @@ pub(super) async fn transfer(api: &Context, mut input: Input) -> Handled {
         sources: paths_from_dto(&body.sources)?,
         target_dir: from_path_dto(&body.target_dir)?,
         conflict_policy: conflict_policy_from_dto(body.conflict_policy),
+        copies_beside_sources: matches!(
+            body.copy_into_own_folder,
+            Some(TransferPlanRequestCopyIntoOwnFolder::MakeCopy)
+        ),
     };
     prepare(api, &input, request).await
 }

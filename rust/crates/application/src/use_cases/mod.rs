@@ -34,6 +34,7 @@ mod get_root;
 mod get_settings;
 mod identify_items;
 mod job_control;
+mod job_copy_names;
 mod job_queries;
 mod keep_changed_file;
 mod list_directory;

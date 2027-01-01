@@ -36,7 +36,14 @@ export function useSystemClipboard(
         try {
           const kind = read.mode === "cut" ? "move" : "copy";
           const plan = await client.transferPlan({
-            body: { kind, sources: read.sources, targetDir, conflictPolicy: "ask" },
+            // Pasted into the folder the items are in, a copy is made beside them; a move is refused.
+            body: {
+              kind,
+              sources: read.sources,
+              targetDir,
+              conflictPolicy: "ask",
+              copyIntoOwnFolder: "makeCopy",
+            },
           });
           const job = await submitPlanned(client, plan);
           if (!job.ok) return latest.current.onFailed(job.error);

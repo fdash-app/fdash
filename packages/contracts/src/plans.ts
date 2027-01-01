@@ -100,6 +100,11 @@ export const TransferPlanRequestSchema = z.object({
   sources: z.array(VfsPathSchema).min(1).max(MAX_PLAN_SOURCES),
   targetDir: VfsPathSchema,
   conflictPolicy: ConflictPolicySchema,
+  /**
+   * What a copy into the folder its source is in does: refused when absent; `makeCopy` makes
+   * `name - Copy` there, as a paste does. A move into its own folder is refused either way.
+   */
+  copyIntoOwnFolder: z.enum(["refuse", "makeCopy"]).optional(),
 });
 
 export const CreateFolderPlanRequestSchema = z.object({

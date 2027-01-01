@@ -355,6 +355,7 @@ pub struct TransferPlanRequest {
     pub sources: Vec<common::VfsPathDto>,
     pub target_dir: common::VfsPathDto,
     pub conflict_policy: common::ConflictPolicyDto,
+    pub copy_into_own_folder: Option<TransferPlanRequestCopyIntoOwnFolder>,
 }
 
 wire_object!(TransferPlanRequest = TRANSFER_PLAN_REQUEST_SCHEMA, [], {
@@ -362,6 +363,7 @@ wire_object!(TransferPlanRequest = TRANSFER_PLAN_REQUEST_SCHEMA, [], {
     required sources "sources",
     required target_dir "targetDir",
     required conflict_policy "conflictPolicy",
+    optional copy_into_own_folder "copyIntoOwnFolder",
 });
 
 pub static TRANSFER_PLAN_REQUEST_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
@@ -369,6 +371,7 @@ pub static TRANSFER_PLAN_REQUEST_SCHEMA: Schema = Schema::Object { others: Other
     Field { name: "sources", required: true, schema: &Schema::List { item: &common::VFS_PATH_SCHEMA, checks: &[LengthCheck { bound: Bound::Min, limit: 1, message: None }, LengthCheck { bound: Bound::Max, limit: 50_000, message: None }] } },
     Field { name: "targetDir", required: true, schema: &common::VFS_PATH_SCHEMA },
     Field { name: "conflictPolicy", required: true, schema: &common::CONFLICT_POLICY_SCHEMA },
+    Field { name: "copyIntoOwnFolder", required: false, schema: &TRANSFER_PLAN_REQUEST_COPY_INTO_OWN_FOLDER_SCHEMA },
 ] };
 
 wire_values!(
@@ -378,5 +381,13 @@ TransferPlanRequestKind = TRANSFER_PLAN_REQUEST_KIND_SCHEMA {
 });
 
 pub static TRANSFER_PLAN_REQUEST_KIND_SCHEMA: Schema = Schema::Values(&[Literal::Text("copy"), Literal::Text("move")]);
+
+wire_values!(
+TransferPlanRequestCopyIntoOwnFolder = TRANSFER_PLAN_REQUEST_COPY_INTO_OWN_FOLDER_SCHEMA {
+    Refuse = "refuse",
+    MakeCopy = "makeCopy",
+});
+
+pub static TRANSFER_PLAN_REQUEST_COPY_INTO_OWN_FOLDER_SCHEMA: Schema = Schema::Values(&[Literal::Text("refuse"), Literal::Text("makeCopy")]);
 
 static PATTERN_1: Pattern = Pattern::new("^[0-9a-f]{64}$");

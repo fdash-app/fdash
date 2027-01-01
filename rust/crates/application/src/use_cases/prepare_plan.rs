@@ -16,6 +16,9 @@ pub enum PlanRequest {
         sources: Vec<VfsPath>,
         target_dir: VfsPath,
         conflict_policy: ConflictPolicy,
+        /// A copy into the folder of its source makes `name - Copy` there; refused without (a paste
+        /// asks for it, the copy dialog does not).
+        copies_beside_sources: bool,
     },
     CreateFolder {
         parent: VfsPath,
@@ -49,10 +52,22 @@ impl PreparePlan {
         request: PlanRequest,
     ) -> Result<StoredPlan, DomainError> {
         let id = PlanId::parse(&self.deps.ids.next())?;
-        let plan = self
-            .deps
-            .checked_plan(identity, build(id, request)?)
-            .await?;
+        let beside = match &request {
+            PlanRequest::Transfer {
+                target_dir,
+                copies_beside_sources: true,
+                ..
+            } => Some(target_dir.clone()),
+            _ => None,
+        };
+        let mut plan = build(id, request)?;
+        if let Some(target_dir) = beside {
+            plan = self
+                .deps
+                .copy_beside_sources(identity, &target_dir, plan)
+                .await?;
+        }
+        let plan = self.deps.checked_plan(identity, plan).await?;
         Ok(self.deps.plans.put(plan, &identity.id).await)
     }
 }
@@ -64,6 +79,7 @@ fn build(id: PlanId, request: PlanRequest) -> Result<Plan, DomainError> {
             sources,
             target_dir,
             conflict_policy,
+            copies_beside_sources: _,
         } => build_transfer_plan(TransferPlanInput {
             id,
             kind,

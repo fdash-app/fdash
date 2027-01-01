@@ -17,6 +17,11 @@ two items are the same.
 - **Onto itself.** `conflict_resolver.rs` answers `CYCLE` when the existing target is the source
   itself, with every conflict policy and before the user is asked. Only a rename or move inside one
   folder to another case of the name goes on.
+- **A paste into the folder of the item** never gets that far for a copy: when the plan is built
+  (`job_copy_names.rs`), a copy whose source lies in the target folder gets the first name free there,
+  `a - Copy.txt`, `a - Copy (2).txt` (domain `copy_names`), read once from the folder by the root's case
+  rule, so the job names it and a retry keeps it. Asked for by a paste (a draft's, and
+  `copyIntoOwnFolder: makeCopy` of `POST /plans/transfer`); a move and the Copy dialog stay refused.
 - **Into itself.** Before anything is created, a folder is compared with the target's parent and all
   folders above it (`folder_lineage`, links resolved), and every folder of its tree with
   the target's parent and an existing target folder, which also finds a target mounted from inside

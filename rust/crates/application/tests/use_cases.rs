@@ -15,6 +15,7 @@ mod use_cases {
     mod changed_file_saves;
     pub(crate) mod changed_files;
     pub(crate) mod clear_finished_jobs;
+    pub(crate) mod copies_beside;
     pub(crate) mod direct_plans;
     pub(crate) mod download_jobs;
     pub(crate) mod draft_races;

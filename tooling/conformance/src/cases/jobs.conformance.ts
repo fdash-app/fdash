@@ -178,6 +178,38 @@ describe("jobs", () => {
     }
   });
 
+  it("that copy into the folder of their source make a copy beside it, once when repeated", async () => {
+    await folder("beside", { "a.txt": "beside" });
+    const sources = { kind: "copy", sources: [inMedia("beside", "a.txt")] };
+    const target = { targetDir: inMedia("beside"), conflictPolicy: "ask" };
+    for (const name of ["a - Copy.txt", "a - Copy (2).txt"]) {
+      const created = await change(core(), "POST", "/jobs/drafts", sources);
+      const { id } = JobSchema.parse(await created.json());
+      const paste = () =>
+        change(core(), "POST", `/jobs/drafts/${id}/paste`, target, {
+          [IDEMPOTENCY_KEY_HEADER]: `beside-${id}`,
+        });
+      expect((await paste()).status).toBe(200);
+      expect((await paste()).status).toBe(200);
+      await jobIn(core(), id, "succeeded");
+      expect(await readFile(join(file("beside"), name), "utf8")).toBe("beside");
+    }
+    expect((await readdir(file("beside"))).sort()).toEqual(["a - Copy (2).txt", "a - Copy.txt", "a.txt"]);
+
+    // A transfer plan asks for it; without the field, and for a move, the folder of the source is refused.
+    const own = (kind: "copy" | "move", more: object) =>
+      change(core(), "POST", "/plans/transfer", { ...transfer(kind, "beside", "beside"), ...more });
+    const copy = { copyIntoOwnFolder: "makeCopy" };
+    expect((await own("copy", copy)).status).toBe(200);
+    for (const refused of [
+      own("copy", {}),
+      own("copy", { copyIntoOwnFolder: "refuse" }),
+      own("move", copy),
+    ]) {
+      await refusal(await refused, 400, "VALIDATION_ERROR");
+    }
+  });
+
   it("that failed run again as another job, once", async () => {
     await folder("lost", { "a.txt": "back" });
     await folder("found", { "a.txt": "old" });
@@ -201,6 +233,25 @@ describe("jobs", () => {
     expect((await again()).id).toBe(first.id);
     expect(await getJob(core(), id)).toMatchObject({ status: "failed", retriedAs: first.id });
     expect(await readFile(file("found", "a.txt"), "utf8")).toBe("back");
+  });
+
+  it("that failed and had named a copy beside its source keep that name when run again", async () => {
+    await folder("again", { "a.txt": "source" });
+    const body = { ...transfer("copy", "again", "again"), copyIntoOwnFolder: "makeCopy" };
+    const plan = await makePlan(core(), "transfer", body);
+    // Someone takes the name before the job runs: it asks, and what it copies goes away meanwhile.
+    await writeFile(file("again", "a - Copy.txt"), "taken");
+    const { id } = await submit(core(), plan.id);
+    const asking = await jobIn(core(), id, "waitingInput");
+    await rename(file("again", "a.txt"), file("again", "b.txt"));
+    expect((await answer(core(), asking, "overwrite")).status).toBe(200);
+    await jobIn(core(), id, "failed");
+    await rename(file("again", "b.txt"), file("again", "a.txt"));
+    const retried = JobSchema.parse(await (await change(core(), "POST", `/jobs/${id}/retry`)).json());
+    await answer(core(), await jobIn(core(), retried.id, "waitingInput"), "overwrite");
+    await jobIn(core(), retried.id, "succeeded");
+    expect((await readdir(file("again"))).sort()).toEqual(["a - Copy.txt", "a.txt"]);
+    expect(await readFile(file("again", "a - Copy.txt"), "utf8")).toBe("source");
   });
 
   it("are listed by status and leave the list when they are discarded or cleared", async () => {

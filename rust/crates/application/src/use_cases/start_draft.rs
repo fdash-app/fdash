@@ -10,7 +10,7 @@ use crate::JobView;
 use_case! {
     /// Start on a job that waits for it (ADR-0027, `POST /jobs/drafts/:id/start`): one entry for every
     /// kind of draft. A clipboard draft is pasted into `target_dir` (with `conflict_policy`, `Ask` when
-    /// absent). A plan template becomes its plugin's plan with the outputs below `target_dir`, checked
+    /// absent; a copy into the folder of its source is made beside it, as by `PasteDraft`). A plan template becomes its plugin's plan with the outputs below `target_dir`, checked
     /// like any plugin plan (write access there, the plugin's operations, inputs still there) and run
     /// at once without a preview, with the template's own conflict policy: the user chose the
     /// operation, Start says where. Every draft is used up by its first start: the job keeps its id.
@@ -29,7 +29,9 @@ impl StartDraft {
         let plan = match &*draft {
             JobDraft::Transfer(draft) => {
                 let policy = conflict_policy.unwrap_or(ConflictPolicy::Ask);
-                transfer_plan(&job, draft, target_dir, policy)?
+                let plan = transfer_plan(&job, draft, target_dir, policy)?;
+                let deps = &self.deps;
+                deps.copy_beside_sources(identity, target_dir, plan).await?
             }
             JobDraft::PlanTemplate(template) => {
                 materialize_template(template, plan_id_of(&job)?, target_dir)

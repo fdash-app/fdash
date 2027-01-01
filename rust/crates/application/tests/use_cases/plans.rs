@@ -18,6 +18,7 @@ use super::support::{Setup, code, guest, job_id, name};
 
 fn copy_request(sources: &[&str], target_dir: &str) -> PlanRequest {
     PlanRequest::Transfer {
+        copies_beside_sources: false,
         kind: TransferKind::Copy,
         sources: sources.iter().map(|path| test_path(path)).collect(),
         target_dir: test_path(target_dir),
