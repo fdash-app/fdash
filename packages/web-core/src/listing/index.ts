@@ -21,6 +21,7 @@ export {
   leadsToFile,
   leadsToFolder,
   moveCursor,
+  nameBeforeExtension,
   nameCollator,
   nameKey,
   type Row,

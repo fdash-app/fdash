@@ -1,5 +1,12 @@
 import type { FileListRow } from "@fdash-app/ui-kit";
-import { extensionOf, type FileTypeTable, nameKey, type Row, rowIcon } from "@fdash-app/web-core";
+import {
+  extensionOf,
+  type FileTypeTable,
+  nameBeforeExtension,
+  nameKey,
+  type Row,
+  rowIcon,
+} from "@fdash-app/web-core";
 import type { Formatters } from "../features/panel/format.ts";
 import { type RowTexts, rowDescription } from "./row-description.ts";
 
@@ -38,6 +45,7 @@ export function toFileListRow(
     name: row.displayName,
     secondary: row.secondary,
     ext: extensionOf(row),
+    nameBeforeExt: nameBeforeExtension(row),
     size,
     modified,
     kind: row.kind,

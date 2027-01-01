@@ -174,6 +174,12 @@ export function extensionOf(entry: Row): string {
   return dot <= 0 ? "" : entry.displayName.slice(dot + 1);
 }
 
+/** The name without its extension, shown where a column of its own shows the extension. */
+export function nameBeforeExtension(entry: Row): string {
+  const extension = extensionOf(entry);
+  return extension === "" ? entry.displayName : entry.displayName.slice(0, -extension.length - 1);
+}
+
 /** A collator for names: numeric (`file2` before `file10`), case and accents as minor differences. */
 export function nameCollator(locale: string): Intl.Collator {
   return new Intl.Collator(locale, { numeric: true, sensitivity: "variant" });

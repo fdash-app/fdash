@@ -53,7 +53,7 @@ const row: FileListRow = {
 const columnsAt = (widthInRem: number | undefined): readonly ShownColumn[] =>
   widthInRem !== undefined && widthInRem < 30 ? [] : [{ id: "size", widthInRem: 6 }];
 
-function show(drawnRow = (cell: FileListRow) => cell) {
+function show(drawnRow = (cell: FileListRow) => cell, columns = columnsAt) {
   render(
     <UiRoot input="fine" theme="light">
       <FileList
@@ -64,7 +64,7 @@ function show(drawnRow = (cell: FileListRow) => cell) {
         cursorAsked={0}
         active
         columns={{ name: "Name", ext: "Ext", size: "Size", mtime: "Modified" }}
-        columnsAt={columnsAt}
+        columnsAt={columns}
         sort={{ key: "name", dir: "asc" }}
         focusToken={0}
         onRowClick={() => undefined}
@@ -115,6 +115,21 @@ describe("the columns of a FileList", () => {
     width = 320;
     const cells = show();
     widen(0);
+    expect(cells()).toBe("a.mkv");
+  });
+});
+
+describe("the name beside the column of extensions", () => {
+  const withExt = (widthInRem: number | undefined): readonly ShownColumn[] =>
+    widthInRem !== undefined && widthInRem < 30 ? [] : [{ id: "ext", widthInRem: 4 }];
+
+  it("is the shorter one while that column is shown, and the whole one without it", () => {
+    width = 640;
+    const cells = show((cell) => ({ ...cell, nameBeforeExt: "a" }), withExt);
+    expect(cells()).toBe("amkv");
+    // The option is still named by the whole name.
+    expect(screen.getByRole("option", { name: "a.mkv" })).toBeDefined();
+    widen(320);
     expect(cells()).toBe("a.mkv");
   });
 });

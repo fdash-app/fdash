@@ -20,6 +20,7 @@ const RECORD = `(() => {
 interface Element_ {
   readonly children: ArrayLike<Element_>;
   readonly firstElementChild: Element_;
+  readonly textContent: string | null;
   readonly ownerDocument: {
     createRange(): { selectNodeContents(node: Element_): void; getBoundingClientRect(): Edges };
   };
@@ -40,6 +41,11 @@ function cellEdges(row: unknown): Edges[] {
     const box = at === 0 ? cell.firstElementChild.getBoundingClientRect() : range.getBoundingClientRect();
     return { left: box.left, right: box.right };
   });
+}
+
+/** What each cell of a row shows. */
+function cellTexts(row: unknown): string[] {
+  return Array.from((row as Element_).children, (cell) => cell.textContent ?? "");
 }
 
 /** Where a title's own text begins and ends; its sort arrow is after it, before it in a right aligned column. */
@@ -83,6 +89,12 @@ export class ListColumns {
       );
     }
     return offsets;
+  }
+
+  /** What the first cells of the row named `name` show, from the Name on. */
+  async expectCells(name: string, ...texts: string[]): Promise<void> {
+    const row = this.#panel.getByRole("option", { name, exact: true });
+    await expect.poll(async () => (await row.evaluate(cellTexts)).slice(0, texts.length)).toEqual(texts);
   }
 
   /** The name of the row is drawn whole, not cut. */

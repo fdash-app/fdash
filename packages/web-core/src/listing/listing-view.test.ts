@@ -6,12 +6,15 @@ import {
   entryRows,
   extensionOf,
   moveCursor,
+  nameBeforeExtension,
   nameCollator,
+  type Row,
   rangeNames,
   rootRows,
   rowText,
   selectionSummary,
   viewEntries,
+  withParentRow,
 } from "./listing-view.ts";
 
 const collator = nameCollator("en");
@@ -121,6 +124,39 @@ describe("roots", () => {
       ["E:", "Archive"],
     ]);
     expect(rows.map(rowText)).toEqual(["C:", "D: data", "E: Archive"]);
+  });
+});
+
+describe("the name beside a column of extensions", () => {
+  const rowOf = (name: string, overrides: Partial<EntryDto> = {}): Row => {
+    const [row] = entryRows([entry(name, overrides)]);
+    if (row === undefined) throw new Error("no row");
+    return row;
+  };
+
+  it.each([
+    ["aaa.txt", "file", "aaa", "txt"],
+    ["a.tar.gz", "file", "a.tar", "gz"],
+    [".gitignore", "file", ".gitignore", ""],
+    [".config.json", "file", ".config", "json"],
+    ["notes", "file", "notes", ""],
+    ["dot.", "file", "dot.", ""],
+    ["v1.2", "directory", "v1.2", ""],
+  ] as const)("splits %s (%s)", (name, kind, before, extension) => {
+    const row = rowOf(name, { kind });
+    expect(nameBeforeExtension(row)).toBe(before);
+    expect(extensionOf(row)).toBe(extension);
+  });
+
+  it("keeps the whole name of a link to a folder and of the parent row, not of a link to a file", () => {
+    const link = (kind: "file" | "directory"): Row => ({
+      ...rowOf("up.d", { kind: "symlink" }),
+      link: { kind, path: { rootId: "media", segments: ["x"] } },
+    });
+    expect(nameBeforeExtension(link("directory"))).toBe("up.d");
+    expect(nameBeforeExtension(link("file"))).toBe("up");
+    const [parent] = withParentRow([], { rootId: "media", segments: ["docs"] });
+    expect(parent && nameBeforeExtension(parent)).toBe("..");
   });
 });
 

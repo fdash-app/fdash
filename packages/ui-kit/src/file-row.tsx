@@ -23,6 +23,8 @@ export interface FileListRow {
   /** Describes the row, drawn after its name (`NameText`), e.g. the volume name of a drive. */
   readonly secondary?: string | undefined;
   readonly ext: string;
+  /** The name without `ext`, drawn instead of the whole one while the list shows the column of extensions. */
+  readonly nameBeforeExt?: string;
   readonly size: string;
   readonly modified: string;
   readonly kind: "root" | "parent" | "directory" | "file" | "symlink" | "other";
@@ -264,6 +266,8 @@ function DetailsContent({
   readonly columns: readonly ShownColumn[];
   readonly editor: InlineNameEditorProps | undefined;
 }) {
+  const hasExt = columns.some(({ id }) => id === "ext");
+  const name = hasExt ? (row.nameBeforeExt ?? row.name) : row.name;
   return (
     <>
       {/* The name cell does not clip, its text cuts itself: so a link's mark can reach beside its icon and an editor's
@@ -272,7 +276,7 @@ function DetailsContent({
         {/* The file type icon, as in the two-line rows, at the size of the compact rows. */}
         <RowIcon row={row} className="size-(--fd-icon-size) shrink-0" />
         {editor === undefined ? (
-          <NameText text={row.name} secondary={row.secondary} />
+          <NameText text={name} secondary={row.secondary} />
         ) : (
           <span className="pointer-events-auto visible flex min-w-0 flex-1">
             <InlineNameEditor {...editor} />
