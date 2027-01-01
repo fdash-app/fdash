@@ -69,7 +69,7 @@ export function useMenuPopup(): "menu" | "dialog" {
  * 2026-12-20). An item with `children` opens a submenu (owner decision 2026-12-21): a flyout beside
  * it on fine input, the sheet drilled into it on coarse input; the choice is made here only. The items are a `menu` with arrow-key navigation (Radix roving focus, Home and End,
  * wrapping); disabled items are skipped. Focus starts on the preferred item, else the first
- * enabled one, and returns where it was when the menu closes. The browser's own context menu never opens over it.
+ * enabled one, and returns where it was before the menu was opened when the menu closes. The browser's own context menu never opens over it.
  */
 export function Menu({
   label,
@@ -97,7 +97,7 @@ export function Menu({
         };
   if (input === "coarse" && !(popupOnTouch && anchor !== undefined)) {
     return (
-      <Sheet title={label} onClose={onClose}>
+      <Sheet title={label} onClose={onClose} holdsMenu>
         <DrillMenu label={label} items={items} onSelect={select} backLabel={backLabel} {...actions} />
       </Sheet>
     );
@@ -146,7 +146,7 @@ interface MenuDropdownProps {
 
 function MenuDropdown({ label, anchor, onClose, children }: MenuDropdownProps) {
   const container = usePortalContainer();
-  const focus = useFocusReturn();
+  const focus = useFocusReturn(false, true);
   // Kept inside the anchor's panel sideways when it fits there (`useMenuBoundary`).
   const region = useMenuBoundary(anchor, container);
   useBackEntry(onClose);

@@ -340,7 +340,8 @@ test("the settings dialog is modal: keys stay inside, Escape closes it and focus
   await app.press("Escape");
   await expect(app.settings.dialog).toHaveCount(0);
   await expect(app.left.tabs).toHaveCount(1);
-  await app.expectSettingsOpenerFocused();
+  // The menu was used with the mouse while the list had the focus, which has it again.
+  await app.left.expectFocused();
   await app.press("Alt+t");
   await expect(app.left.tabs).toHaveCount(2);
 });

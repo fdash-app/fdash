@@ -22,6 +22,12 @@ Target WCAG 2.2 AA (brief 11.10, `docs/progress/m6-accessibility.md`).
   next to the listbox (`FileRowEditor`), never inside an option.
 - **Tab strip**: the scrolling strip holds the tablist and, after it, New tab. Shift+F10 or the
   ContextMenu key opens the menu of the focused tab and of the path row (`menu-key.ts`).
+- **Menus** give the focus back to where it was before they were opened, decided once in ui-kit `Menu`
+  (`menu-return.ts`), not per menu. A press of the mouse or a finger moves the focus to what is pressed
+  before the menu opens, so "before" is read as the press starts; a menu opened by a key returns to its
+  focused opener (a tab, a button). When the earlier element was a file list, or is gone, the active
+  panel's list takes the focus (a right click on a tab also activates it), so the arrows work at once.
+  Something that took the focus by itself meanwhile (the field a chosen item opens) keeps it.
 - **Jobs panel**: `CornerPanel` marks its panel `data-key-panel` and moves focus to its
   `[data-autofocus]` row only when opened by a key, giving focus back when it closes. The jobs
   list is a roving list (`useRovingRows`); the focused row's id flows back as `focusedJobId` into

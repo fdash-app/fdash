@@ -32,6 +32,7 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - Holding Enter opens one folder or file, not one after another: press it again for the next.
 - While the list has its column of extensions, the name of a file is shown without it: `report` and `txt` instead of `report.txt` and `txt`. Where the column is gone, as in a narrow panel or on a phone, the name is whole, and renaming always has the whole name. Folders keep their whole name.
 - The mark of keyboard focus is much quieter: a thin line instead of a thick ring with a gap, the border of a text field in the accent colour, and in menus the highlighted item with a thin grey outline.
+- A menu that you close gives the keyboard back to where it was before you opened it. After a right click on a tab, or a click on the app menu, the arrow keys move in the file list again at once.
 - A click on the folder shown in the path bar, the strong one, drops the deeper folders it keeps after going up.
 - A folder opens with the cursor on `..`, so Enter goes straight back up. To act on a file, move to it or mark it: until then Copy, Move, Delete and Rename are greyed out, also on a phone.
 

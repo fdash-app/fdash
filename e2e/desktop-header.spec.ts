@@ -25,12 +25,13 @@ test("the logo opens the app menu below it, with Upload and Settings, and Settin
   await app.header.expectMenuUnderLogo();
   await app.menus.expectIcons("fdash");
   await app.header.closeMenu();
-  await app.header.expectLogoFocused();
+  // Opened with the mouse, the menu gives the keyboard back to the list, and so does what it opens.
+  await app.left.expectFocused();
   await app.openSettings();
   await expect(app.settings.dialog).toBeVisible();
   await app.press("Escape");
   await expect(app.settings.dialog).toHaveCount(0);
-  await app.expectSettingsOpenerFocused();
+  await app.left.expectFocused();
 });
 
 test("About at the end of the app menu names the author, the source code and the versions", async ({

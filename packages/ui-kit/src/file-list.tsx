@@ -20,6 +20,7 @@ import type { InlineNameEditorProps } from "./inline-name-editor.tsx";
 import { useKeyedFocus } from "./keyed-focus.ts";
 import { LINE } from "./line.ts";
 import { type ListPlaceOptions, useListPlace } from "./list-place.ts";
+import { FILE_LIST_MARK, FOCUS_HOME_MARK } from "./menu-return.ts";
 import { useRowSlots } from "./row-slots.ts";
 import { useRowWindow } from "./row-window.ts";
 import { useDensity, useInputDensity, useItemSize } from "./ui-root.tsx";
@@ -261,6 +262,7 @@ export function FileList(props: FileListProps) {
           aria-activedescendant={hasCursor ? rowId(cursorIndex) : undefined}
           tabIndex={0}
           {...keyed.props}
+          {...{ [FILE_LIST_MARK]: "", ...(props.active ? { [FOCUS_HOME_MARK]: "" } : {}) }}
           className="group/list min-h-0 touch-pan-y touch-pinch-zoom overflow-x-hidden overflow-y-auto overscroll-y-contain bg-list-bg outline-none"
           style={{ "--list-height": `${rowWindow.listHeight}px` }}
           onFocus={props.onFocus}

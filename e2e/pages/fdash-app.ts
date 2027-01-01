@@ -427,11 +427,6 @@ export class FdashApp {
       .toBe(scheme);
   }
 
-  /** Focus is back on the logo that opened the app menu (where it was before the dialog opened). */
-  async expectSettingsOpenerFocused(): Promise<void> {
-    await this.header.expectLogoFocused();
-  }
-
   /** Opens the settings from the app menu at the logo. */
   async openSettings(): Promise<void> {
     await this.header.choose("Settings");

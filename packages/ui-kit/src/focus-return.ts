@@ -1,5 +1,6 @@
 import { type FocusEvent, useEffect, useRef } from "react";
 import { startOnPrimary } from "./dialog-primary.ts";
+import { focusBeforePress, menuReturnTarget } from "./menu-return.ts";
 
 /** The return target of an overlay that closed in this task (see `useFocusReturn`). */
 let handedOver: Element | null = null;
@@ -48,8 +49,10 @@ interface AutoFocusHandlers {
  * these overlays do not have. An overlay opened from another one as it closes (a menu item that
  * opens a dialog) returns focus to where the first one would have (the menu's button). In an overlay that
  * opened `unasked` the focus starts on the overlay itself, so a key meant for something else presses nothing.
+ * An overlay that holds a menu (`isMenu`) returns the focus to where it was before the press that opened
+ * it, and to the active panel's list when that was a list or is gone (`menu-return.ts`).
  */
-export function useFocusReturn(unasked = false): AutoFocusHandlers {
+export function useFocusReturn(unasked = false, isMenu = false): AutoFocusHandlers {
   const previous = useRef<Element | null>(null);
   // An overlay that goes away hands its return target to one that opens in the same render (a
   // menu item that opens a dialog): React runs the unmount cleanups before the new overlay's
@@ -63,7 +66,8 @@ export function useFocusReturn(unasked = false): AutoFocusHandlers {
       // to, unless an overlay that just closed held it (its target is then the one to return to).
       const active = content.ownerDocument.activeElement;
       const usable = active !== null && active !== content.ownerDocument.body && active.isConnected;
-      previous.current = usable ? active : (handedOver ?? active);
+      const pressed = isMenu ? focusBeforePress() : null;
+      previous.current = pressed ?? (usable ? active : (handedOver ?? active));
       if (unasked) {
         event.preventDefault();
         content.focus();
@@ -83,7 +87,11 @@ export function useFocusReturn(unasked = false): AutoFocusHandlers {
     },
     onCloseAutoFocus: (event) => {
       event.preventDefault();
-      giveBack(previous.current, event.currentTarget);
+      const closing = event.currentTarget;
+      const document = closing instanceof Node ? closing.ownerDocument : null;
+      const target =
+        isMenu && document !== null ? menuReturnTarget(previous.current, document) : previous.current;
+      giveBack(target, closing);
     },
   };
 }

@@ -4,6 +4,7 @@ import { cn } from "./cn.ts";
 import type { Density, ItemSize } from "./density.ts";
 import { DragCursorContext, useDragCursorState } from "./drag-cursor.ts";
 import { HeldEnterContext, useHeldEnterWatch } from "./held-enter.ts";
+import { usePressOrigin } from "./menu-return.ts";
 import { usePressMarks } from "./press-marks.ts";
 import { ONLY_IN_REGION, useSelectionRegion } from "./selection-region.ts";
 
@@ -46,7 +47,7 @@ export interface UiRootProps {
  * The root of the UI: sets `data-input`, `data-density`, `data-item-size` and `data-theme`, which switch the size and
  * colour tokens of `theme.css`, and hosts the portals of overlays so they get the same tokens.
  * Keeps the browser's own context menu away where fdash's right button works (`browser-menu-guard.ts`)
- * and marks the pressed control for its press veil (`press-marks.ts`), and tells a held Enter from new presses for the dialogs (`held-enter.ts`). Keeps a selection in
+ * and marks the pressed control for its press veil (`press-marks.ts`), keeps the focus of before a press for menus (`menu-return.ts`), and tells a held Enter from new presses for the dialogs (`held-enter.ts`). Keeps a selection in
  * its region (`selection-region.ts`). While a drag shows a cursor
  * (`useDragCursor`) it holds `data-drag-cursor`, which gives the whole app that cursor, controls
  * with their own cursor and overlays included.
@@ -65,6 +66,7 @@ export function UiRoot(props: UiRootProps) {
   );
   useBrowserMenuGuard(container?.ownerDocument);
   usePressMarks(container?.ownerDocument);
+  usePressOrigin(container?.ownerDocument);
   useSelectionRegion(container);
   const isHeldEnter = useHeldEnterWatch(container?.ownerDocument);
   const dragCursor = useDragCursorState();

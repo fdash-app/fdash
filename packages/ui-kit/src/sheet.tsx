@@ -15,6 +15,8 @@ export interface SheetProps extends DialogSlots {
   readonly children: ReactNode;
   /** "alertdialog" for a question that interrupts (a conflict, a confirmation). */
   readonly role?: "dialog" | "alertdialog";
+  /** The sheet is a menu: closed, it gives the focus back as a menu does (`Menu` sets it). */
+  readonly holdsMenu?: boolean;
   readonly className?: string;
 }
 
@@ -23,9 +25,17 @@ export interface SheetProps extends DialogSlots {
  * 85 % of the screen high; only its body scrolls, the title and the `actions` stay in view. Same
  * focus and Escape behaviour as `Dialog`.
  */
-export function Sheet({ title, onClose, children, role = "dialog", className, ...slots }: SheetProps) {
+export function Sheet({
+  title,
+  onClose,
+  children,
+  role = "dialog",
+  className,
+  holdsMenu,
+  ...slots
+}: SheetProps) {
   const container = usePortalContainer();
-  const focus = useFocusReturn(slots.unasked);
+  const focus = useFocusReturn(slots.unasked, holdsMenu);
   const onKeyDown = useEnterRunsPrimary(slots.unasked);
   useBackEntry(onClose);
   return (
