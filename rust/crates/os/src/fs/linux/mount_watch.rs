@@ -90,9 +90,9 @@ mod tests {
     fn ticks_of(name: &str) -> Option<u64> {
         let tasks = std::fs::read_dir("/proc/self/task").ok()?;
         tasks.flatten().find_map(|task| {
-            let stat = std::fs::read_to_string(task.path().join("stat")).ok()?;
-            let (start, rest) = stat.rsplit_once(") ")?;
-            start.ends_with(name).then_some(())?;
+            let line = std::fs::read_to_string(task.path().join("stat")).ok()?;
+            let (head, rest) = line.rsplit_once(") ")?;
+            head.ends_with(name).then_some(())?;
             // The 14th and 15th field of the file: the time in the program and in the system.
             let mut fields = rest.split(' ').skip(11);
             let of_program: u64 = fields.next()?.parse().ok()?;
