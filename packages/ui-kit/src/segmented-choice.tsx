@@ -30,7 +30,7 @@ export function SegmentedChoice({ label, options, value, onSelect, fill = false 
       className={cn(
         "shrink-0 rounded-md border border-control-border",
         fill ? "flex w-full" : "inline-flex",
-        "divide-x divide-control-border has-focus-visible:ring-2 has-focus-visible:ring-focus-ring",
+        "divide-x divide-control-border has-focus-visible:ring-1 has-focus-visible:ring-focus-ring",
       )}
     >
       {options.map((option) => (

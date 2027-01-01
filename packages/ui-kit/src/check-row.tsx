@@ -1,6 +1,7 @@
 import { type ReactNode, useId } from "react";
 import { Button } from "./button.tsx";
 import { cn } from "./cn.ts";
+import { FOCUS_RING, FOCUS_RING_GAP } from "./focus-ring.ts";
 import { Icon } from "./icons.tsx";
 
 export interface CheckRowProps {
@@ -52,7 +53,7 @@ export function CheckRow({ label, text, checked, onCheckedChange, disabled, ...r
             checked={checked}
             disabled={disabled}
             onChange={(event) => onCheckedChange(event.target.checked)}
-            className="size-4 shrink-0 accent-accent coarse:size-5"
+            className={cn("size-4 shrink-0 accent-accent coarse:size-5", FOCUS_RING, FOCUS_RING_GAP)}
           />
           <span className="flex min-w-0 flex-1 gap-x-3 coarse:flex-col fine:items-baseline">
             <span className={cn("fine:w-2/5 fine:shrink-0", details.open ? "wrap-anywhere" : "truncate")}>

@@ -8,7 +8,7 @@ import {
 } from "react";
 import { ariaKeys } from "./aria-keys.ts";
 import { cn } from "./cn.ts";
-import { FOCUS_RING } from "./focus-ring.ts";
+import { FOCUS_BORDER, FOCUS_RING, FOCUS_RING_GAP } from "./focus-ring.ts";
 
 /**
  * Form controls of dialogs and settings. Native elements keep their roles (`textbox`, `combobox`,
@@ -19,7 +19,7 @@ import { FOCUS_RING } from "./focus-ring.ts";
 const FIELD_CONTROL = cn(
   "min-h-control w-full min-w-0 max-w-full rounded-sm border border-control-border bg-surface px-2 text-fg",
   "font-[inherit] text-field",
-  FOCUS_RING,
+  FOCUS_BORDER,
   "disabled:opacity-50 read-only:opacity-80 aria-invalid:border-danger coarse:min-h-hit",
 );
 
@@ -103,7 +103,7 @@ export function Checkbox(props: CheckboxProps) {
         disabled={disabled}
         aria-describedby={description === undefined ? undefined : descriptionId}
         onChange={(event) => onCheckedChange(event.target.checked)}
-        className="size-4 shrink-0 accent-accent coarse:size-5"
+        className={cn("size-4 shrink-0 accent-accent coarse:size-5", FOCUS_RING, FOCUS_RING_GAP)}
       />
       {label}
     </label>

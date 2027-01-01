@@ -177,6 +177,8 @@ const PAIRS: ReadonlyArray<readonly [string, readonly string[], number]> = [
     ],
     3,
   ],
+  // The outline of a menu item under the keyboard, on the menu's surface.
+  ["--fd-menu-focus", ["--fd-surface"], 3],
   // The keyboard focus ring (m6-accessibility item 2): 3:1 on every area a focusable control sits on.
   [
     "--fd-focus-ring",

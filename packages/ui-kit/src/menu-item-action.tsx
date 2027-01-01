@@ -1,6 +1,6 @@
 import * as RovingFocus from "@radix-ui/react-roving-focus";
 import { cn } from "./cn.ts";
-import { FOCUS_RING } from "./focus-ring.ts";
+import { FOCUS_MENU_ITEM } from "./focus-ring.ts";
 import { Glyph } from "./glyph.tsx";
 import { HIT_AREA } from "./hit-area.ts";
 import type { MenuItemAction } from "./menu-item.ts";
@@ -30,7 +30,7 @@ export function MenuItemActionButton({ action, onClick }: MenuItemActionButtonPr
           "flex size-control shrink-0 cursor-default items-center justify-center rounded-sm border-0",
           "bg-transparent p-0 text-muted-fg hover:bg-hover-bg hover:text-fg",
           "focus-visible:bg-hover-bg disabled:opacity-50",
-          FOCUS_RING,
+          FOCUS_MENU_ITEM,
           HIT_AREA,
           PRESS_FEEDBACK,
         )}

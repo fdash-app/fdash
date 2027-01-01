@@ -34,6 +34,7 @@
   --color-accent-fg: var(--fd-accent-fg);
   --color-link-fg: var(--fd-link-fg);
   --color-focus-ring: var(--fd-focus-ring);
+  --color-menu-focus: var(--fd-menu-focus);
   --color-danger: var(--fd-danger);
   --color-danger-fg: var(--fd-danger-fg);
   --color-backdrop: var(--fd-backdrop);
@@ -180,10 +181,12 @@
     /* A link to a page outside fdash (ui-kit `ExternalLink`). */
     --fd-link-fg: var(--fd-accent);
     /*
-     * The keyboard focus ring of every control (ui-kit `FOCUS_RING`): 3:1 on every area a control
-     * sits on (`theme-tokens.test.ts`), set off the control by a gap in the surface colour.
+     * The keyboard focus mark of every control (ui-kit `FOCUS_RING`): 3:1 on every area a control
+     * sits on (`theme-tokens.test.ts`).
      */
     --fd-focus-ring: var(--fd-accent);
+    /* The outline of the menu item under the keyboard, beside its background (`FOCUS_MENU_ITEM`): quiet. */
+    --fd-menu-focus: var(--fd-muted-fg);
     --fd-accent-fg: light-dark(var(--fd-palette-white), var(--fd-palette-gray-950));
     /* Text the user marked (UiRoot): one pair of colours, whatever colours the text and what is behind it have. */
     --fd-text-selection-bg: var(--fd-palette-blue-700);

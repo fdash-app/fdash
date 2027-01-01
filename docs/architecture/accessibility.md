@@ -4,10 +4,15 @@ Part of the [architecture overview](../architecture.md).
 
 Target WCAG 2.2 AA (brief 11.10, `docs/progress/m6-accessibility.md`).
 
-- **Focus indicator**: one ui-kit constant, `FOCUS_RING` (`focus-ring.ts`), with an inset form for
-  controls inside a tight row and an outlined form for list rows: a ring in `--fd-focus-ring`
-  (3:1 on every surface) plus a transparent outline that forced colours paint. `styling.test.ts`
-  refuses `outline-none` elsewhere except in listed containers that draw their own focus.
+- **Focus indicator**: the ui-kit constants of `focus-ring.ts`, quiet, one pixel (owner decision 2027-01-01), shown only
+  under `:focus-visible`. A control has `FOCUS_RING` (a ring in `--fd-focus-ring`, 3:1 on every surface, with a gap,
+  `FOCUS_RING_GAP`, only on a control filled with the accent or danger colour), with an inset form for controls inside a
+  tight row and an outlined form for list rows. A text field or list of choices turns its own border to that colour
+  (`FOCUS_BORDER`; an invalid one doubles its danger edge). A menu item has its highlighted background and a thin inset
+  outline in the calm `--fd-menu-focus` (`FOCUS_MENU_ITEM`). All keep a transparent or system outline in forced colours.
+  `styling.test.ts` refuses `outline-none` elsewhere except in listed containers that draw their own focus.
+  The browser also shows `:focus-visible` for a text field focused by a click, and for focus that a script moves after
+  the last input was a key (Escape closing a submenu).
 - **A text that fills its tab** has no ring, read or edited: the blinking cursor shows the focus in an edited one, and the
   active tab shows which side is active. The fields beside it keep theirs.
 - **File list**: the cursor row is the list's focus indicator; drawn on fine input and, on any

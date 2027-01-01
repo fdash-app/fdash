@@ -6,6 +6,16 @@ import { ScreenHeader } from "./screen-header.ts";
 const CONTROL = 36;
 const HIT = 44;
 
+/** Run in the page: the colour of the element's upper border. */
+function borderColor(element: unknown): string {
+  const view = (element as { readonly ownerDocument: Styled }).ownerDocument.defaultView;
+  return view?.getComputedStyle(element).borderTopColor ?? "";
+}
+
+interface Styled {
+  readonly defaultView: { getComputedStyle(element: unknown): { readonly borderTopColor: string } } | null;
+}
+
 /** A text file in the built-in editor, as the user edits it (ADR-0061). */
 export class TextEditorPage extends EditedText {
   readonly #page: Page;
@@ -88,9 +98,13 @@ export class TextEditorPage extends EditedText {
     await expect(this.#find).toBeFocused();
   }
 
+  /** The field is marked by the colour of its own border, which it loses with the focus. */
   async expectFindFramed(): Promise<void> {
     await expect(this.#find).toBeFocused();
-    await expect(this.#find).not.toHaveCSS("box-shadow", "none");
+    const framed = await this.#find.evaluate(borderColor);
+    await this.#find.blur();
+    await expect(this.#find).not.toHaveCSS("border-top-color", framed);
+    await this.#find.focus();
   }
 
   async closeFind(): Promise<void> {

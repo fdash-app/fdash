@@ -56,6 +56,11 @@ export class CommandMenus {
       .toEqual([...items]);
   }
 
+  /** The keyboard is on the command `item`. */
+  async expectItemFocused(title: string, item: string): Promise<void> {
+    await expect(this.named(title).getByRole("menuitem", { name: item, exact: true })).toBeFocused();
+  }
+
   /** A command the menu lists but that cannot run now. */
   async expectDisabled(title: string, item: string): Promise<void> {
     await expect(this.named(title).getByRole("menuitem", { name: item, exact: true })).toBeDisabled();

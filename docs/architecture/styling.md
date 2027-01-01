@@ -65,6 +65,8 @@ shadcn/ui style, all in `ui-kit`.
   the list's focus, and is drawn with a fine pointer only. Lists draw no frame: the active panel
   shows in its cursor and its accent-tinted path row. Moving the cursor never changes the
   selection; it is cleared when the tab leaves the folder.
+- **Focus marks** are the constants of `focus-ring.ts`, one pixel ([Accessibility](accessibility.md)): `--fd-focus-ring` for
+  rings and field borders, the calm `--fd-menu-focus` for the outline of a menu item.
 - **Themes**: semantic colours are `light-dark()` pairs of palette entries, so `color-scheme`
   switches them. `data-theme="light"|"dark"` overrides; without it the OS preference
   (`prefers-color-scheme`) applies. Text tokens meet WCAG AA (4.5:1) on every surface they are

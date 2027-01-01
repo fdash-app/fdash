@@ -26,6 +26,10 @@ A plugin built with an earlier SDK 0.7 runs on without a change. With this one s
 - **Editors:** a manifest can name `contributes.editors`, each with a `screen`, found and chosen as viewers are. The user opens one with "Edit" (F4) or "Open with"; it takes a viewer's place in the same tab, at the same place in a text.
 - **`ui.textEdit`, a text to edit:** `const edit = textEdit(openText(file))` and `ui.textEdit(edit, { label })`. fdash keeps what is typed over a crash and a restart, undoes it, saves the file, marks the tab, asks before it closes and never writes over somebody else's change. The plugin gives `edit.save`, `edit.undo` and the like to its buttons and hears facts such as `edit.isChanged`, never the text. With `search.replacement`, `edit.replace` and `edit.replaceAll` replace what is searched, and `edit.replaced` says how many. In a test: `seeEdit`. See "Texts to edit" in the [guide](https://github.com/fdash-app/fdash/blob/main/docs/plugins.md).
 
+### Changed
+
+- The stylesheet of pages (`page/fdash-page.css`) marks a focused button with a 1 px outline instead of 2 px, as fdash does now.
+
 ## 0.7.1 - 2026-12-29
 
 Made for plugin API 0.7.1.

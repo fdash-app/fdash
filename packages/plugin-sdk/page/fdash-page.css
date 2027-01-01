@@ -67,8 +67,8 @@ button:disabled {
   cursor: default;
 }
 button:focus-visible {
-  outline: 2px solid var(--fd-accent, Highlight);
-  outline-offset: -2px;
+  outline: 1px solid var(--fd-accent, Highlight);
+  outline-offset: -1px;
 }
 button:hover:not(:disabled) {
   background: var(--fd-hover-bg, Canvas);

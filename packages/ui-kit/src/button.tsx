@@ -2,7 +2,7 @@ import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import type { ButtonHTMLAttributes, Ref } from "react";
 import { cn } from "./cn.ts";
-import { FOCUS_RING } from "./focus-ring.ts";
+import { FOCUS_RING, FOCUS_RING_GAP } from "./focus-ring.ts";
 import { HIT_AREA } from "./hit-area.ts";
 import { PRESS_FEEDBACK } from "./press-feedback.ts";
 import { NO_DRAG_REGION } from "./window-region.ts";
@@ -27,8 +27,8 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default: "border-border bg-surface text-fg hover:bg-hover-bg",
-        primary: `border-accent bg-accent text-accent-fg hover:bg-accent/90 ${OFF}`,
-        danger: `border-danger bg-danger text-danger-fg hover:bg-danger/90 ${OFF}`,
+        primary: `border-accent bg-accent text-accent-fg hover:bg-accent/90 ${FOCUS_RING_GAP} ${OFF}`,
+        danger: `border-danger bg-danger text-danger-fg hover:bg-danger/90 ${FOCUS_RING_GAP} ${OFF}`,
         ghost: "border-transparent bg-transparent text-fg hover:bg-hover-bg",
       },
       size: {

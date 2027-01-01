@@ -3,7 +3,7 @@ import type { KeyboardEvent, MouseEvent, PointerEvent, Ref } from "react";
 import { ariaKeys } from "./aria-keys.ts";
 import { AttentionDot } from "./attention-dot.tsx";
 import { cn } from "./cn.ts";
-import { FOCUS_RING } from "./focus-ring.ts";
+import { FOCUS_MENU_ITEM, FOCUS_MENU_ITEM_ON_FILL } from "./focus-ring.ts";
 import { Glyph } from "./glyph.tsx";
 import { HIT_AREA } from "./hit-area.ts";
 import { Icon } from "./icons.tsx";
@@ -66,9 +66,10 @@ export function MenuItemButton({
           "flex min-h-control w-full cursor-default items-center rounded-sm border-0 bg-transparent px-2",
           "text-left font-[inherit] text-[length:inherit] text-fg wrap-anywhere",
           "hover:bg-hover-bg focus-visible:bg-hover-bg",
-          FOCUS_RING,
+          FOCUS_MENU_ITEM,
           "disabled:opacity-50 aria-expanded:bg-hover-bg",
           item.preferred === true && "bg-accent text-accent-fg hover:bg-accent focus-visible:bg-accent",
+          item.preferred === true && FOCUS_MENU_ITEM_ON_FILL,
           HIT_AREA,
           PRESS_FEEDBACK,
         )}

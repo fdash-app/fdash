@@ -1,5 +1,5 @@
 import { cn } from "./cn.ts";
-import { FOCUS_RING } from "./focus-ring.ts";
+import { FOCUS_RING, FOCUS_RING_GAP } from "./focus-ring.ts";
 import { HIT_AREA } from "./hit-area.ts";
 
 export interface SwitchProps {
@@ -29,6 +29,7 @@ export function Switch({ label, checked, onCheckedChange, ...props }: SwitchProp
         "transition-colors motion-reduce:transition-none disabled:opacity-50",
         checked ? "justify-end border-accent bg-accent" : "justify-start border-control-border bg-list-bg",
         FOCUS_RING,
+        checked && FOCUS_RING_GAP,
         HIT_AREA,
       )}
       {...props}
