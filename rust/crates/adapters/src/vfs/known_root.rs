@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use fdash_application::ports::{Drive, DrivePlace};
 use fdash_domain::{DomainError, NameCharset, Root, RootCapabilities, RootId, RootKind, VfsPath};
 
+use super::drive_paths::{is_same_place, not_connected};
 use super::probes::{default_capabilities, probe_capabilities};
-use super::system_drives::{is_same_place, not_connected};
 use crate::storage_folder::StorageFolder;
 
 /// A root and where it is.

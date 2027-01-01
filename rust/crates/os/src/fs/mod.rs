@@ -20,12 +20,12 @@ pub use file_time::FileTime;
 pub use item_looks::ItemLooks;
 pub use link::{LinkAhead, StoredLink};
 #[cfg(target_os = "linux")]
-pub use linux::{Folder, HeldFile, NewVersion, Root, real_path_of};
+pub use linux::{Folder, HeldFile, MountWatch, NewVersion, Root, real_path_of, watch_mounts};
 pub use not_carried::NotCarried;
 pub use replace_error::ReplaceError;
 pub use stats::{ItemKind, ItemLook, Stats};
 #[cfg(windows)]
 pub use windows::{
-    DriveType, Folder, HeldFile, NewVersion, Root, Volume, drive_letters, drive_type,
-    is_external_bus, media_state, real_path_of, volume_at, volume_id,
+    DriveType, Folder, HeldFile, NewVersion, Root, Volume, VolumeWatch, drive_letters, drive_type,
+    is_external_bus, real_path_of, volume_at, volume_id, watch_volumes,
 };

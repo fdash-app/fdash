@@ -32,11 +32,6 @@ impl InProcessEventBus {
         }
     }
 
-    /// Whether anybody listens now.
-    pub fn has_subscribers(&self) -> bool {
-        !lock(&self.listeners).active.is_empty()
-    }
-
     /// Calls `listener` with every event until the subscription is dropped. It runs in the
     /// publisher's thread and must not wait.
     pub fn subscribe(&self, listener: impl Fn(&CoreEvent) + Send + Sync + 'static) -> Subscription {

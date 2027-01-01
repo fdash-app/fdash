@@ -54,14 +54,14 @@ On Linux a disk that is mounted gets an entry of its own beside `/`, as a drive 
 
 ## Parts 4 and 5 ([ADR-0066](../adr/0066-disks-that-come-and-go.md))
 
-No device messages: fdash looks every 2 seconds at what the system knows. Nothing was tried with a real stick or on a
+The system tells fdash that a disk came or went (`CM_Register_Notification`, `/proc/self/mountinfo`). Nothing was tried with a real stick or on a
 Linux machine.
 
 ## To try before part 6
 
 - What a listing, an open viewer and a running job do when a real stick is pulled out, on both systems.
 - Which handles keep Windows from ejecting: by the code, a file that is being read (a viewer, a paused video, a
-  download) and a running job do; the look for changes keeps none.
+  download) and a running job do; the watch holds none.
 - Mounts that appear in a container later (propagation).
 
 Trials use virtual disks made for them or a stick the owner lends, never the owner's disks. Nothing is written to a disk to find out what it can do.

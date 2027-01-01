@@ -13,11 +13,11 @@ use fdash_core_api::wire::capabilities_to_dto;
 use fdash_domain::{DomainError, DomainErrorCode, DriveRoot, Root, RootId, VfsPath};
 
 use super::FileCallWatch;
+use super::drive_paths::drive_letter;
 use super::file_threads::FileThreads;
 use super::known_root::{Known, empty_place, folder_root, roots_after};
 use super::local_roots::{LocalRoot, LocalRoots};
 use super::pooled_vfs::PooledVfs;
-use super::system_drives::drive_letter;
 use crate::storage_folder::StorageFolder;
 
 /// The roots on the local filesystem: folders of the storage, or the disks of the machine (ADR-0044,

@@ -54,7 +54,7 @@ pub use changed_file_store::{
 };
 pub use clock::Clock;
 pub use download_scheduler::{DownloadFile, DownloadScheduler};
-pub use drives::{Drive, DrivePlace, Drives, Volume};
+pub use drives::{Changed, Drive, DrivePlace, Drives, Volume, Watching};
 pub use event_publisher::EventPublisher;
 pub use file_replacement::{FileReplacement, NewTime, NotCarried, OriginalFile};
 pub use http_client::{HttpClient, HttpRequest, HttpResponse};

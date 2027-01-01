@@ -16,8 +16,8 @@ use windows_sys::Win32::Storage::FileSystem::{
 };
 use windows_sys::Win32::System::IO::DeviceIoControl;
 use windows_sys::Win32::System::Ioctl::{
-    IOCTL_STORAGE_CHECK_VERIFY2, IOCTL_STORAGE_QUERY_PROPERTY, PropertyStandardQuery,
-    STORAGE_DEVICE_DESCRIPTOR, STORAGE_PROPERTY_QUERY, StorageDeviceProperty,
+    IOCTL_STORAGE_QUERY_PROPERTY, PropertyStandardQuery, STORAGE_DEVICE_DESCRIPTOR,
+    STORAGE_PROPERTY_QUERY, StorageDeviceProperty,
 };
 use windows_sys::Win32::System::WindowsProgramming::{DRIVE_FIXED, DRIVE_REMOVABLE};
 
@@ -88,34 +88,6 @@ pub fn is_external_bus(letter: char) -> bool {
         )
     });
     asked.is_ok() && [BusTypeUsb, BusTypeSd, BusTypeMmc].contains(&found.BusType)
-}
-
-/// A number that changes when another medium is in the drive, or none any more: the count of changes, or the error
-/// that says there is no medium. It asks the driver, which does not spin a disk up for it.
-pub fn media_state(letter: char) -> u64 {
-    let Some(device) = open_device(letter) else {
-        return u64::MAX;
-    };
-    let mut changes = 0_u32;
-    let mut written = 0;
-    // SAFETY: the handle is open; the output is a number that lives until the call returns, with its size.
-    let asked = succeeded(unsafe {
-        DeviceIoControl(
-            device.as_raw_handle(),
-            IOCTL_STORAGE_CHECK_VERIFY2,
-            ptr::null(),
-            0,
-            (&raw mut changes).cast(),
-            size_of::<u32>().try_into().unwrap_or(0),
-            &raw mut written,
-            ptr::null_mut(),
-        )
-    });
-    match asked {
-        Ok(()) => u64::from(changes),
-        // Above every count.
-        Err(error) => 1 << 32 | u64::from(error.raw_os_error().unwrap_or(0).cast_unsigned()),
-    }
 }
 
 /// The volume behind a letter, opened for nothing.

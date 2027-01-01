@@ -20,7 +20,7 @@ fdash-encodings.workspace = true
 fdash-file-changes.workspace = true
 fdash-json.workspace = true
 futures-util.workspace = true
-tokio = { workspace = true, features = ["sync"] }
+tokio = { workspace = true, features = ["sync", "time"] }
 
 [[test]]
 name = "fakes"
@@ -41,6 +41,7 @@ required-features = ["testing"]
 [dev-dependencies]
 fdash-application = { workspace = true, features = ["testing"] }
 proptest.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "test-util"] }
 
 [lints]
 workspace = true

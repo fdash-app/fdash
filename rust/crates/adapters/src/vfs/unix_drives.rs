@@ -3,7 +3,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use fdash_application::ports::{DrivePlace, Volume};
+use fdash_application::ports::{Changed, DrivePlace, Volume, Watching};
 use fdash_domain::{DomainError, RootId};
 use fdash_os::fs::Root;
 
@@ -72,6 +72,11 @@ pub(super) fn mounted() -> Result<Mounted, DomainError> {
         }))
     };
     Ok((places, Box::new(connected), Box::new(state), Box::new(ask)))
+}
+
+/// Tells `changed` of everything that is mounted or unmounted.
+pub(super) fn watch(changed: Changed) -> io::Result<Watching> {
+    Ok(Box::new(fdash_os::fs::watch_mounts(move || changed())?))
 }
 
 fn read_disks() -> Vec<LinuxDisk> {

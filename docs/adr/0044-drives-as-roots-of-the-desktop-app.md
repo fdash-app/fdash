@@ -91,7 +91,8 @@ longer holds.
 Owner decision, [ADR-0066](0066-disks-that-come-and-go.md). What it says takes the place of this above:
 
 - A removable disk has the id of its file system, not its letter. The letter stays its label and the way its paths are written.
-- fdash looks for changes while a client listens and says `roots.changed`; nothing waits for the window's focus.
+- The system tells fdash of a volume that came or went, and fdash says `roots.changed`. What it does not tell still shows
+  when the window gets the focus.
 - The start asks the removable disks, whose ids only they can tell, and no other drive.
 - On Linux each mounted disk is a root beside `/`.
 - On Linux a job keeps the number of a mounted disk that has no identity.

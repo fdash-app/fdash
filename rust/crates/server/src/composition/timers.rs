@@ -24,9 +24,6 @@ const SCREEN_SWEEP: Duration = Duration::from_secs(5);
 /// folder does not stay large.
 const MEMORY_RETURN: Duration = Duration::from_secs(10);
 
-/// How often it is looked whether a disk came or went (ADR-0066).
-const ROOTS_LOOK: Duration = Duration::from_secs(2);
-
 /// Enabled WebAssembly plugins are compiled this long after the start, when the first requests are answered
 /// (ADR-0042).
 const PLUGIN_PREPARATION: Duration = Duration::from_secs(2);
@@ -39,23 +36,17 @@ pub(super) async fn start_timers(
     logger: &Arc<dyn Logger>,
 ) -> JoinSet<()> {
     let mut timers = JoinSet::new();
-    // None where the storage is no disks.
+    // None where the storage is no disks. The system tells of them, so this is no timer.
     if let Some(drives) = drives {
-        let watch = RootsWatch::new(drives, events.clone());
-        let events = Arc::clone(events);
-        // What is there at the start is nothing new.
-        watch.look().await;
-        let watch = Arc::new(watch);
-        let first = Instant::now() + ROOTS_LOOK;
-        timers.spawn(every(ROOTS_LOOK, first, Arc::clone(logger), move || {
-            let (watch, events) = (Arc::clone(&watch), Arc::clone(&events));
-            async move {
-                // Only while somebody listens.
-                if events.has_subscribers() {
-                    watch.look().await;
-                }
+        match RootsWatch::start(drives, events.clone()).await {
+            Ok(watch) => {
+                timers.spawn(watch.run());
             }
-        }));
+            Err(error) => logger.warn(
+                "Disks that come and go are not noticed by themselves",
+                [("error", error.message.as_str().into())],
+            ),
+        }
     }
     let maintenance = maintenance.unwrap_or(MAINTENANCE_INTERVAL);
     let maintained = Arc::clone(core);

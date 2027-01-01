@@ -6,6 +6,8 @@ mod call_stop;
 #[cfg(feature = "disk-faults")]
 mod disk_faults;
 mod disk_identity;
+mod drive_paths;
+mod drive_watch;
 mod file_call_watch;
 mod file_threads;
 mod fs_error;

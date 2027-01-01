@@ -142,6 +142,9 @@ ADR-0066. A removable disk (bus or type, `drive_kind.rs` of `fdash-os`, `/sys` o
   answered. `windows_drives.rs` and `unix_drives.rs` say which places are connected.
 - `LocalRootRegistry` (`known_root.rs`) remembers every root it saw. A stored path of an absent disk resolves and fails
   with `rootMissing`; a removable disk is compared by its number on every call, also in the worker.
-- `RootsWatch` (application) looks at `state` every 2 s while the event bus has a subscriber and publishes
-  `roots.changed`. The web then reads `GET /roots` again and reloads the listings of roots that came or went
-  (`use-jobs.ts`).
+- `Drives.watch` passes on what the system tells: `CM_Register_Notification` for volumes on Windows
+  (`volume_watch.rs`), `poll` on `/proc/self/mountinfo` on Linux (`mount_watch.rs`), and a late answer of a disk.
+- `RootsWatch` (application) waits for such a word, then looks at `state` at a few growing waits and publishes
+  `roots.changed` at each difference; nothing runs on a schedule. The web then reads `GET /roots` again and reloads the
+  listings of roots that came or went (`use-jobs.ts`). A changed card and a new network drive are not told; they
+  show when the window gets the focus.

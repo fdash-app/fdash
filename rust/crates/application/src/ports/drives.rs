@@ -2,9 +2,10 @@
 
 use std::fmt;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use async_trait::async_trait;
-use fdash_domain::RootId;
+use fdash_domain::{DomainError, RootId};
 
 /// Where the machine may have a disk, whether or not one is there now. The id never changes, because it
 /// is part of stored paths.
@@ -54,6 +55,12 @@ impl Default for Volume {
     }
 }
 
+/// Called when the disks may have changed. It is called from any thread and returns at once.
+pub type Changed = Arc<dyn Fn() + Send + Sync>;
+
+/// A watch of the disks; it ends when dropped.
+pub type Watching = Box<dyn fmt::Debug + Send + Sync>;
+
 /// The disks of the machine.
 #[async_trait]
 pub trait Drives: fmt::Debug + Send + Sync {
@@ -72,6 +79,10 @@ pub trait Drives: fmt::Debug + Send + Sync {
     /// Of [`Drives::present`] those that the places do not tell of: a disk whose id comes from the disk, and one
     /// that has no place. Only they are asked, so the start, which needs them, waits for no other drive.
     async fn beyond_places(&self) -> Vec<Drive>;
+
+    /// Calls `changed` whenever the system tells that a disk came or went, and when a disk that was late has
+    /// answered. Nothing is looked at on a schedule, and not everything is told: see ADR-0066.
+    fn watch(&self, changed: Changed) -> Result<Watching, DomainError>;
 
     /// A number that changes when the disks may have changed. It is answered from what the system knows
     /// already: no disk is woken, waited for or opened.

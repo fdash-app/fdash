@@ -1,7 +1,9 @@
 //! Disks that come and go (ADR-0066). The disks of these tests are folders; which are there is said by the test.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use async_trait::async_trait;
 use fdash_adapters::system::SystemClock;
@@ -10,8 +12,8 @@ use fdash_adapters::vfs::{
     SystemDrives,
 };
 use fdash_application::ports::{
-    BlockingRoots as _, Clock, Drive, DrivePlace, Drives, ItemLocator as _, ListOptions,
-    RootRegistry, Volume,
+    BlockingRoots as _, Changed, Clock, Drive, DrivePlace, Drives, ItemLocator as _, ListOptions,
+    RootRegistry, Volume, Watching,
 };
 use fdash_application::testing::test_path;
 use fdash_contracts::WorkerRootProvider;
@@ -64,6 +66,10 @@ impl Drives for Fake {
         let there = self.0.there.lock().unwrap().clone();
         let is_place = |drive: &Drive| self.0.places.iter().any(|place| place.id == drive.id);
         there.into_iter().filter(|drive| !is_place(drive)).collect()
+    }
+
+    fn watch(&self, _: Changed) -> Result<Watching, DomainError> {
+        Ok(Box::new(()))
     }
 
     async fn state(&self) -> u64 {
@@ -327,13 +333,22 @@ async fn shows_no_removable_disk_before_it_said_which_it_is() {
         }))
     };
     let drives = SystemDrives::with_disks(places, connected, || 5, ask);
+    let told = Arc::new(AtomicUsize::new(0));
+    let tell = Arc::clone(&told);
+    let watching = drives
+        .watch(Arc::new(move || {
+            tell.fetch_add(1, Ordering::SeqCst);
+        }))
+        .unwrap();
     let before = drives.state().await;
     assert_eq!(drives.present().await, []);
     answer.send(7).unwrap();
-    // The answer that came late is news.
-    while drives.state().await == before {
+    // The answer that came late is news, and is told: nobody looks.
+    while told.load(Ordering::SeqCst) == 0 {
         tokio::task::yield_now().await;
     }
+    assert_ne!(drives.state().await, before);
+    drop(watching);
     answer.send(7).unwrap();
     assert_eq!(drives.present().await[0].id, id("usb-00000007"));
 }
@@ -447,6 +462,52 @@ async fn a_job_knows_which_disk_is_mounted_where_there_is_no_place() {
         .list(&test_path("/data"), &ListOptions::default())
         .unwrap_err();
     assert_eq!(reason(&error), "otherDisk");
+}
+
+/// A network drive whose server is off answers after the limit each time. Telling of it each time would have the
+/// roots read, and it asked, for ever.
+#[tokio::test]
+#[expect(clippy::disallowed_methods, reason = "the drive of the test is slow")]
+async fn a_drive_that_is_always_slow_tells_only_of_an_answer_that_differs() {
+    let folder = TestFolder::new();
+    let places = vec![place("e", folder.path("e"))];
+    let there = places[0].clone();
+    let connected = move || {
+        vec![Connected {
+            place: there.clone(),
+            removable: false,
+            identity: Identity::None,
+        }]
+    };
+    let name = Arc::new(Mutex::new("one"));
+    let answers = Arc::clone(&name);
+    let ask = move |_: &Path| {
+        std::thread::sleep(Duration::from_millis(1100));
+        Ok(Some(Volume {
+            name: Some((*answers.lock().unwrap()).to_owned()),
+            ..Volume::default()
+        }))
+    };
+    let drives = SystemDrives::with_disks(places, connected, || 0, ask);
+    let told = Arc::new(AtomicUsize::new(0));
+    let tell = Arc::clone(&told);
+    let _watching = drives
+        .watch(Arc::new(move || {
+            tell.fetch_add(1, Ordering::SeqCst);
+        }))
+        .unwrap();
+    // A listing, and the time until its answer is surely there.
+    let listed = async || {
+        let shown = drives.present().await[0].volume.name.clone();
+        tokio::time::sleep(Duration::from_millis(1300)).await;
+        (shown, told.load(Ordering::SeqCst))
+    };
+
+    assert_eq!(listed().await, (None, 1));
+    assert_eq!(listed().await, (Some("one".into()), 1));
+    *name.lock().unwrap() = "two";
+    assert_eq!(listed().await, (Some("one".into()), 2));
+    assert_eq!(listed().await, (Some("two".into()), 2));
 }
 
 /// Only the text of the paths is read: no disk of this machine is asked anything.

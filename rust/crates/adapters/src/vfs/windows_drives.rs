@@ -2,10 +2,11 @@
 //! looking at a disk (ADR-0066).
 
 use std::collections::HashMap;
+use std::io;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use fdash_application::ports::DrivePlace;
+use fdash_application::ports::{Changed, DrivePlace, Watching};
 use fdash_domain::{DomainError, RootId};
 use fdash_os::fs::DriveType;
 
@@ -52,7 +53,7 @@ pub(super) fn letters() -> Result<Letters, DomainError> {
         });
         there.collect()
     };
-    let state = move || {
+    let state = || {
         let there = fdash_os::fs::drive_letters().into_iter();
         let seen: Vec<_> = there
             .map(|letter| {
@@ -60,12 +61,7 @@ pub(super) fn letters() -> Result<Letters, DomainError> {
                 // A network or optical drive is not asked anything.
                 let is_local = kind != DriveType::Other;
                 let volume = is_local.then(|| fdash_os::fs::volume_id(letter)).flatten();
-                // Only where a medium can change under the letter (card readers, sticks). The question goes to
-                // the driver, which may pass it on: a fixed disk on USB is not to be kept awake by it, and its
-                // volume name tells enough.
-                let medium =
-                    (kind == DriveType::Removable).then(|| fdash_os::fs::media_state(letter));
-                (letter, is_local, volume, medium)
+                (letter, is_local, volume)
             })
             .collect();
         hash_of(&seen)
@@ -87,4 +83,10 @@ fn is_removable(buses: &Buses, letter: char, kind: DriveType) -> bool {
             *asked.or_insert_with(|| fdash_os::fs::is_external_bus(letter))
         }
     }
+}
+
+/// Tells `changed` of every volume that came or went. A card that is changed in its reader and a letter of a
+/// network drive are no volumes that come: those show at the next listing of the roots.
+pub(super) fn watch(changed: Changed) -> io::Result<Watching> {
+    Ok(Box::new(fdash_os::fs::watch_volumes(move || changed())?))
 }
