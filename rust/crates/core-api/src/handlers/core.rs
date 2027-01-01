@@ -40,7 +40,7 @@ fn caller(api: &Context, input: &Input) -> Handled {
 pub(super) async fn list_roots(api: &Context, input: Input) -> Handled {
     let roots = api.use_cases.list_roots.execute(input.caller()?).await;
     let roots = roots.iter().map(to_root_dto).collect();
-    let windows_paths = api.path_style.drives().map(windows_paths_dto);
+    let windows_paths = api.path_styles.now().drives().map(windows_paths_dto);
     let home = api.home.as_ref().map(to_path_dto);
     Ok(Reply::new(ListRootsResponse {
         roots,

@@ -29,15 +29,15 @@ instance); that code is on the branch `backup/locations-in-core` and does not co
 
 ## State
 
-| Part | What                                                                                  | State                                 | Commit |
-| ---- | ------------------------------------------------------------------------------------- | ------------------------------------- | ------ |
-| 1    | The page, hiding and names                                                            | done                                  |        |
-| 2    | Storage is found: mounts in Docker, drives elsewhere; no setting                      | done                                  |        |
-| 3    | Locations of the user: folders of one's own                                           | done                                  |        |
-| 4    | Disks that come and go by themselves; USB disks have their own icon                   | not begun, **needs the owner's word** |        |
-| 5    | A bookmark or location belongs to the particular stick, not the letter (decided: yes) | not begun, needs the owner's word     |        |
-| 6    | Eject                                                                                 | not begun, needs the owner's word     |        |
-| 7    | Network shares as storage, without stored passwords (decided: later)                  | not begun, needs the owner's word     |        |
+| Part | What                                                                                  | State                             | Commit |
+| ---- | ------------------------------------------------------------------------------------- | --------------------------------- | ------ |
+| 1    | The page, hiding and names                                                            | done                              |        |
+| 2    | Storage is found: mounts in Docker, drives elsewhere; no setting                      | done                              |        |
+| 3    | Locations of the user: folders of one's own                                           | done                              |        |
+| 4    | Disks that come and go by themselves; USB disks have their own icon                   | done                              |        |
+| 5    | A bookmark or location belongs to the particular stick, not the letter (decided: yes) | done                              |        |
+| 6    | Eject                                                                                 | not begun, needs the owner's word |        |
+| 7    | Network shares as storage, without stored passwords (decided: later)                  | not begun, needs the owner's word |        |
 
 ## Pieces of parts 2 and 3
 
@@ -50,12 +50,18 @@ One commit each, each with `pnpm check` at exit 0.
 - [x] 3b: the page adds, renames, removes and hides folders; a location whose storage is gone says so; e2e.
 - [x] 3c: ADR-0064, brief, README, changelogs, docs.
 
-On Linux a disk that is mounted gets an entry of its own beside `/`, as a drive has on Windows (decided); it belongs to part 4.
+On Linux a disk that is mounted gets an entry of its own beside `/`, as a drive has on Windows (decided); it came with part 4.
 
-## To try before parts 4 to 6
+## Parts 4 and 5 ([ADR-0066](../adr/0066-disks-that-come-and-go.md))
 
-- Whether the core, a process without a window, gets device messages on Windows, or whether the desktop app has to hand them on.
-- What a listing, an open viewer and a running job do when a stick is pulled out, on both systems, and which handles of fdash keep Windows from ejecting.
+No device messages: fdash looks every 2 seconds at what the system knows. Nothing was tried with a real stick or on a
+Linux machine.
+
+## To try before part 6
+
+- What a listing, an open viewer and a running job do when a real stick is pulled out, on both systems.
+- Which handles keep Windows from ejecting: by the code, a file that is being read (a viewer, a paused video, a
+  download) and a running job do; the look for changes keeps none.
 - Mounts that appear in a container later (propagation).
 
 Trials use virtual disks made for them or a stick the owner lends, never the owner's disks. Nothing is written to a disk to find out what it can do.

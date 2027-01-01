@@ -3,7 +3,9 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use fdash_application::ports::{Logger, PluginRegistry as _};
+use fdash_adapters::system::InProcessEventBus;
+use fdash_application::RootsWatch;
+use fdash_application::ports::{Drives, Logger, PluginRegistry as _};
 use fdash_os::process::{keep_little_free_memory, return_free_memory};
 use tokio::task::{JoinSet, spawn_blocking};
 use tokio::time::{Instant, MissedTickBehavior, interval_at, sleep_until};
@@ -22,17 +24,39 @@ const SCREEN_SWEEP: Duration = Duration::from_secs(5);
 /// folder does not stay large.
 const MEMORY_RETURN: Duration = Duration::from_secs(10);
 
+/// How often it is looked whether a disk came or went (ADR-0066).
+const ROOTS_LOOK: Duration = Duration::from_secs(2);
+
 /// Enabled WebAssembly plugins are compiled this long after the start, when the first requests are answered
 /// (ADR-0042).
 const PLUGIN_PREPARATION: Duration = Duration::from_secs(2);
 
 /// Starts the timers, with another interval of the maintenance in some tests. They end when the answer is dropped.
-pub(super) fn start_timers(
+pub(super) async fn start_timers(
     core: &Arc<Core>,
     maintenance: Option<Duration>,
+    (drives, events): (Option<Arc<dyn Drives>>, &Arc<InProcessEventBus>),
     logger: &Arc<dyn Logger>,
 ) -> JoinSet<()> {
     let mut timers = JoinSet::new();
+    // None where the storage is no disks.
+    if let Some(drives) = drives {
+        let watch = RootsWatch::new(drives, events.clone());
+        let events = Arc::clone(events);
+        // What is there at the start is nothing new.
+        watch.look().await;
+        let watch = Arc::new(watch);
+        let first = Instant::now() + ROOTS_LOOK;
+        timers.spawn(every(ROOTS_LOOK, first, Arc::clone(logger), move || {
+            let (watch, events) = (Arc::clone(&watch), Arc::clone(&events));
+            async move {
+                // Only while somebody listens.
+                if events.has_subscribers() {
+                    watch.look().await;
+                }
+            }
+        }));
+    }
     let maintenance = maintenance.unwrap_or(MAINTENANCE_INTERVAL);
     let maintained = Arc::clone(core);
     // At startup as well.

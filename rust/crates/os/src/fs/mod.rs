@@ -26,5 +26,6 @@ pub use replace_error::ReplaceError;
 pub use stats::{ItemKind, ItemLook, Stats};
 #[cfg(windows)]
 pub use windows::{
-    Folder, HeldFile, NewVersion, Root, Volume, drive_letters, real_path_of, volume_at,
+    DriveType, Folder, HeldFile, NewVersion, Root, Volume, drive_letters, drive_type,
+    is_external_bus, media_state, real_path_of, volume_at, volume_id,
 };

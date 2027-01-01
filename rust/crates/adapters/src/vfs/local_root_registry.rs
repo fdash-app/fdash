@@ -6,24 +6,23 @@ use std::sync::{Arc, PoisonError, RwLock};
 
 use async_trait::async_trait;
 use fdash_application::ports::{
-    BlockingRoots, Clock, DrivePlace, Drives, RenameOptions, RootRegistry, VfsProvider, Volume,
+    BlockingRoots, Clock, Drive, DrivePlace, Drives, RenameOptions, RootRegistry, VfsProvider,
 };
 use fdash_contracts::{WorkerRoot, WorkerRootProvider, WorkerRootProviderLocal};
 use fdash_core_api::wire::capabilities_to_dto;
-use fdash_domain::{
-    DomainError, DomainErrorCode, DriveRoot, NameCharset, Root, RootCapabilities, RootId, VfsPath,
-};
+use fdash_domain::{DomainError, DomainErrorCode, DriveRoot, Root, RootId, VfsPath};
 
 use super::FileCallWatch;
 use super::file_threads::FileThreads;
+use super::known_root::{Known, empty_place, folder_root, roots_after};
 use super::local_roots::{LocalRoot, LocalRoots};
 use super::pooled_vfs::PooledVfs;
-use super::probes::{default_capabilities, probe_capabilities};
 use super::system_drives::drive_letter;
 use crate::storage_folder::StorageFolder;
 
-/// The roots on the local filesystem: folders of the storage, or the drives of the machine (ADR-0044). A drive that is not there stays known, so a path on it stays valid; only the
-/// list tells which are there.
+/// The roots on the local filesystem: folders of the storage, or the disks of the machine (ADR-0044,
+/// ADR-0066). A disk that is not there stays known, so a path on it stays valid; only the list tells which are
+/// there.
 #[derive(Debug)]
 pub struct LocalRootRegistry {
     clock: Arc<dyn Clock>,
@@ -36,19 +35,11 @@ pub struct LocalRootRegistry {
     current: RwLock<Arc<Reach>>,
 }
 
-/// A root and where it is.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Known {
-    root: Root,
-    os_path: PathBuf,
-    is_listed: bool,
-}
-
 /// All known roots, ready for calls.
 #[derive(Debug)]
 struct Reach {
     configured: Vec<Known>,
-    /// The drives, in the order of the places.
+    /// The disks there are, in their order, then the places without one and the disks seen before.
     drives: Vec<Known>,
     providers: HashMap<RootId, PooledVfs>,
     roots: Arc<LocalRoots>,
@@ -74,7 +65,7 @@ impl LocalRootRegistry {
             .map_or_else(Vec::new, |drives| drives.places());
         let mut roots = configured.iter().map(|known| &known.root.capabilities);
         let makes_links = cfg!(unix) || roots.any(|root| root.supports_symlinks);
-        let of_place = |place| drive_root(place, None, makes_links);
+        let of_place = |place| empty_place(place, makes_links);
         let of_places = places.iter().map(of_place).collect();
         let current = Reach::new(configured, of_places, clock, &HashMap::new())?;
         Ok(Self {
@@ -86,12 +77,17 @@ impl LocalRootRegistry {
         })
     }
 
-    /// The drive letter of every root that is a whole drive of Windows: a drive, also one that is not there
-    /// now, or a configured root at one, which comes first.
+    /// The drive letter of every root that is a whole drive of Windows: of a disk that is there, else of one
+    /// that was there and may come back, else the letter's own.
     pub fn drive_letters(&self) -> Vec<DriveRoot> {
         let current = self.current();
+        let mut all: Vec<&Known> = current.all().collect();
+        all.sort_by_key(|known| {
+            let is_place = self.is_place(known.root.path.root_id());
+            (!known.is_listed, is_place)
+        });
         let mut found: Vec<DriveRoot> = Vec::new();
-        for known in current.all() {
+        for known in all {
             let Some(letter) = drive_letter(&known.os_path) else {
                 continue;
             };
@@ -105,14 +101,13 @@ impl LocalRootRegistry {
 
     /// How a job worker reaches a root: its OS path and what it can do.
     pub fn describe_for_worker(&self, id: &RootId) -> Option<WorkerRoot> {
-        let current = self.current();
-        let known = current.known(id).ok()?;
+        let known = self.known(id).ok()?;
         Some(WorkerRoot {
             id: id.as_str().into(),
             capabilities: capabilities_to_dto(&known.root.capabilities),
             provider: WorkerRootProvider::Local(WorkerRootProviderLocal {
-                os_path: known.os_path.to_string_lossy().as_ref().into(),
-                disk: None,
+                os_path: known.reachable().to_string_lossy().as_ref().into(),
+                disk: known.expected,
             }),
         })
     }
@@ -126,25 +121,72 @@ impl LocalRootRegistry {
         ids.filter_map(|id| self.describe_for_worker(id)).collect()
     }
 
-    /// Every known root with its folder and whether its disk tells names apart by case; the configured ones
-    /// first.
+    /// Every root that can be reached, with its folder and whether its disk tells names apart by case; the
+    /// configured ones first.
     pub(super) fn folders(&self) -> Vec<(RootId, PathBuf, bool)> {
         let current = self.current();
-        let folders = current.all().map(|known| {
-            let id = known.root.path.root_id().clone();
-            (
-                id,
-                known.os_path.clone(),
-                known.root.capabilities.case_sensitive,
-            )
-        });
+        let folders = current
+            .all()
+            .filter(|known| !known.is_missing)
+            .map(|known| {
+                let id = known.root.path.root_id().clone();
+                (
+                    id,
+                    known.os_path.clone(),
+                    known.root.capabilities.case_sensitive,
+                )
+            });
         folders.collect()
     }
 
     /// Where a root is on this machine.
     pub(super) fn folder_of_root(&self, id: &RootId) -> Result<PathBuf, DomainError> {
-        let current = self.current();
-        Ok(current.known(id)?.os_path.clone())
+        let known = self.known(id)?;
+        if known.is_missing {
+            let root = known.root.path;
+            return Err(
+                DomainError::new(DomainErrorCode::IoError, "This disk is not connected")
+                    .with_details([
+                        ("path", root.to_string().into()),
+                        ("reason", "rootMissing".into()),
+                    ]),
+            );
+        }
+        Ok(known.os_path)
+    }
+
+    fn is_place(&self, id: &RootId) -> bool {
+        self.places.iter().any(|place| place.id == *id)
+    }
+
+    /// The root of an id: one that was seen, or that of a disk that is taken out and was not seen yet.
+    fn known(&self, id: &RootId) -> Result<Known, DomainError> {
+        if let Ok(known) = self.current().known(id) {
+            return Ok(known.clone());
+        }
+        let label = self
+            .drives
+            .as_ref()
+            .and_then(|drives| drives.absent_label(id));
+        let label = label.ok_or_else(|| unknown_root(id))?;
+        let place = DrivePlace {
+            id: id.clone(),
+            os_path: PathBuf::new(),
+            label,
+        };
+        Ok(Known {
+            is_missing: true,
+            ..empty_place(&place, self.makes_links)
+        })
+    }
+
+    fn pooled(&self, id: &RootId) -> Result<PooledVfs, DomainError> {
+        if let Ok(pooled) = self.current().pooled(id) {
+            return Ok(pooled.clone());
+        }
+        let absent = vec![self.known(id)?];
+        let reach = Reach::new(Vec::new(), absent, &self.clock, &HashMap::new())?;
+        reach.pooled(id).cloned()
     }
 
     fn current(&self) -> Arc<Reach> {
@@ -157,71 +199,30 @@ impl LocalRootRegistry {
         let Some(drives) = &self.drives else {
             return Ok(());
         };
-        let present = drives.present().await;
+        self.keep(&drives.present().await)
+    }
+
+    /// What the start needs to know of the disks: those that a stored path names by what only they tell
+    /// (ADR-0066). The other places are asked at the first listing.
+    pub async fn look_beyond_places(&self) -> Result<(), DomainError> {
+        let Some(drives) = &self.drives else {
+            return Ok(());
+        };
+        self.keep(&drives.beyond_places().await)
+    }
+
+    fn keep(&self, present: &[Drive]) -> Result<(), DomainError> {
         let mut current = self.current.write();
         let current = current
             .as_mut()
             .unwrap_or_else(|poisoned| poisoned.get_mut());
-        let places = self.places.iter().zip(&current.drives);
-        let now = places.map(|(place, before)| {
-            let drive = present.iter().find(|drive| drive.id == place.id);
-            match drive {
-                Some(drive) => drive_root(place, Some(&drive.volume), self.makes_links),
-                // What it could do stays: a job may still wait for it.
-                None => Known {
-                    is_listed: false,
-                    ..before.clone()
-                },
-            }
-        });
-        let now: Vec<_> = now.collect();
+        let now = roots_after(&self.places, &current.drives, present, self.makes_links);
         if now != current.drives {
             let configured = current.configured.clone();
             let next = Reach::new(configured, now, &self.clock, &current.providers)?;
             **current = Arc::new(next);
         }
         Ok(())
-    }
-}
-
-fn folder_root(folder: &StorageFolder) -> Result<Known, DomainError> {
-    let id = RootId::parse(&folder.id)?;
-    let mut capabilities = probe_capabilities(&folder.path, folder.writable);
-    // A declaration sets only the characters; UTF-8 and the length stay as probed.
-    if folder.windows_names
-        && let Some(rules) = &mut capabilities.name_rules
-    {
-        rules.charset = NameCharset::Windows;
-    }
-    Ok(Known {
-        root: Root {
-            path: VfsPath::root(id),
-            label: folder.name.as_str().into(),
-            volume_name: None,
-            capabilities,
-        },
-        os_path: folder.path.clone(),
-        is_listed: true,
-    })
-}
-
-/// The root of a drive that is there with `volume`, or that was never seen.
-fn drive_root(place: &DrivePlace, volume: Option<&Volume>, makes_links: bool) -> Known {
-    let unknown = Volume::default();
-    let is_listed = volume.is_some();
-    let volume = volume.unwrap_or(&unknown);
-    Known {
-        root: Root {
-            path: VfsPath::root(place.id.clone()),
-            label: place.label.as_str().into(),
-            volume_name: volume.name.as_deref().map(Into::into),
-            capabilities: RootCapabilities {
-                supports_symlinks: makes_links && volume.stores_links,
-                ..default_capabilities(volume.writable)
-            },
-        },
-        os_path: place.os_path.clone(),
-        is_listed,
     }
 }
 
@@ -236,9 +237,9 @@ impl Reach {
         let known = || configured.iter().chain(&drives);
         let local = known().map(|known| LocalRoot {
             id: known.root.path.root_id().clone(),
-            os_path: known.os_path.clone(),
+            os_path: known.reachable(),
             capabilities: known.root.capabilities.clone(),
-            disk: None,
+            disk: known.expected,
         });
         let roots = LocalRoots::new(local, clock, &Arc::new(FileCallWatch::default()));
         let providers = known().map(|known| {
@@ -288,16 +289,19 @@ impl RootRegistry for LocalRootRegistry {
     }
 
     fn root(&self, id: &RootId) -> Result<Root, DomainError> {
-        Ok(self.current().known(id)?.root.clone())
+        Ok(self.known(id)?.root)
     }
 
     fn provider(&self, id: &RootId) -> Result<Arc<dyn VfsProvider>, DomainError> {
-        Ok(Arc::new(self.current().pooled(id)?.clone()))
+        Ok(Arc::new(self.pooled(id)?))
     }
 
     async fn disk(&self, id: &RootId) -> Option<u64> {
-        let os_path = self.current().known(id).ok()?.os_path.clone();
-        self.drives.as_ref()?.disk(&os_path).await
+        let known = self.known(id).ok()?;
+        if known.is_missing {
+            return None;
+        }
+        self.drives.as_ref()?.disk(&known.os_path).await
     }
 
     async fn same_device(&self, a: &VfsPath, b: &VfsPath) -> bool {

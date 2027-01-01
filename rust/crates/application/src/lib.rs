@@ -17,6 +17,7 @@ mod questions;
 pub mod renditions;
 mod restart;
 mod restart_coordinator;
+mod roots_watch;
 pub mod screens;
 mod settings;
 #[cfg(any(test, feature = "testing"))]
@@ -47,4 +48,5 @@ pub use restart::{
     RestartControl, RestartJobs, RestartMode, RestartState, RestartView, RunningJobsListener,
 };
 pub use restart_coordinator::{PendingChanges, RestartCoordinator, RestartCoordinatorDeps};
+pub use roots_watch::RootsWatch;
 pub use settings::{Revisioned, SettingsChange, SettingsDocument};

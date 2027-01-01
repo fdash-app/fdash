@@ -205,6 +205,16 @@ fn everyone_hears_of_plugin_changes_and_of_the_restart() {
     }
 }
 
+/// A disk that came or went concerns every window (ADR-0066).
+#[test]
+fn everyone_hears_that_the_roots_changed() {
+    let roots = r#"{"type":"roots.changed","version":1,"seq":1,"payload":{}}"#;
+    for name in ["owner", "guest"] {
+        let sent = Connected::started(name).after(&CoreEvent::RootsChanged);
+        assert_eq!(sent, [Json::parse(roots).unwrap()], "{name}");
+    }
+}
+
 #[test]
 fn a_client_hears_only_of_the_closed_mounts_its_tabs_show() {
     let connected = Connected::started("owner");

@@ -78,6 +78,7 @@ impl RootResolver {
             path: path.root_path(),
             label,
             volume_name: None,
+            kind: None,
             capabilities: provider.capabilities().clone(),
         })
     }

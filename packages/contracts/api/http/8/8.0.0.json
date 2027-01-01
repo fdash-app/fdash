@@ -1274,6 +1274,13 @@
           "properties": {}
         }
       },
+      "roots.changed": {
+        "version": 1,
+        "payload": {
+          "type": "object",
+          "properties": {}
+        }
+      },
       "settings.changed": {
         "version": 1,
         "payload": {
@@ -2276,6 +2283,10 @@
           "volumeName": {
             "type": "string",
             "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["disk", "removable"]
           },
           "capabilities": {
             "$ref": "#/types/RootCapabilities"

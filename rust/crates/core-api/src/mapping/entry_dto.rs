@@ -1,8 +1,11 @@
 //! Roots, entries and listings as the API answers them.
 
-use fdash_contracts::{DirectoryListingDto, EntryDto, EntrySymlink, RootDto};
-use fdash_domain::{DirectoryListing, Entry, Root, VfsPath};
+use fdash_contracts::{
+    DirectoryListingDto, EntryDto, EntrySymlink, RootDto, RootKind as RootKindDto,
+};
+use fdash_domain::{DirectoryListing, Entry, Root, RootKind, VfsPath};
 
+use super::values::map_values;
 use crate::wire::{capabilities_to_dto, entry_kind_to_dto, link_target_kind_to_dto, to_path_dto};
 
 pub(crate) fn to_root_dto(root: &Root) -> RootDto {
@@ -10,9 +13,14 @@ pub(crate) fn to_root_dto(root: &Root) -> RootDto {
         path: to_path_dto(&root.path),
         label: root.label.clone(),
         volume_name: root.volume_name.clone(),
+        kind: root.kind.map(root_kind_to_dto),
         capabilities: capabilities_to_dto(&root.capabilities),
     }
 }
+
+map_values!(root_kind_to_dto: RootKind => RootKindDto {
+    Disk, Removable,
+});
 
 pub(crate) fn to_entry_dto(entry: &Entry) -> EntryDto {
     let name = entry.path.name().map(ToString::to_string);
@@ -87,6 +95,7 @@ mod tests {
             .unwrap(),
             label: "a.zip".into(),
             volume_name: None,
+            kind: None,
             capabilities: RootCapabilities {
                 writable: false,
                 case_sensitive: true,
@@ -109,6 +118,7 @@ mod tests {
             path: path("/d"),
             label: "D:".into(),
             volume_name: None,
+            kind: None,
             capabilities: RootCapabilities {
                 writable: true,
                 case_sensitive: false,

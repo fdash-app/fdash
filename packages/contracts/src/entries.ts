@@ -34,6 +34,11 @@ export const RootSchema = z.object({
    * of its label. Absent: none.
    */
   volumeName: z.string().min(1).optional(),
+  /**
+   * API 8.0.0. Of a disk: `removable` is one that is taken out (a USB stick or disk, a card), and its root id is
+   * made from the identity of its file system. Absent: no disk (a folder of the storage, a mount).
+   */
+  kind: z.enum(["disk", "removable"]).optional(),
   capabilities: RootCapabilitiesSchema,
 });
 

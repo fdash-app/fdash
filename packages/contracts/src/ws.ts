@@ -89,6 +89,8 @@ export const WsServerMessageSchema = z.discriminatedUnion("type", [
   envelope("job.progress", z.object({ id: IdSchema, progress: JobProgressSchema })),
   envelope("job.question", z.object({ id: IdSchema, question: JobQuestionSchema })),
   envelope("plugins.changed", z.object({})),
+  /** API 8.0.0. A disk came or went, or what is known of one changed: read `GET /roots` again. */
+  envelope("roots.changed", z.object({})),
   envelope("settings.changed", z.object({ revision: z.int().nonnegative() })),
   /** The settings of a plugin changed (API 6.3.0, ADR-0052): read them again when the revision is newer. */
   envelope(

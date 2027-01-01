@@ -99,6 +99,6 @@ fn typed_path(api: &Context, mut input: Input) -> Handled {
         let error = DomainError::new(DomainErrorCode::ValidationError, "Invalid path");
         return Err(error.with_details([("path", text.clone().into())]));
     };
-    let path = api.path_style.read(typed)?.as_ref().map(to_path_dto);
+    let path = api.path_styles.now().read(typed)?.as_ref().map(to_path_dto);
     Ok(Reply::new(ReadTypedPathResponse { path }))
 }

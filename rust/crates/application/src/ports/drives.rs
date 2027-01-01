@@ -1,4 +1,4 @@
-//! Port: the drives of the machine as roots, in the desktop app (ADR-0044).
+//! Port: the disks of the machine as roots (ADR-0044, ADR-0066).
 
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use async_trait::async_trait;
 use fdash_domain::RootId;
 
-/// Where the machine may have a drive, whether or not one is there now. The id never changes, because it
+/// Where the machine may have a disk, whether or not one is there now. The id never changes, because it
 /// is part of stored paths.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DrivePlace {
@@ -16,10 +16,17 @@ pub struct DrivePlace {
     pub label: String,
 }
 
-/// A drive that is there.
+/// A disk that is there.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Drive {
+    /// The id of its place; of a disk that is taken out one from the identity of its file system, so that
+    /// stored paths belong to that disk wherever it is connected (ADR-0066).
     pub id: RootId,
+    pub os_path: PathBuf,
+    /// How the system calls it.
+    pub label: String,
+    /// A USB stick or disk, or a card.
+    pub removable: bool,
     pub volume: Volume,
 }
 
@@ -47,15 +54,28 @@ impl Default for Volume {
     }
 }
 
-/// The drives of the machine.
+/// The disks of the machine.
 #[async_trait]
 pub trait Drives: fmt::Debug + Send + Sync {
-    /// Every place for a drive, in the order they are shown. Always the same.
+    /// The places that are known without a disk in them (the drive letters of Windows, the tree of Linux).
+    /// Always the same.
     fn places(&self) -> Vec<DrivePlace>;
 
-    /// The drives there are now. One without a medium is left out. One that does not answer holds up
-    /// nobody for long: it is told with what was known before.
+    /// What to call the disk of an id that has no place: one that names a disk which is taken out. `None`
+    /// for an id that names none.
+    fn absent_label(&self, id: &RootId) -> Option<String>;
+
+    /// The disks there are now, in the order they are shown. One without a medium is left out. One that
+    /// does not answer holds up nobody for long: it is told with what was known before.
     async fn present(&self) -> Vec<Drive>;
+
+    /// Of [`Drives::present`] those that the places do not tell of: a disk whose id comes from the disk, and one
+    /// that has no place. Only they are asked, so the start, which needs them, waits for no other drive.
+    async fn beyond_places(&self) -> Vec<Drive>;
+
+    /// A number that changes when the disks may have changed. It is answered from what the system knows
+    /// already: no disk is woken, waited for or opened.
+    async fn state(&self) -> u64;
 
     /// The number of the disk that is in the drive at `os_path`; none when that is no drive, or it
     /// does not answer in time. Never what was known before: the disk may have been changed since.

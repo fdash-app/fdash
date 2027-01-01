@@ -11,11 +11,11 @@ use fdash_contracts::{
     WsServerMessageMountsClosedPayload, WsServerMessageMountsClosedPayloadReason,
     WsServerMessagePluginSettingsChanged, WsServerMessagePluginSettingsChangedPayload,
     WsServerMessagePluginsChanged, WsServerMessagePluginsChangedPayload,
-    WsServerMessageScreenChanged, WsServerMessageScreenChangedPayload,
-    WsServerMessageScreenChangedPayloadEnded, WsServerMessageSettingsChanged,
-    WsServerMessageSettingsChangedPayload, WsServerMessageSystemRestart,
-    WsServerMessageSystemRestartPayload, WsServerMessageUserDataChanged,
-    WsServerMessageUserDataChangedPayload,
+    WsServerMessageRootsChanged, WsServerMessageRootsChangedPayload, WsServerMessageScreenChanged,
+    WsServerMessageScreenChangedPayload, WsServerMessageScreenChangedPayloadEnded,
+    WsServerMessageSettingsChanged, WsServerMessageSettingsChangedPayload,
+    WsServerMessageSystemRestart, WsServerMessageSystemRestartPayload,
+    WsServerMessageUserDataChanged, WsServerMessageUserDataChangedPayload,
 };
 use fdash_domain::{RootKey, UserId, VfsPath};
 
@@ -91,9 +91,8 @@ pub(super) fn route_event(
             };
             WsServerMessage::UserDataChanged(WsServerMessageUserDataChanged { seq, payload })
         }
-        CoreEvent::PluginsChanged => {
-            let payload = WsServerMessagePluginsChangedPayload {};
-            WsServerMessage::PluginsChanged(WsServerMessagePluginsChanged { seq, payload })
+        CoreEvent::PluginsChanged | CoreEvent::RootsChanged | CoreEvent::Restart(_) => {
+            return for_everyone(event, seq);
         }
         CoreEvent::PluginSettingsChanged {
             plugin_id,
@@ -108,11 +107,6 @@ pub(super) fn route_event(
         CoreEvent::MountsClosed { roots, reason } => {
             let payload = shown_mounts_to_payload(roots, *reason, mounts_in_use)?;
             WsServerMessage::MountsClosed(WsServerMessageMountsClosed { seq, payload })
-        }
-        CoreEvent::Restart(state) => {
-            let state = restart_to_dto(state);
-            let payload = WsServerMessageSystemRestartPayload { state };
-            WsServerMessage::SystemRestart(WsServerMessageSystemRestart { seq, payload })
         }
         CoreEvent::ScreenChanged {
             owner_id,
@@ -137,6 +131,33 @@ pub(super) fn route_event(
         | CoreEvent::ChangedFile(_) => return None,
     };
     Some(message)
+}
+
+/// What says nothing about anybody: every connection gets it.
+fn for_everyone(event: &CoreEvent, seq: u64) -> Option<WsServerMessage> {
+    match event {
+        CoreEvent::PluginsChanged => {
+            let payload = WsServerMessagePluginsChangedPayload {};
+            Some(WsServerMessage::PluginsChanged(
+                WsServerMessagePluginsChanged { seq, payload },
+            ))
+        }
+        CoreEvent::RootsChanged => {
+            let payload = WsServerMessageRootsChangedPayload {};
+            Some(WsServerMessage::RootsChanged(WsServerMessageRootsChanged {
+                seq,
+                payload,
+            }))
+        }
+        CoreEvent::Restart(state) => {
+            let state = restart_to_dto(state);
+            let payload = WsServerMessageSystemRestartPayload { state };
+            Some(WsServerMessage::SystemRestart(
+                WsServerMessageSystemRestart { seq, payload },
+            ))
+        }
+        _ => None,
+    }
 }
 
 fn plugin_settings_to_payload(

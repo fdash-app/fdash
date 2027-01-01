@@ -61,7 +61,9 @@ pub(super) fn roots_of(
             for root in &mut roots {
                 let WorkerRootProvider::Local(local) = &mut root.provider;
                 let mut disks = job.disks.iter();
-                local.disk = disks.find_map(|(id, disk)| (id.as_str() == root.id).then_some(*disk));
+                let kept = disks.find_map(|(id, disk)| (id.as_str() == root.id).then_some(*disk));
+                // Without one of its own, the disk the root is on now.
+                local.disk = kept.or(local.disk);
             }
             Ok(roots)
         }

@@ -389,7 +389,7 @@ mod tests {
                 events: Arc::new(NoEvents),
                 mounts: deps.resolver.clone(),
                 changed_files: deps.changed_files.clone(),
-                path_style: fdash_domain::PathStyle::default(),
+                path_styles: fdash_core_api::PathStyles::default(),
                 home: None,
                 user_data: &[],
                 modules: Vec::new(),

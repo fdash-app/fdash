@@ -8,10 +8,11 @@ use fdash_application::mounts::RootResolver;
 use fdash_application::ports::{IdentityProvider, Logger, RequestMeta, TaskSpawner};
 use fdash_application::use_cases::UseCases;
 use fdash_contracts::{Route, RouteName, UserDataDefinition};
-use fdash_domain::{DomainError, DomainErrorCode, PathStyle, VfsPath};
+use fdash_domain::{DomainError, DomainErrorCode, VfsPath};
 use futures_util::future::{BoxFuture, FutureExt as _, ready};
 
 use super::api_errors::ApiErrors;
+use super::core_api::PathStyles;
 use super::idempotency::{AnswerCache, UploadCache, idempotency_key, idempotency_scope};
 use super::own_task::{guarded, in_own_task};
 use super::prepare::{ApiRequest, Input, prepare};
@@ -29,7 +30,7 @@ pub(crate) struct Context {
     pub(crate) events: Arc<dyn EventSource>,
     pub(crate) mounts: RootResolver,
     pub(crate) changed_files: ChangedFiles,
-    pub(crate) path_style: PathStyle,
+    pub(crate) path_styles: PathStyles,
     pub(crate) home: Option<VfsPath>,
     pub(crate) user_data: &'static [&'static UserDataDefinition],
     pub(crate) max_upload_bytes: u64,

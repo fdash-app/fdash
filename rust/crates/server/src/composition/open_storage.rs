@@ -8,6 +8,7 @@ use fdash_adapters::vfs::{
     LocalItemLocator, LocalRootRegistry, StorageFolder, SystemDrives, read_mounts,
 };
 use fdash_application::ports::{Clock, Drives, ItemLocator as _};
+use fdash_core_api::PathStyles;
 use fdash_domain::{PathStyle, VfsPath};
 
 use super::start_core::told;
@@ -16,14 +17,15 @@ use crate::environment::{Environment, Installation};
 /// The roots and what the core tells and hides of them.
 pub(super) struct OpenedStorage {
     pub(super) roots: Arc<LocalRootRegistry>,
-    pub(super) path_style: PathStyle,
+    /// The disks of the machine, where the storage is those.
+    pub(super) drives: Option<Arc<dyn Drives>>,
     /// The folders of the storage, which no error body may show.
     pub(super) os_paths: Vec<String>,
     /// The home folder as a path in the storage; none without one or when it is in none.
     pub(super) home: Option<VfsPath>,
 }
 
-pub(super) fn open_storage(
+pub(super) async fn open_storage(
     environment: &Environment,
     installation: &Installation,
     home: Option<&Path>,
@@ -41,11 +43,17 @@ pub(super) fn open_storage(
         }
         Storage::Mounts => mounts(installation)?,
     };
-    let roots = LocalRootRegistry::open_with(&folders, drives, clock);
+    let roots = LocalRootRegistry::open_with(&folders, drives.clone(), clock);
     let roots = Arc::new(roots.map_err(|error| told(&error))?);
+    // Before anything is served: a stored path names a removable disk by what only the disk tells (ADR-0066).
+    // No other drive is asked, and none holds this up for long.
+    roots
+        .look_beyond_places()
+        .await
+        .map_err(|error| told(&error))?;
     let locator = LocalItemLocator::new(Arc::clone(&roots));
     Ok(OpenedStorage {
-        path_style: path_style(&roots),
+        drives,
         os_paths: folders.iter().map(os_path).collect(),
         home: home.and_then(|home| locator.item_at(home.as_os_str()).ok().flatten()),
         roots,
@@ -67,7 +75,14 @@ fn os_path(folder: &StorageFolder) -> String {
     folder.path.to_string_lossy().into_owned()
 }
 
-/// How this system writes paths: the one place that decides it.
+/// [`path_style`] as the core asks it, again each time.
+pub(super) fn path_styles(roots: &Arc<LocalRootRegistry>) -> PathStyles {
+    let roots = Arc::clone(roots);
+    PathStyles::new(move || path_style(&roots))
+}
+
+/// How this system writes paths: the one place that decides it. The letters are those of the disks that are
+/// there now.
 fn path_style(roots: &LocalRootRegistry) -> PathStyle {
     if cfg!(windows) {
         PathStyle::Windows(roots.drive_letters())

@@ -11,7 +11,7 @@ mod route_table;
 
 pub(crate) use api_errors::{ApiErrors, messages};
 pub(crate) use context::Context;
-pub use core_api::{CoreApi, CoreApiParts};
+pub use core_api::{CoreApi, CoreApiParts, PathStyles};
 pub(crate) use idempotency::{idempotency_key, idempotency_scope};
 pub(crate) use own_task::guarded;
 pub use prepare::Input;

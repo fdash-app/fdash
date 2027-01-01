@@ -109,7 +109,7 @@ pub use rendition_size_policy::{
     PixelSize, RENDITION_BUCKETS, RenditionFormat, RenditionLimits, is_rendition_bucket,
     rendition_bucket_for,
 };
-pub use root::{Root, RootCapabilities};
+pub use root::{Root, RootCapabilities, RootKind};
 pub use semver::{SemanticVersion, VersionRange, satisfies_range};
 pub use shell_link::{SHORTCUT_BYTES, ShellPath, ShellText, folder_shortcut};
 pub use step_intent::{

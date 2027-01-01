@@ -5,10 +5,14 @@ mod awake_disk;
 mod call_stop;
 #[cfg(feature = "disk-faults")]
 mod disk_faults;
+mod disk_identity;
 mod file_call_watch;
 mod file_threads;
 mod fs_error;
 mod item_identity;
+mod known_root;
+#[cfg(any(unix, test))]
+mod linux_disks;
 mod local_item_locator;
 mod local_root_registry;
 mod local_roots;
@@ -25,7 +29,11 @@ mod rename_stop;
 mod root_of_path;
 mod storage_places;
 mod system_drives;
+#[cfg(unix)]
+mod unix_drives;
 mod watched_root;
+#[cfg(windows)]
+mod windows_drives;
 
 pub use crate::storage_folder::StorageFolder;
 #[cfg(feature = "disk-faults")]
@@ -37,4 +45,4 @@ pub use local_roots::{LocalRoot, LocalRoots};
 pub use local_vfs::{LocalVfs, LocalVfsOptions};
 pub use mounts::{mounted_folders, read_mounts};
 pub(crate) use pooled_vfs::PooledVfs;
-pub use system_drives::SystemDrives;
+pub use system_drives::{Connected, Identity, SystemDrives};

@@ -26,5 +26,6 @@ mod probes;
 mod reading;
 mod renaming;
 mod shortcuts;
+mod sticks;
 mod timing;
 mod upload_job;

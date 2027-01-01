@@ -35,7 +35,7 @@ pub fn module_api(core: &TestCore, modules: Vec<ModuleRoute>) -> CoreApi {
         events: Arc::new(NoEvents),
         mounts: deps.resolver.clone(),
         changed_files: deps.changed_files.clone(),
-        path_style: fdash_domain::PathStyle::default(),
+        path_styles: crate::PathStyles::default(),
         home: None,
         user_data: &[],
         modules,

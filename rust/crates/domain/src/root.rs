@@ -5,6 +5,15 @@ use fdash_json::WireText;
 use crate::name_rules::NameRules;
 use crate::vfs_path::VfsPath;
 
+crate::text_enum! {
+    /// What kind of disk a root of the storage is (ADR-0066).
+    RootKind {
+        Disk = "disk",
+        /// A disk that is taken out: a USB stick or disk, a card.
+        Removable = "removable",
+    }
+}
+
 /// What a root supports. Rules that depend on the platform are expressed as capabilities.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[expect(
@@ -31,5 +40,7 @@ pub struct Root {
     pub label: WireText,
     /// What its owner named the volume of a drive; it describes the root and is never part of its label.
     pub volume_name: Option<WireText>,
+    /// Of a disk; none for a folder of the storage and for a mount.
+    pub kind: Option<RootKind>,
     pub capabilities: RootCapabilities,
 }

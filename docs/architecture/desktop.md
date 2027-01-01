@@ -108,10 +108,8 @@ renderer (apps/web build, sandboxed, context isolation)
   folders, whose `Cache` would clash with fdash's `cache` on case-insensitive file systems). The
   server's configuration file `<userData>/core/fdash.toml` is read when the user made one; the app writes none.
 - **Drives (ADR-0044).** The storage (ADR-0064) is the drives of the machine, also for a server without Docker: on Windows each letter (id `c`,
-  label `C:`, the volume's name apart in `volumeName`, which only lists of roots show), on Linux `/` as `filesystem`. `LocalRootRegistry` knows every letter from the start,
-  so a stored path stays valid without its drive; only `RootRegistry.list` asks `Drives.present`
-  (`SystemDrives`: a thread for each drive, 1 s for all, no second wait for one that was late) which are there. The app lists the roots again when its window gets
-  the focus back, so nothing polls. The core also
+  label `C:`, the volume's name apart in `volumeName`, which only lists of roots show), on Linux `/` as `filesystem` and
+  each other mounted disk (`linux_disks.rs`). See [Disks that come and go](#disks-that-come-and-go). The core also
   says where the user's home folder is within them (`GET /roots`, `home`; `open_storage.rs`). A job keeps the serial numbers of the disks in its drives
   (`job_disks.rs`), and its worker refuses every call on another one (`LocalVfs::open_root`). Drives are never probed by writing. `no_error_dialogs` keeps Windows
   from asking for a disk when a drive is empty.
@@ -130,3 +128,20 @@ renderer (apps/web build, sandboxed, context isolation)
   `tooling/startup/measure-desktop.mjs`, results in docs/progress/m6-performance.md "Desktop".
 - **Viewers and plugins in windows of their own** (ADR-0038) work as in a browser: [detached windows](detached-windows.md).
 - **Not yet.** Auto-update, signing with a developer identity and the other Electron fuses (M6-28).
+
+## Disks that come and go
+
+ADR-0066. A removable disk (bus or type, `drive_kind.rs` of `fdash-os`, `/sys` on Linux) has the root id
+`usb-<identity of its file system>` (`disk_identity.rs`); every other disk keeps its letter or `filesystem`.
+
+- `Drives` (application): `places` (what can hold a disk), `present` (what is there, with its id), `beyond_places`
+  (those of them the places do not tell of, the only ones the start asks), `state` (a number
+  that changes when something came or went, from what the system knows already), `disk` (which disk a folder is on)
+  and `absent_label`.
+- `SystemDrives` asks each disk on a thread of its own, 1 s for all, and does not ask a late one again until it has
+  answered. `windows_drives.rs` and `unix_drives.rs` say which places are connected.
+- `LocalRootRegistry` (`known_root.rs`) remembers every root it saw. A stored path of an absent disk resolves and fails
+  with `rootMissing`; a removable disk is compared by its number on every call, also in the worker.
+- `RootsWatch` (application) looks at `state` every 2 s while the event bus has a subscriber and publishes
+  `roots.changed`. The web then reads `GET /roots` again and reloads the listings of roots that came or went
+  (`use-jobs.ts`).

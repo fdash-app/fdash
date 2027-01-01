@@ -1,9 +1,11 @@
-//! The drives of this machine (ADR-0044).
+//! The disks of this machine (ADR-0044, ADR-0066).
 
 use std::collections::HashMap;
 use std::fmt;
+use std::hash::{DefaultHasher, Hasher as _};
 use std::io;
 use std::path::{Component, Path, PathBuf, Prefix};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
@@ -15,13 +17,39 @@ use tokio::sync::OwnedMutexGuard;
 use tokio::task::JoinHandle;
 use tokio::time::timeout;
 
+use super::disk_identity::{assign, identity_id, is_identity_id};
 use crate::system::run_blocking;
 
 /// How long the drives may take to say what is on them, all together for a listing.
 const ANSWER_LIMIT: Duration = Duration::from_secs(1);
 
-/// The ids of the drives there are; asks no drive.
-type Connected = Box<dyn Fn() -> Vec<RootId> + Send + Sync>;
+/// What to call a disk that is taken out and not known any more.
+const ABSENT_LABEL: &str = "USB disk";
+
+/// A place that has something in it, as the system knows it without asking the disk.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Connected {
+    pub place: DrivePlace,
+    /// A USB stick or disk, or a card.
+    pub removable: bool,
+    pub identity: Identity,
+}
+
+/// Where the identity of the file system comes from, which the id of a removable disk is made of.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Identity {
+    /// It keeps the id of its place.
+    None,
+    /// The number of the disk, once the drive has told it.
+    OfDisk,
+    /// Known without asking.
+    Named(String),
+}
+
+/// What is connected now; asks no disk.
+type Look = Arc<dyn Fn() -> Vec<Connected> + Send + Sync>;
+/// A number that changes with what is connected; asks no disk.
+type State = Arc<dyn Fn() -> u64 + Send + Sync>;
 /// Asks what is on the drive at a path; none when nothing is in it.
 type Ask = Arc<dyn Fn(&Path) -> io::Result<Option<Volume>> + Send + Sync>;
 
@@ -32,9 +60,14 @@ type Question = JoinHandle<Result<Option<u64>, DomainError>>;
 /// hangs is not asked again before it answered, and no listing waits for one that was late the last time.
 pub struct SystemDrives {
     places: Vec<DrivePlace>,
-    connected: Connected,
+    connected: Look,
+    state: State,
     ask: Ask,
     known: Arc<Mutex<HashMap<RootId, Known>>>,
+    /// Which place had the id of which identity.
+    held: Mutex<HashMap<RootId, RootId>>,
+    /// Counts the answers that came after their listing.
+    late: Arc<AtomicU64>,
 }
 
 #[derive(Debug, Default)]
@@ -62,21 +95,10 @@ impl fmt::Debug for SystemDrives {
 }
 
 impl SystemDrives {
-    /// The drives with the letters `A` to `Z`. The id is the letter, so `C:\Users` is `/c/Users`.
+    /// The drives with the letters `A` to `Z`.
     #[cfg(windows)]
     pub fn new() -> Result<Self, DomainError> {
-        let id = |letter: char| RootId::parse(&letter.to_ascii_lowercase().to_string());
-        let places = ('A'..='Z').map(|letter| {
-            Ok(DrivePlace {
-                id: id(letter)?,
-                os_path: PathBuf::from(format!(r"{letter}:\")),
-                label: format!("{letter}:"),
-            })
-        });
-        let connected = move || {
-            let letters = fdash_os::fs::drive_letters().into_iter();
-            letters.filter_map(|letter| id(letter).ok()).collect()
-        };
+        let (places, connected, state) = super::windows_drives::letters()?;
         let ask = |path: &Path| {
             let volume = fdash_os::fs::volume_at(path)?;
             Ok(volume.map(|volume| Volume {
@@ -86,37 +108,56 @@ impl SystemDrives {
                 stores_links: volume.stores_links,
             }))
         };
-        let places = places.collect::<Result<_, DomainError>>()?;
         // A drive may be empty, and nobody looks at this process. The workers inherit it.
         fdash_os::process::no_error_dialogs();
-        Ok(Self::with(places, connected, ask))
+        Ok(Self::with_disks(places, connected, state, ask))
     }
 
-    /// Linux has one tree, with every disk in it.
+    /// Linux has one tree, and each mounted disk beside it.
     #[cfg(unix)]
     pub fn new() -> Result<Self, DomainError> {
-        let id = RootId::parse("filesystem")?;
-        let place = DrivePlace {
-            id: id.clone(),
-            os_path: PathBuf::from("/"),
-            label: "File system".to_owned(),
-        };
-        let connected = move || vec![id.clone()];
-        let ask = |_: &Path| Ok(Some(Volume::default()));
-        Ok(Self::with(vec![place], connected, ask))
+        let (places, connected, state, ask) = super::unix_drives::mounted()?;
+        Ok(Self::with_disks(places, connected, state, ask))
     }
 
-    /// Drives that `connected` and `ask` tell about.
+    /// Disks of their places that stay, which `connected` and `ask` tell about.
     pub fn with(
         places: Vec<DrivePlace>,
         connected: impl Fn() -> Vec<RootId> + Send + Sync + 'static,
         ask: impl Fn(&Path) -> io::Result<Option<Volume>> + Send + Sync + 'static,
     ) -> Self {
+        let connected = Arc::new(connected);
+        let all = places.clone();
+        let looked = Arc::clone(&connected);
+        let look = move || {
+            let there = looked();
+            let places = all.iter().filter(|place| there.contains(&place.id));
+            let plain = |place: &DrivePlace| Connected {
+                place: place.clone(),
+                removable: false,
+                identity: Identity::None,
+            };
+            places.map(plain).collect()
+        };
+        Self::with_disks(places, look, move || hash_of(&connected()), ask)
+    }
+
+    /// `places` are known without a disk; `connected` tells what is there now, which may be more, and `state`
+    /// changes with it.
+    pub fn with_disks(
+        places: Vec<DrivePlace>,
+        connected: impl Fn() -> Vec<Connected> + Send + Sync + 'static,
+        state: impl Fn() -> u64 + Send + Sync + 'static,
+        ask: impl Fn(&Path) -> io::Result<Option<Volume>> + Send + Sync + 'static,
+    ) -> Self {
         Self {
             places,
-            connected: Box::new(connected),
+            connected: Arc::new(connected),
+            state: Arc::new(state),
             ask: Arc::new(ask),
             known: Arc::default(),
+            held: Mutex::default(),
+            late: Arc::default(),
         }
     }
 
@@ -153,13 +194,58 @@ impl SystemDrives {
                 known.is_slow,
             )
         };
-        let question = self.ask(place, turn);
+        let mut question = self.ask(place, turn);
         let (known, id) = (Arc::clone(&self.known), place.id.clone());
+        let late = Arc::clone(&self.late);
         let noted = tokio::spawn(async move {
-            let is_slow = timeout(ANSWER_LIMIT, question).await.is_err();
+            let is_slow = timeout(ANSWER_LIMIT, &mut question).await.is_err();
             lock(&known).entry(id).or_default().is_slow = is_slow;
+            if is_slow {
+                // Nobody waits for it any more: the state tells that there is something new.
+                tokio::spawn(async move {
+                    let _answered = question.await;
+                    late.fetch_add(1, Ordering::SeqCst);
+                });
+            }
         });
         (!was_slow).then_some(noted)
+    }
+
+    async fn look(&self) -> Vec<Connected> {
+        let connected = Arc::clone(&self.connected);
+        let looked = run_blocking(move || Ok::<_, DomainError>(connected())).await;
+        looked.unwrap_or_default()
+    }
+
+    /// Asks the drives of `asked`, which are among those connected, and tells which of them are disks.
+    async fn answers(&self, asked: &[Connected]) -> Vec<Drive> {
+        join_all(
+            asked
+                .iter()
+                .filter_map(|one| self.ask_for_listing(&one.place)),
+        )
+        .await;
+        let shown = shown(asked, &lock(&self.known));
+        let found: Vec<_> = shown
+            .iter()
+            .map(|(one, _, identity)| (one.place.id.clone(), identity.clone()))
+            .collect();
+        let ids = assign(&found, &mut lock(&self.held));
+        let drives = ids
+            .into_iter()
+            .zip(shown)
+            .map(|(id, (one, volume, _))| Drive {
+                id,
+                os_path: one.place.os_path.clone(),
+                label: one.place.label.clone(),
+                removable: one.removable,
+                volume,
+            });
+        drives.collect()
+    }
+
+    fn is_place(&self, id: &RootId) -> bool {
+        self.places.iter().any(|place| place.id == *id)
     }
 }
 
@@ -169,37 +255,82 @@ impl Drives for SystemDrives {
         self.places.clone()
     }
 
+    fn absent_label(&self, id: &RootId) -> Option<String> {
+        is_identity_id(id).then(|| ABSENT_LABEL.to_owned())
+    }
+
     async fn present(&self) -> Vec<Drive> {
-        let connected = (self.connected)();
+        let connected = self.look().await;
         // Another drive may come to the place of one that is gone.
-        lock(&self.known)
-            .retain(|id, known| known.turn.try_lock().is_err() || connected.contains(id));
-        let there = || {
-            let places = self.places.iter();
-            places.filter(|place| connected.contains(&place.id))
-        };
-        join_all(there().filter_map(|place| self.ask_for_listing(place))).await;
-        let known = lock(&self.known);
-        let drives = there().filter_map(|place| {
-            let volume = match known.get(&place.id).map(|known| &known.answer) {
-                Some(Answer::Empty) => return None,
-                Some(Answer::Holds(volume)) => volume.clone(),
-                Some(Answer::None) | None => Volume::default(),
-            };
-            let id = place.id.clone();
-            Some(Drive { id, volume })
+        lock(&self.known).retain(|id, known| {
+            known.turn.try_lock().is_err() || connected.iter().any(|one| one.place.id == *id)
         });
-        drives.collect()
+        self.answers(&connected).await
+    }
+
+    async fn beyond_places(&self) -> Vec<Drive> {
+        let mut asked = self.look().await;
+        asked.retain(|one| one.identity != Identity::None || !self.is_place(&one.place.id));
+        self.answers(&asked).await
+    }
+
+    async fn state(&self) -> u64 {
+        let state = Arc::clone(&self.state);
+        let looked = run_blocking(move || Ok::<_, DomainError>(state())).await;
+        hash_of(&(looked.unwrap_or_default(), self.late.load(Ordering::SeqCst)))
     }
 
     async fn disk(&self, os_path: &Path) -> Option<u64> {
         let mut places = self.places.iter();
-        let place = places.find(|place| is_same_place(&place.os_path, os_path))?;
+        let place = places.find(|place| is_same_place(&place.os_path, os_path));
+        let place = if let Some(place) = place {
+            place.clone()
+        } else {
+            // A disk mounted beside the places. One with an identity needs no number: its id says which it is,
+            // and the number of a device is another one after each time it is plugged in.
+            let mounted = self
+                .look()
+                .await
+                .into_iter()
+                .find(|one| one.identity == Identity::None && one.place.os_path == os_path);
+            mounted?.place
+        };
         let turn = Arc::clone(&lock(&self.known).entry(place.id.clone()).or_default().turn);
         // An open question may be about the disk before this one, so its answer is only waited for.
-        let answered = async { self.ask(place, turn.lock_owned().await).await };
+        let answered = async { self.ask(&place, turn.lock_owned().await).await };
         timeout(ANSWER_LIMIT, answered).await.ok()?.ok()?.ok()?
     }
+}
+
+/// What of the connected is a disk to show: with what is on it, and the id that its identity gives.
+fn shown<'a>(
+    connected: &'a [Connected],
+    known: &HashMap<RootId, Known>,
+) -> Vec<(&'a Connected, Volume, Option<RootId>)> {
+    let drives = connected.iter().filter_map(|one| {
+        let volume = match known.get(&one.place.id).map(|known| &known.answer) {
+            Some(Answer::Empty) => return None,
+            Some(Answer::Holds(volume)) => volume.clone(),
+            // Not before it said which disk it is: its id is not known yet.
+            Some(Answer::None) | None if one.identity == Identity::OfDisk => return None,
+            Some(Answer::None) | None => Volume::default(),
+        };
+        let identity = match &one.identity {
+            Identity::None => None,
+            Identity::OfDisk => volume
+                .disk
+                .and_then(|disk| identity_id(&format!("{disk:08x}"))),
+            Identity::Named(name) => identity_id(name),
+        };
+        Some((one, volume, identity))
+    });
+    drives.collect()
+}
+
+pub(super) fn hash_of(value: &impl std::hash::Hash) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    value.hash(&mut hasher);
+    hasher.finish()
 }
 
 /// Whether both paths are one, also when each writes the drive another way: `D:/`, `d:\`, `\\?\D:\`.
@@ -222,6 +353,16 @@ pub(super) fn drive_letter(path: &Path) -> Option<char> {
         }
         _ => None,
     }
+}
+
+/// A path that nothing is at and nobody can make, for a root whose disk is not there: every call on it says
+/// so, in the server and in a worker.
+pub(super) fn not_connected() -> PathBuf {
+    PathBuf::from(if cfg!(windows) {
+        r"\\?\Volume{00000000-0000-0000-0000-000000000000}\"
+    } else {
+        "/proc/fdash/not-connected"
+    })
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {

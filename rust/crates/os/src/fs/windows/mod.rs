@@ -1,5 +1,6 @@
 //! Files through open folders on Windows.
 
+mod drive_kind;
 mod extras;
 mod folder;
 mod held_file;
@@ -11,6 +12,7 @@ mod security;
 mod stats;
 mod volume;
 
+pub use drive_kind::{DriveType, drive_type, is_external_bus, media_state, volume_id};
 pub use folder::Folder;
 pub(super) use folder::close;
 pub use held_file::HeldFile;

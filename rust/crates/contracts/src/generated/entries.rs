@@ -170,6 +170,7 @@ pub struct RootDto {
     pub path: common::VfsPathDto,
     pub label: WireText,
     pub volume_name: Option<WireText>,
+    pub kind: Option<RootKind>,
     pub capabilities: RootCapabilities,
 }
 
@@ -177,6 +178,7 @@ wire_object!(RootDto = ROOT_SCHEMA, [], {
     required path "path",
     required label "label",
     optional volume_name "volumeName",
+    optional kind "kind",
     required capabilities "capabilities",
 });
 
@@ -184,8 +186,17 @@ pub static ROOT_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, 
     Field { name: "path", required: true, schema: &common::VFS_PATH_SCHEMA },
     Field { name: "label", required: true, schema: &Schema::Text { format: None, checks: &[] } },
     Field { name: "volumeName", required: false, schema: &Schema::Text { format: None, checks: &[TextCheck::Length(LengthCheck { bound: Bound::Min, limit: 1, message: None })] } },
+    Field { name: "kind", required: false, schema: &ROOT_KIND_SCHEMA },
     Field { name: "capabilities", required: true, schema: &ROOT_CAPABILITIES_SCHEMA },
 ] };
+
+wire_values!(
+RootKind = ROOT_KIND_SCHEMA {
+    Disk = "disk",
+    Removable = "removable",
+});
+
+pub static ROOT_KIND_SCHEMA: Schema = Schema::Values(&[Literal::Text("disk"), Literal::Text("removable")]);
 
 /// `WindowsPathsSchema`.
 #[derive(Debug, Clone, PartialEq)]

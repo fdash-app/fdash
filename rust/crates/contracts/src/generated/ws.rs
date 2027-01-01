@@ -107,6 +107,7 @@ pub enum WsServerMessage {
     JobProgress(WsServerMessageJobProgress),
     JobQuestion(WsServerMessageJobQuestion),
     PluginsChanged(WsServerMessagePluginsChanged),
+    RootsChanged(WsServerMessageRootsChanged),
     SettingsChanged(WsServerMessageSettingsChanged),
     PluginSettingsChanged(WsServerMessagePluginSettingsChanged),
     UserDataChanged(WsServerMessageUserDataChanged),
@@ -116,7 +117,7 @@ pub enum WsServerMessage {
     MountsClosed(WsServerMessageMountsClosed),
 }
 
-wire_tagged!(WsServerMessage = WS_SERVER_MESSAGE_SCHEMA, "type", [], [Welcome: [Literal::Text("welcome")], Resync: [Literal::Text("resync")], JobUpdated: [Literal::Text("job.updated")], JobRemoved: [Literal::Text("job.removed")], JobProgress: [Literal::Text("job.progress")], JobQuestion: [Literal::Text("job.question")], PluginsChanged: [Literal::Text("plugins.changed")], SettingsChanged: [Literal::Text("settings.changed")], PluginSettingsChanged: [Literal::Text("plugin.settings.changed")], UserDataChanged: [Literal::Text("userData.changed")], SystemRestart: [Literal::Text("system.restart")], ScreenChanged: [Literal::Text("screen.changed")], ChangedFileChanged: [Literal::Text("changedFile.changed")], MountsClosed: [Literal::Text("mounts.closed")]]);
+wire_tagged!(WsServerMessage = WS_SERVER_MESSAGE_SCHEMA, "type", [], [Welcome: [Literal::Text("welcome")], Resync: [Literal::Text("resync")], JobUpdated: [Literal::Text("job.updated")], JobRemoved: [Literal::Text("job.removed")], JobProgress: [Literal::Text("job.progress")], JobQuestion: [Literal::Text("job.question")], PluginsChanged: [Literal::Text("plugins.changed")], RootsChanged: [Literal::Text("roots.changed")], SettingsChanged: [Literal::Text("settings.changed")], PluginSettingsChanged: [Literal::Text("plugin.settings.changed")], UserDataChanged: [Literal::Text("userData.changed")], SystemRestart: [Literal::Text("system.restart")], ScreenChanged: [Literal::Text("screen.changed")], ChangedFileChanged: [Literal::Text("changedFile.changed")], MountsClosed: [Literal::Text("mounts.closed")]]);
 
 pub static WS_SERVER_MESSAGE_SCHEMA: Schema = Schema::Tagged { tag: "type", options: &[
     TaggedOption { values: &[Literal::Text("welcome")], schema: &WS_SERVER_MESSAGE_WELCOME_SCHEMA },
@@ -126,6 +127,7 @@ pub static WS_SERVER_MESSAGE_SCHEMA: Schema = Schema::Tagged { tag: "type", opti
     TaggedOption { values: &[Literal::Text("job.progress")], schema: &WS_SERVER_MESSAGE_JOB_PROGRESS_SCHEMA },
     TaggedOption { values: &[Literal::Text("job.question")], schema: &WS_SERVER_MESSAGE_JOB_QUESTION_SCHEMA },
     TaggedOption { values: &[Literal::Text("plugins.changed")], schema: &WS_SERVER_MESSAGE_PLUGINS_CHANGED_SCHEMA },
+    TaggedOption { values: &[Literal::Text("roots.changed")], schema: &WS_SERVER_MESSAGE_ROOTS_CHANGED_SCHEMA },
     TaggedOption { values: &[Literal::Text("settings.changed")], schema: &WS_SERVER_MESSAGE_SETTINGS_CHANGED_SCHEMA },
     TaggedOption { values: &[Literal::Text("plugin.settings.changed")], schema: &WS_SERVER_MESSAGE_PLUGIN_SETTINGS_CHANGED_SCHEMA },
     TaggedOption { values: &[Literal::Text("userData.changed")], schema: &WS_SERVER_MESSAGE_USER_DATA_CHANGED_SCHEMA },
@@ -354,6 +356,31 @@ pub struct WsServerMessagePluginsChangedPayload {}
 wire_empty!(WsServerMessagePluginsChangedPayload = WS_SERVER_MESSAGE_PLUGINS_CHANGED_PAYLOAD_SCHEMA, []);
 
 pub static WS_SERVER_MESSAGE_PLUGINS_CHANGED_PAYLOAD_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WsServerMessageRootsChanged {
+    pub seq: u64,
+    pub payload: WsServerMessageRootsChangedPayload,
+}
+
+wire_object!(WsServerMessageRootsChanged = WS_SERVER_MESSAGE_ROOTS_CHANGED_SCHEMA, ["type" = Literal::Text("roots.changed"), "version" = Literal::Number(1.0)], {
+    required seq "seq",
+    required payload "payload",
+});
+
+pub static WS_SERVER_MESSAGE_ROOTS_CHANGED_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[
+    Field { name: "seq", required: true, schema: &Schema::Number { whole: true, checks: &[NumberCheck { bound: Bound::Min, limit: 0.0, inclusive: true }] } },
+    Field { name: "type", required: true, schema: &Schema::Values(&[Literal::Text("roots.changed")]) },
+    Field { name: "version", required: true, schema: &Schema::Values(&[Literal::Number(1.0)]) },
+    Field { name: "payload", required: true, schema: &WS_SERVER_MESSAGE_ROOTS_CHANGED_PAYLOAD_SCHEMA },
+] };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WsServerMessageRootsChangedPayload {}
+
+wire_empty!(WsServerMessageRootsChangedPayload = WS_SERVER_MESSAGE_ROOTS_CHANGED_PAYLOAD_SCHEMA, []);
+
+pub static WS_SERVER_MESSAGE_ROOTS_CHANGED_PAYLOAD_SCHEMA: Schema = Schema::Object { others: OtherFields::Dropped, fields: &[] };
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct WsServerMessageSettingsChanged {

@@ -37,6 +37,8 @@ const PLACES: readonly (readonly [Domain, RegExp])[] = [
   // The store of a changed file is about files alone; who changes it, and its save by a job for a plugin, stand above.
   ["files", /ports\/changed_file_store/],
   ["changed-files", /changed_(file|steps)/],
+  // The watch of the disks that come and go is about the storage.
+  ["files", /application\/src\/roots_watch/],
   // Uploads and downloads are a folder of the jobs, whose coordinator holds them.
   [
     "jobs",

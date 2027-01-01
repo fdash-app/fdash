@@ -21,6 +21,32 @@ use crate::mapping::OsPaths;
 use crate::modules::ModuleRoute;
 use crate::streams::{StreamRequest, StreamResponse, respond};
 
+/// How paths are written, asked each time: the drive letters follow the disks (ADR-0066).
+pub struct PathStyles(Box<dyn Fn() -> PathStyle + Send + Sync>);
+
+impl PathStyles {
+    pub fn new(now: impl Fn() -> PathStyle + Send + Sync + 'static) -> Self {
+        Self(Box::new(now))
+    }
+
+    pub(crate) fn now(&self) -> PathStyle {
+        (self.0)()
+    }
+}
+
+impl Default for PathStyles {
+    /// The text form, which needs nothing of the machine.
+    fn default() -> Self {
+        Self::new(PathStyle::default)
+    }
+}
+
+impl std::fmt::Debug for PathStyles {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("PathStyles")
+    }
+}
+
 /// The wired core and the facts of this deployment.
 #[derive(Debug)]
 pub struct CoreApiParts {
@@ -35,7 +61,7 @@ pub struct CoreApiParts {
     /// What a client shows of them does not expire.
     pub changed_files: ChangedFiles,
     /// How paths are written where the core runs, and read when they are typed.
-    pub path_style: PathStyle,
+    pub path_styles: PathStyles,
     /// The home folder of the user of this machine in the storage (`GET /roots`); a server has none.
     pub home: Option<VfsPath>,
     /// The declared per-user data keys; values are checked with them.
@@ -75,7 +101,7 @@ impl CoreApi {
             events: parts.events,
             mounts: parts.mounts,
             changed_files: parts.changed_files,
-            path_style: parts.path_style,
+            path_styles: parts.path_styles,
             home: parts.home,
             user_data: parts.user_data,
             modules: parts.modules,

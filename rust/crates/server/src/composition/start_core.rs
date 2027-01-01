@@ -26,7 +26,7 @@ use fdash_json::Json;
 
 use super::core::{Core, CoreDeps, max_upload_bytes};
 use super::event_bus::EventsOf;
-use super::open_storage::{OpenedStorage, open_storage};
+use super::open_storage::{OpenedStorage, open_storage, path_styles};
 use super::plugin_adapters::{PluginSources, plugin_adapters};
 use super::shutdown::{CloseTransport, Shutdown};
 use super::stores::{open_database, open_rendition_cache, plan_store, user_stores};
@@ -99,10 +99,10 @@ pub(crate) async fn start_core(
     let database = Arc::new(open_database(state_dir)?);
     let OpenedStorage {
         roots,
-        path_style,
+        drives,
         os_paths,
         home,
-    } = open_storage(environment, installation, home.as_deref(), &clock)?;
+    } = open_storage(environment, installation, home.as_deref(), &clock).await?;
     let rendition_cache = Arc::new(open_rendition_cache(state_dir, &config, &clock, &logger)?);
     let launcher = child_launcher(environment, installation);
     let (plugins, plugin_tasks) = plugin_adapters(PluginSources {
@@ -130,9 +130,7 @@ pub(crate) async fn start_core(
         &clock,
     )?;
     let events = Arc::new(InProcessEventBus::new(Arc::clone(&logger)));
-    let ids = Arc::new(UuidV7IdGenerator);
-    // New for every start: a reconnecting client then knows its state is from before (G36).
-    let start_id = ids.next();
+    let (ids, start_id) = ids_of_this_start();
     let shutdown = Arc::new(Shutdown::new(
         Arc::clone(&database),
         Arc::clone(&rendition_cache),
@@ -161,7 +159,8 @@ pub(crate) async fn start_core(
     let modules = module_routes(deps, &core, module_launcher, environment, installation)?;
     shutdown.connect(Arc::clone(&core));
     start_or_end(&core, &shutdown).await?;
-    shutdown.end_timers(start_timers(&core, environment.test_maintenance(), &logger));
+    let looked = (drives, &events);
+    shutdown.end_timers(start_timers(&core, environment.test_maintenance(), looked, &logger).await);
     let api = CoreApi::new(CoreApiParts {
         use_cases: core.use_cases.clone(),
         identity: Arc::new(SingleUserIdentityProvider),
@@ -171,7 +170,7 @@ pub(crate) async fn start_core(
         events: Arc::new(EventsOf(events)),
         mounts: core.mounts.clone(),
         changed_files: core.changed_files.clone(),
-        path_style,
+        path_styles: path_styles(&roots),
         user_data: USER_DATA_DEFINITIONS,
         modules,
         max_upload_bytes: max_upload_bytes(&instance),
@@ -230,6 +229,14 @@ fn module_routes(
         offer: deps.plugins.offer,
         core: Arc::clone(&core.use_case_deps),
     })
+}
+
+/// The ids of the core, and one that is new for every start: a reconnecting client then knows its state is from
+/// before (G36).
+fn ids_of_this_start() -> (Arc<UuidV7IdGenerator>, String) {
+    let ids = Arc::new(UuidV7IdGenerator);
+    let start_id = ids.next();
+    (ids, start_id)
 }
 
 fn task_spawner(logger: &Arc<dyn Logger>) -> Arc<dyn TaskSpawner> {

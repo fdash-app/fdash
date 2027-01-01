@@ -86,6 +86,16 @@ longer holds.
 - The desktop app writes no first `fdash.toml` and has no root `home`. The core tells the app where the home folder is
   within the drives (`GET /roots`, `home`), and the app offers it as the Location "Home".
 
+## Amendment 2027-01-01: disks that come and go
+
+Owner decision, [ADR-0066](0066-disks-that-come-and-go.md). What it says takes the place of this above:
+
+- A removable disk has the id of its file system, not its letter. The letter stays its label and the way its paths are written.
+- fdash looks for changes while a client listens and says `roots.changed`; nothing waits for the window's focus.
+- The start asks the removable disks, whose ids only they can tell, and no other drive.
+- On Linux each mounted disk is a root beside `/`.
+- On Linux a job keeps the number of a mounted disk that has no identity.
+
 ## Alternatives considered
 
 - **Writing the drives into the first `fdash.yaml`.** It would not help an existing file, nor a drive plugged in later.

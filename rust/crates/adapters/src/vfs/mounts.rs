@@ -60,16 +60,16 @@ pub fn mounted_folders(
     is_folder: impl Fn(&Path) -> bool,
 ) -> Vec<StorageFolder> {
     // Of mounts on one place the last one is on top. The order of paths puts a folder before what is in it.
-    let mounts: BTreeMap<PathBuf, Mount> = mountinfo
-        .split(|byte| *byte == b'\n')
-        .filter_map(parse_line)
+    let mounts: BTreeMap<PathBuf, MountLine> = parse_mounts(mountinfo)
+        .map(|mount| (mount.point.clone(), mount))
         .collect();
     let mut outer: Vec<(PathBuf, bool)> = Vec::new();
     for (path, mount) in mounts {
         let is_system = SYSTEM_FOLDERS.iter().any(|system| path.starts_with(system));
         let is_own = own.iter().any(|own| path.starts_with(own));
         let is_inside = outer.iter().any(|(other, _)| path.starts_with(other));
-        if path.parent().is_none() || is_system || is_own || is_inside || mount.is_pseudo {
+        let is_pseudo = PSEUDO_FILE_SYSTEMS.contains(&&*mount.file_system);
+        if path.parent().is_none() || is_system || is_own || is_inside || is_pseudo {
             continue;
         }
         if is_folder(&path) {
@@ -103,26 +103,50 @@ fn named(mounts: Vec<(PathBuf, bool)>) -> Vec<StorageFolder> {
     folders.collect()
 }
 
-struct Mount {
-    read_only: bool,
-    is_pseudo: bool,
+/// One line of mountinfo.
+pub(super) struct MountLine {
+    pub(super) point: PathBuf,
+    /// Whether it is the whole file system that is mounted, not a folder in it.
+    #[cfg_attr(
+        not(any(unix, test)),
+        expect(dead_code, reason = "read for the disks of Linux")
+    )]
+    pub(super) is_whole: bool,
+    pub(super) read_only: bool,
+    pub(super) file_system: String,
+    /// What is mounted: `/dev/sda1`, a server or a name.
+    #[cfg_attr(
+        not(any(unix, test)),
+        expect(dead_code, reason = "read for the disks of Linux")
+    )]
+    pub(super) source: String,
+}
+
+/// Every line that says a mount.
+pub(super) fn parse_mounts(mountinfo: &[u8]) -> impl Iterator<Item = MountLine> + '_ {
+    mountinfo
+        .split(|byte| *byte == b'\n')
+        .filter_map(parse_line)
 }
 
 /// `36 35 98:0 / /data/media rw,noatime shared:1 - ext4 /dev/sda1 rw`: the mount point is the fifth field,
 /// the file system the first after the `-`.
-fn parse_line(line: &[u8]) -> Option<(PathBuf, Mount)> {
+fn parse_line(line: &[u8]) -> Option<MountLine> {
     let fields: Vec<&[u8]> = line.split(|byte| *byte == b' ').collect();
     let point = unescaped(fields.get(4)?);
     let options = fields.get(5)?;
     let separator = 6 + fields.get(6..)?.iter().position(|field| *field == b"-")?;
-    let file_system = String::from_utf8_lossy(fields.get(separator + 1)?);
+    let file_system = String::from_utf8_lossy(fields.get(separator + 1)?).into_owned();
+    let source = fields.get(separator + 2).copied().unwrap_or_default();
     let super_options = fields.get(separator + 3).copied().unwrap_or_default();
     let is_read_only = |options: &[u8]| options.split(|byte| *byte == b',').any(|one| one == b"ro");
-    let mount = Mount {
+    Some(MountLine {
+        point: path_of(&point),
+        is_whole: fields.get(3) == Some(&&b"/"[..]),
         read_only: is_read_only(options) || is_read_only(super_options),
-        is_pseudo: PSEUDO_FILE_SYSTEMS.contains(&&*file_system),
-    };
-    Some((path_of(&point), mount))
+        file_system,
+        source: String::from_utf8_lossy(&unescaped(source)).into_owned(),
+    })
 }
 
 /// mountinfo writes a space, a tab, a newline and a backslash as `\040`, `\011`, `\012` and `\134`.

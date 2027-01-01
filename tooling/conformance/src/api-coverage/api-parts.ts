@@ -16,13 +16,18 @@ export const pluginPart = (role: string, method: string) => `plugin ${role} ${me
 
 /**
  * Every route, event and message of a client, and every function of the plugin interface. The calls of a plugin's
- * page are not here: they need a browser (`e2e/desktop-page-api.spec.ts`).
+ * page are not here: they need a browser (`e2e/desktop-page-api.spec.ts`). Nor is `roots.changed`: a core of the
+ * suite shows listed folders, which neither come nor go, and one with the drives of the machine would show the
+ * disks of whoever runs it. Tests of the core cover it (`core-api/tests/api/events.rs`, `roots_watch.rs`).
  */
 export async function apiParts(): Promise<readonly string[]> {
   const { interfaces } = loadModel(await readWitSources());
   return [
     ...Object.keys(routes).map(routePart),
-    ...WsServerMessageSchema.options.map(({ shape }) => eventPart(shape.type.value)),
+    ...WsServerMessageSchema.options
+      .map(({ shape }) => shape.type.value)
+      .filter((type) => type !== "roots.changed")
+      .map(eventPart),
     ...WsClientMessageSchema.options.map(({ shape }) => clientMessagePart(shape.type.value)),
     ...interfaces.flatMap(({ funcs, name, role }) =>
       funcs.map((func) => pluginPart(role, methodName(name, func.name))),

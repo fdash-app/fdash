@@ -30,6 +30,7 @@ impl InMemoryRootRegistry {
             registry.roots.push(Root {
                 label: id.as_str().into(),
                 volume_name: None,
+                kind: None,
                 path,
                 capabilities: VfsProvider::capabilities(&*vfs).clone(),
             });

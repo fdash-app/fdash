@@ -28,6 +28,7 @@ State of 2027-01-01. A new session begins with [HANDOFF.md](HANDOFF.md).
 | A link behaves as what it leads to, shortcuts to folders open them   | on `dev`                | ADR-0065                                                 |
 | CI takes builds and passes of other runs                             | on `dev`                | [testing.md](../testing.md) "CI"                         |
 | Storage is found by fdash and set nowhere; Locations are each user's | on `dev` (parts 1 to 3) | [roots-manager-plan.md](roots-manager-plan.md), ADR-0064 |
+| Disks come and go by themselves, USB disks have an icon of their own | on `dev`                | the same, parts 4 and 5, ADR-0066                        |
 
 **Before the release** the owner tries the beta, then says yes. `[[roots]]` has to be taken out of an old `fdash.toml` first. To try by hand on Windows, as no test does it: copy and paste
 between fdash and Explorer both ways, files from inside an archive pasted in Explorer with its progress and a cancel, a file opened by Enter, "Show in Explorer", and a stick or a second drive.
@@ -37,7 +38,7 @@ between fdash and Explorer both ways, files from inside an archive pasted in Exp
 **All of it needs the owner's yes.** The order is a proposal, agreed in talks on 2026-12-31 where it says so.
 
 1. Release 0.17.0 and desktop 0.8.0.
-2. Storage and Locations, parts 4 to 7 of [roots-manager-plan.md](roots-manager-plan.md): USB disks that come and go, eject, network shares. The owner said to stop before part 4 until they say go on.
+2. Storage and Locations, parts 6 and 7 of [roots-manager-plan.md](roots-manager-plan.md): eject and network shares.
 3. Texts up to 2 MiB in the editor, step 8b of [editors-plan.md](editors-plan.md). Begun and **paused** by the owner on 2026-12-30: [large-edit-handover.md](large-edit-handover.md) says what is done, the code is on `feat/large-edit`.
 4. fdash's own screens from our components, as many as possible **before** the native app, so that both share more ([own-screens-plan.md](own-screens-plan.md)). Wanted by the owner, not begun.
 5. Then the native app, which will one day replace Electron ([HANDOFF.md](HANDOFF.md#the-native-app)). No new work that only Electron needs. The clipboard of Linux comes with it (step 7 of [system-menu-plan.md](system-menu-plan.md)).
