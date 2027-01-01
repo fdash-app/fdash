@@ -11,6 +11,7 @@ import {
 } from "@fdash-app/web-core";
 import { type QueryClient, QueryObserver } from "@tanstack/react-query";
 import { callValue } from "../core-call.ts";
+import { newestAnswer } from "../newest-answer.ts";
 
 /** The query of a key's per-user data (ADR-0032); `userData.changed` events refresh it. */
 export const userDataQueryKey = (key: string) => ["userData", key] as const;
@@ -19,7 +20,10 @@ export const userDataQueryKey = (key: string) => ["userData", key] as const;
 interface UserDocument<D extends UserDocumentDefinition> {
   readonly subscribe: (listener: () => void) => () => void;
   readonly value: UserDataValue<D>;
-  /** Changes the value and saves it; resolves to the error or `null`. */
+  /**
+   * Changes the value and saves it, after the changes of this document made before it; resolves to the error
+   * or `null`.
+   */
   change(change: (value: UserDataValue<D>) => UserDataValue<D>): Promise<CoreClientError | null>;
 }
 
@@ -43,15 +47,38 @@ export interface UserDataAccess {
 export function userDocumentQuery<D extends UserDocumentDefinition>(client: CoreClient, definition: D) {
   return {
     queryKey: userDataQueryKey(definition.key),
-    queryFn: (): Promise<StoredDocument<UserDataValue<D>>> => callValue(readDocument(client, definition)),
+    queryFn: async ({
+      client: queries,
+    }: {
+      readonly client: QueryClient;
+    }): Promise<StoredDocument<UserDataValue<D>>> => {
+      // A reload that began before a save of ours must not put the older value back.
+      const newest = newestAnswer<StoredDocument<UserDataValue<D>>>(
+        queries,
+        userDataQueryKey(definition.key),
+      );
+      return newest(await callValue(readDocument(client, definition)));
+    },
   };
+}
+
+/** The change of each document under way, by key: a window has one query cache. */
+const changing = new WeakMap<QueryClient, Map<string, Promise<unknown>>>();
+
+/** Runs `change` once the changes of the same document asked before it have ended, however they did. */
+function inTurn<T>(queries: QueryClient, key: string, change: () => Promise<T>): Promise<T> {
+  const byKey = changing.get(queries) ?? new Map<string, Promise<unknown>>();
+  changing.set(queries, byKey);
+  const turn = (byKey.get(key) ?? Promise.resolve()).then(change, change);
+  byKey.set(key, turn);
+  return turn;
 }
 
 /** Watches one query while it has listeners (the query loads on the first one). */
 class Watched<T> {
   readonly #observer: QueryObserver<T>;
 
-  constructor(queryClient: QueryClient, key: string, load: () => Promise<T>) {
+  constructor(queryClient: QueryClient, key: string, load: (context: { client: QueryClient }) => Promise<T>) {
     this.#observer = new QueryObserver<T>(queryClient, { queryKey: userDataQueryKey(key), queryFn: load });
   }
 
@@ -85,12 +112,21 @@ class UserDocumentSync<D extends UserDocumentDefinition> implements UserDocument
     return this.#watched.data?.value ?? (this.#definition.empty as UserDataValue<D>);
   }
 
-  /** Changes the value and saves it; resolves to the error or `null`. */
-  async change(change: (value: UserDataValue<D>) => UserDataValue<D>): Promise<CoreClientError | null> {
-    const saved = await changeDocument(this.#client, this.#definition, this.#watched.data, change);
-    if (!saved.ok) return saved.error;
-    this.#queryClient.setQueryData(userDataQueryKey(this.#definition.key), saved.value);
-    return null;
+  /**
+   * Changes the value and saves it; resolves to the error or `null`. The changes of one document wait for each
+   * other, each made on what the one before it saved, so quick ones do not meet as conflicts.
+   */
+  change(change: (value: UserDataValue<D>) => UserDataValue<D>): Promise<CoreClientError | null> {
+    const queries = this.#queryClient;
+    const key = userDataQueryKey(this.#definition.key);
+    return inTurn(queries, this.#definition.key, async () => {
+      const newest = newestAnswer<StoredDocument<UserDataValue<D>>>(queries, key);
+      const known = queries.getQueryData<StoredDocument<UserDataValue<D>>>(key);
+      const saved = await changeDocument(this.#client, this.#definition, known, change);
+      if (!saved.ok) return saved.error;
+      queries.setQueryData(key, newest(saved.value));
+      return null;
+    });
   }
 }
 

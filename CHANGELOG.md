@@ -37,6 +37,10 @@ break things, which "Breaking changes" then names first; a new patch version (0.
 - A click on the folder shown in the path bar, the strong one, drops the deeper folders it keeps after going up.
 - A folder opens with the cursor on `..`, so Enter goes straight back up. To act on a file, move to it or mark it: until then Copy, Move, Delete and Rename are greyed out, also on a phone.
 
+### Fixed
+
+- Several changes of one list made quickly one after another, such as clicking bookmarks on and off, are all saved; one of them could be lost with an error.
+
 ## 0.16.0 - 2026-12-30
 
 ### Added
